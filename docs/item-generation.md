@@ -64,10 +64,12 @@ riêng. Agent báo `InvalidAgentOutput` khi JSON/schema sai hoặc kết quả c
 hoàn tất; lỗi API được chuyển thành `ProviderError` với thông báo đã lược bỏ
 nội dung lỗi gốc.
 
-Schema kiểm tra cấu trúc và kiểu dữ liệu. Giới hạn độ dài passage/script,
-số loại câu, tính đúng của đáp án và evidence cần được kiểm chứng ở bước
-tiếp theo. Agent này chưa chứng nhận bài đủ điều kiện phát hành. Audio,
-validator quy tắc, solver độc lập, API và lưu trữ PostgreSQL thuộc các phần sau.
+Schema kiểm tra cấu trúc và kiểu dữ liệu. Dùng
+[validator quy tắc](rule-validation.md) để kiểm tra độ dài passage/script,
+số lượng và loại câu, định dạng đáp án và evidence sau khi sinh bài.
+Tính đúng ngữ nghĩa của đáp án vẫn cần được kiểm chứng độc lập. Agent sinh bài
+chưa chứng nhận bài đủ điều kiện phát hành. Audio, solver độc lập, API và
+lưu trữ PostgreSQL thuộc các phần sau.
 
 ## Kiểm thử offline
 
