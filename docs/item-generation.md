@@ -67,9 +67,10 @@ nội dung lỗi gốc.
 Schema kiểm tra cấu trúc và kiểu dữ liệu. Dùng
 [validator quy tắc](rule-validation.md) để kiểm tra độ dài passage/script,
 số lượng và loại câu, định dạng đáp án và evidence sau khi sinh bài.
-Tính đúng ngữ nghĩa của đáp án vẫn cần được kiểm chứng độc lập. Agent sinh bài
-chưa chứng nhận bài đủ điều kiện phát hành. Audio, solver độc lập, API và
-lưu trữ PostgreSQL thuộc các phần sau.
+Để đối chiếu đáp án và thử lại, dùng
+[pipeline kiểm chứng bằng solver độc lập](independent-verification.md).
+Agent sinh bài riêng lẻ chưa chứng nhận bài đủ điều kiện phát hành. Audio,
+API và lưu trữ PostgreSQL thuộc các phần sau.
 
 ## Kiểm thử offline
 

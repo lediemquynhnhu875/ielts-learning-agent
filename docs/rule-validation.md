@@ -76,7 +76,9 @@ Ví dụ `q1` bị trùng, còn `q2` hợp lệ:
 
 Ứng dụng có thể dùng các mã lỗi làm phản hồi cho generator hoặc thông tin cho
 bước xử lý tiếp theo. Quyết định thử lại, loại câu và lưu bài thuộc coordinator;
-validator không sửa dữ liệu đầu vào và không tự sinh lại bài.
+validator không sửa dữ liệu đầu vào và không tự sinh lại bài. Xem
+[pipeline kiểm chứng độc lập](independent-verification.md) để kết hợp validator
+với solver và luồng thử lại.
 
 ## Kiểm thử
 
