@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ielts-learning-agent"
+version = "0.1.0"
+description = "UC-04: structured IELTS Reading and Listening item generation"
+requires-python = ">=3.11"
+dependencies = ["openai>=1.68,<3", "pydantic>=2.10,<3", "python-dotenv>=1,<2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "httpx>=0.28,<1"]
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["ielts_agent*"]
+
+[tool.setuptools.package-data]
+ielts_agent = ["agents/*/skills/*/SKILL.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]
