@@ -22,3 +22,26 @@ Tests dùng provider giả lập, không cần API key hoặc kết nối mạng
 Prompt yêu cầu Reading 600–900 từ hoặc Listening 400–700 từ, 8–13 câu với ít
 nhất ba dạng câu. Đầu ra được parse và kiểm tra schema; validator quy tắc,
 solver độc lập, API, PostgreSQL và tổng hợp audio thuộc các phần tiếp theo.
+
+## Agent Speaking (thi thử Speaking ba phần)
+
+`backend/ielts_agent/agents/speaking` chạy trọn một phiên IELTS Speaking bằng
+giọng nói: Part 1, cue card Part 2 và Part 3 đào sâu từ chính câu trả lời của
+người học. Sau phiên, hai giám khảo chạy trên hai model khác nhau chấm độc lập
+bốn tiêu chí trên nền band descriptor chính thức; mọi band đều kèm dẫn chứng
+trích nguyên văn transcript, và lệch từ 1.0 band thì chuyển giáo viên theo UC-03.
+
+```powershell
+python -m pip install -e '.[speaking,dev]'
+python -m ielts_agent.agents.speaking.ingest_rubric   # nạp band descriptors, chạy một lần
+python -m uvicorn ielts_agent.agents.speaking.server:app --host 127.0.0.1 --port 8010
+python -m pytest backend/tests/speaking
+```
+
+Mở `http://127.0.0.1:8010/exam`. Cần `GROQ_API_KEY` và `SPEAKING_GRADER_MODEL`
+trong `.env`; thiếu thì phiên thi vẫn chạy nhưng mọi band là null kèm lý do.
+
+Xem [tài liệu agent Speaking](docs/speaking/README.md) và
+[hướng dẫn demo UC-04](docs/speaking/demo-uc04.md). Bộ test không gọi Groq.
+Test cần bản thu thật sẽ tự bỏ qua; trỏ `SPEAKING_TEST_FIXTURES` tới thư mục
+chứa `sample-01.m4a` và `part2-skill-test-01.webm` nếu muốn chạy đủ.
