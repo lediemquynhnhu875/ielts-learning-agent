@@ -1,8 +1,12 @@
-"""Generation contracts and answer-free independent solver input/output."""
+"""UC-04 agent contracts and an explicit answer-free solver projection.
+
+These are transient generation contracts. Persisted Reading/Listening data uses
+CONTENT_ITEM -> QUESTION_GROUP -> QUESTION (see DATABASE_CONTEXT.md).
+"""
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
 
 QuestionKind = Literal[
@@ -93,3 +97,8 @@ class SolverAnswer(Contract):
 
 class SolverOutput(Contract):
     answers: list[SolverAnswer] = Field(max_length=30)
+
+
+class SafetyDecision(Contract):
+    allowed: StrictBool
+    reason: str = Field(min_length=1)

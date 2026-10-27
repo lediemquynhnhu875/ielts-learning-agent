@@ -1,4 +1,4 @@
-"""Environment-only provider credentials and generation and solver configuration."""
+"""Environment-only provider credentials and local service configuration."""
 
 from dataclasses import dataclass, field
 import os
@@ -14,6 +14,8 @@ class Settings:
     solver_model: str | None = None
     openai_api_key: str = field(default="", repr=False)
     deepseek_api_key: str = field(default="", repr=False)
+    database_url: str = field(default="postgresql://ielts:ielts_dev_password@localhost:55432/ielts", repr=False)
+    api_token: str = field(default="", repr=False)
     timeout_seconds: float = 120
 
     @classmethod
@@ -26,6 +28,8 @@ class Settings:
             solver_model=os.getenv("SOLVER_MODEL") or None,
             openai_api_key=os.getenv("OPENAI_API_KEY", ""),
             deepseek_api_key=os.getenv("DEEPSEEK_API_KEY", ""),
+            database_url=os.getenv("DATABASE_URL", cls.__dataclass_fields__["database_url"].default),
+            api_token=os.getenv("API_TOKEN", ""),
             timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "120")),
         )
 

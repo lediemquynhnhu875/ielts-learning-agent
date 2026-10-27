@@ -39,7 +39,9 @@ Return `title`, `text`, and `questions`. Each question contains exactly:
 
 The example illustrates one question's structure; create a complete original passage and all requested questions. Use unique nonempty question IDs. Preserve the exact spelling, case, punctuation, and spacing when copying an answer or evidence span from `text`.
 
-This skill produces single-answer questions only. Do not generate Choose TWO letters, unordered answer sets, or multiple response slots inside one question.
+The flat `questions` list is the generator's internal transport format, not the persistence model. The application organizes Reading/Listening questions into `QUESTION_GROUP` records with shared type, instructions, response limits, and option banks, then stores each answer slot as one `QUESTION`. Keep shared choice labels and wording consistent across questions using the same bank so the application can store that bank once at group level. Do not add groups, questions, answer sets, or database metadata inside `text`.
+
+This skill produces single-answer questions only. Do not generate Choose TWO letters, unordered answer sets, or multiple response slots inside one question. The project has not confirmed the persistence schema for those features.
 
 ### True / False / Not Given
 
@@ -65,4 +67,4 @@ Use `kind=matching_headings`, at least three distinct nonempty headings in `opti
 
 ## Independent validation
 
-Every non-NOT GIVEN item needs a nonempty exact substring of `text` as `evidence_span` and a concise explanation. Do not claim that an exercise has passed validation. Return the candidate for downstream verification; keep answer keys, evidence and explanations in their designated fields. Use any supplied validation feedback to fix the next candidate without copying a previously rejected passage.
+Every non-NOT GIVEN item needs a nonempty exact substring of `text` as `evidence_span` and a concise explanation. Do not claim that an exercise has passed validation. The application runs code checks and a separate solver which does not receive `answer`, `evidence_span`, or `explanation`. Use any supplied validation feedback to fix the next candidate without copying a previously rejected passage.
