@@ -62,6 +62,7 @@ answer = llm.chat(
 Khi chuyển sang nhiều API instance, thay `TTLCache` bằng Redis để cache được dùng
 chung. LiteLLM SDK dùng cấu hình global không thread-safe; ưu tiên async endpoint
 trên một event loop hoặc dùng LiteLLM Proxy khi hệ thống đã tách thành nhiều dịch vụ.
+<<<<<<< Updated upstream
 # IELTS Learning Agent — Nhóm 5
 
 Nền hạ tầng hiện tại là một module Python dùng chung cho Study Planner Agent và
@@ -150,3 +151,5 @@ Tests dùng provider giả lập, không cần API key hoặc kết nối mạng
 Prompt yêu cầu Reading 600–900 từ hoặc Listening 400–700 từ, 8–13 câu với ít
 nhất ba dạng câu. Đầu ra được parse và kiểm tra schema; validator quy tắc,
 solver độc lập, API, PostgreSQL và tổng hợp audio thuộc các phần tiếp theo.
+=======
+>>>>>>> Stashed changes
