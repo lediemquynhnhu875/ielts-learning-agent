@@ -18,8 +18,19 @@ npm run lint
 src/
   app/            routes và layout (App Router)
   components/     thành phần giao diện dùng chung (khung trang, thanh bên, icon)
+  features/       luồng nghiệp vụ: exercise-bank (danh sách Kho đề), exercise-detail (chi tiết bài)
+  lib/            tiện ích dùng chung (định dạng ngày giờ)
   mock-data/      dữ liệu giả lập, chưa lấy từ backend
 ```
+
+## Màn hình
+
+| Route | Nội dung |
+|---|---|
+| `/exercises` | Kho đề. Quản trị: card có trạng thái, thẻ Câu bị báo sai và Trạng thái kho. Người học: chỉ bài `verified`, form Tạo bài mới (Reading/Listening) và card bài đang tạo. |
+| `/exercises/[id]` | Chi tiết bài cho quản trị: Reading/Listening (bài đọc, câu hỏi, đáp án, bằng chứng, 5 chặng kiểm chứng UC-04, độ giống), Writing (đề, thời gian, số từ, tiêu chí chấm), Speaking (Part 1–3). Người học vào đây chỉ thấy trang tạm "Làm bài". |
+
+Các mục khác ở thanh bên hiện là trang tạm. Ngày giờ hiển thị theo dạng `HH:mm dd/MM/yyyy`, múi giờ Việt Nam.
 
 Khi thêm tính năng, tổ chức theo trách nhiệm:
 
@@ -43,7 +54,18 @@ Token nằm trong `src/app/globals.css` (khối `@theme`) và dùng được nh�
 
 ## Dữ liệu giả lập
 
-`src/mock-data` chứa dữ liệu dùng tạm khi backend chưa có endpoint tương ứng. Mỗi file ghi rõ là giả lập; khi có API thì thay bằng API client. Hiện có `session.ts` (người dùng đang đăng nhập, số câu bị báo sai); đổi `mockSession` thành `mockLearner` hoặc `null` để xem thanh bên theo vai trò người học hoặc khi chưa đăng nhập.
+`src/mock-data` chứa dữ liệu dùng tạm khi backend chưa có endpoint tương ứng (liệt kê kho, đổi trạng thái, báo sai, đăng nhập). Mỗi file ghi rõ là giả lập và phần nào lấy từ tài liệu/repo; khi có API thì thay bằng API client.
+
+| File | Nội dung |
+|---|---|
+| `session.ts` | Người dùng đang đăng nhập. Đổi `mockSession` thành `mockLearner` hoặc `null` để xem giao diện người học hoặc khi chưa đăng nhập. |
+| `reading-listening.ts` | Bài Reading/Listening theo hình dạng `GET /api/exercises/{id}` và trace UC-04; bài đang tạo của người học. |
+| `writing.ts` | Đề Writing; thời gian, số từ, tiêu chí theo UC-02. Đề Task 2 lấy từ đề tài. |
+| `speaking.ts` | Bộ đề Speaking lấy từ `docs/speaking/examples/database-export-text.json`. |
+| `reports.ts` | Câu bị báo sai (bảng `QUESTION_REPORT`). |
+| `exercises.ts` | Gộp 4 kỹ năng thành danh sách card; đếm theo trạng thái. |
+
+Các thao tác chưa có backend chỉ chạy tại chỗ: "Đổi trạng thái" đổi chip trên trang, "Tạo bài" thêm một card đang tạo; tải lại trang là về như cũ.
 
 ## Bảo mật
 
