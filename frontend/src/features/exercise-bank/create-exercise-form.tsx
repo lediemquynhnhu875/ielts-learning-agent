@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { MinusIcon, PlusIcon, SparkleIcon } from "@/components/icons";
-import type { GeneratingExercise } from "@/mock-data/reading-listening";
+import type { CreateRequest } from "./create-job";
 import { skillVisual } from "./skill-visual";
 
 /** Giới hạn theo GenerateRequest (backend/ielts_agent/agents/uc04/models.py). */
@@ -14,10 +14,14 @@ const WORD_LIMITS = [1, 2, 3, 4, 5];
 const MIN_TOPIC = 3;
 const MAX_TOPIC = 200;
 
-export type CreateRequest = Omit<GeneratingExercise, "id" | "step"> & { completionWordLimit: number };
+type CreateExerciseFormProps = {
+  onCreate: (request: CreateRequest) => void;
+  /** Đang chờ backend tạo bài: khoá nút để không gửi trùng (mỗi lần sinh tốn lượt gọi LLM). */
+  busy?: boolean;
+};
 
 /** Form "Tạo bài mới" của người học: chỉ Reading/Listening (UC-04). */
-export function CreateExerciseForm({ onCreate }: { onCreate: (request: CreateRequest) => void }) {
+export function CreateExerciseForm({ onCreate, busy = false }: CreateExerciseFormProps) {
   const [skill, setSkill] = useState<"reading" | "listening">("reading");
   const [topic, setTopic] = useState("");
   const [band, setBand] = useState(6);
@@ -28,7 +32,7 @@ export function CreateExerciseForm({ onCreate }: { onCreate: (request: CreateReq
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!topicOk) return;
+    if (!topicOk || busy) return;
     onCreate({ skill, topic: topic.trim(), targetBand: band, questionCount, completionWordLimit: wordLimit });
     setTopic("");
   }
@@ -124,10 +128,10 @@ export function CreateExerciseForm({ onCreate }: { onCreate: (request: CreateReq
 
       <button
         type="submit"
-        disabled={!topicOk}
+        disabled={!topicOk || busy}
         className="rounded-full bg-orange py-3.5 text-[15px] font-bold text-navy-deep shadow-[0_10px_24px_rgb(235_164_94/0.45)] disabled:opacity-50 disabled:shadow-none"
       >
-        Tạo bài
+        {busy ? "Đang tạo bài…" : "Tạo bài"}
       </button>
     </form>
   );

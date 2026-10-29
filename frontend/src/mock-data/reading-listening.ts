@@ -73,17 +73,6 @@ export type ReadingListeningExercise = ContentItemBase & {
   metadata: GenerationMetadata;
 };
 
-/** Bài người học đang tạo: chưa có nội dung, chỉ có tiến trình 5 bước. */
-export type GeneratingExercise = {
-  id: string;
-  skill: "reading" | "listening";
-  topic: string;
-  targetBand: number;
-  questionCount: number;
-  /** Bước hiện tại trong 5 chặng, từ 1 đến 5. */
-  step: number;
-};
-
 const metadata: GenerationMetadata = {
   model: "gemini-flash",
   promptVersion: "reading-item-generation-v3",
@@ -322,13 +311,3 @@ export const readingListeningExercises: ReadingListeningExercise[] = [
     metadata,
   },
 ];
-
-/** Bài người học đang tạo (chỉ hiện ở màn người học). */
-export const generatingExercise: GeneratingExercise = {
-  id: "gen-001",
-  skill: "reading",
-  topic: "Mangrove forests",
-  targetBand: 6.0,
-  questionCount: 10,
-  step: 3,
-};

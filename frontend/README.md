@@ -7,20 +7,49 @@
 ```bash
 cd frontend
 npm install
+cp .env.example .env.local   # địa chỉ backend, token (nếu có)
 npm run dev     # http://localhost:3000
+npm test        # test đơn vị (Vitest)
 npm run build   # kiểm tra build
 npm run lint
 ```
+
+## Nối backend
+
+Muốn tạo bài và xem chi tiết bài thật, chạy backend UC-04 theo [docs/uc04.md](../docs/uc04.md) (PostgreSQL bằng Docker, provider và API key, uvicorn ở `127.0.0.1:8000`). Cấu hình trong `.env.local`:
+
+| Biến | Ý nghĩa |
+|---|---|
+| `BACKEND_URL` | Địa chỉ backend, mặc định `http://127.0.0.1:8000`. |
+| `API_TOKEN` | Trùng với `API_TOKEN` của backend; để trống nếu backend không bật. |
+
+Hai biến này chỉ đọc phía server (không có tiền tố `NEXT_PUBLIC_`), nên token không xuất hiện trên trình duyệt.
+
+Backend không bật CORS, nên trình duyệt gọi qua route trung gian `/api/backend/...` (`src/app/api/backend/[...path]/route.ts`). Route này chỉ chuyển tiếp 4 endpoint UC-04 (`POST /api/exercises`, `GET /api/exercises/{id}`, `GET /api/exercises/{id}/answers`, `GET /api/traces/{trace_id}`), kiểm tra id là UUID, chờ tối đa 300 giây (5 phút), trả 502 khi không kết nối được backend và 504 khi quá giờ. Trang chi tiết (server component) gọi thẳng backend bằng cùng danh sách cho phép (`src/lib/backend/server-fetch.ts`).
+
+| Phần | Nguồn dữ liệu |
+|---|---|
+| Form "Tạo bài" của người học | API thật: `POST /api/exercises`. Bài tạo xong hiện lên đầu danh sách (đến khi tải lại trang). |
+| Chi tiết bài có id UUID | API thật: bài, đáp án, trace (5 chặng kiểm chứng, độ giống, model). Người học chỉ gọi bài, không gọi đáp án và trace. |
+| Danh sách Kho đề, bài Writing/Speaking, Câu bị báo sai, Đổi trạng thái, đăng nhập | Mock: backend chưa có endpoint. |
+
+Lỗi backend được đổi thành thông báo tiếng Việt (`src/lib/api/errors.ts`); lỗi của provider LLM không hiển thị nguyên văn. Lỗi sinh bài kèm mã tra cứu (8 ký tự đầu `trace_id`).
+
+### Trước khi deploy
+
+- Route trung gian đang mở cho mọi người: cần đăng nhập và giới hạn số lần gọi `POST /api/exercises`, vì mỗi lần sinh bài tốn lượt gọi API key.
+- `/answers` và `/traces` chỉ dành cho quản trị: cần kiểm tra vai trò ở route trung gian khi có đăng nhập.
+- Vercel: `maxDuration = 300` của route (5 phút) cần gói Vercel cho phép thời gian chạy dài như vậy; nếu không, giảm cả hai con số trong `route.ts` và `server-fetch.ts`; đặt `BACKEND_URL` và `API_TOKEN` trong Environment Variables của dự án.
 
 ## Cấu trúc
 
 ```
 src/
-  app/            routes và layout (App Router)
+  app/            routes và layout (App Router); api/backend là route trung gian tới backend
   components/     thành phần giao diện dùng chung (khung trang, thanh bên, icon)
   features/       luồng nghiệp vụ: exercise-bank (danh sách Kho đề), exercise-detail (chi tiết bài)
-  lib/            tiện ích dùng chung (định dạng ngày giờ)
-  mock-data/      dữ liệu giả lập, chưa lấy từ backend
+  lib/            api (client, lỗi, kiểu DTO), backend (chuyển tiếp phía server), định dạng ngày giờ
+  mock-data/      dữ liệu giả lập cho phần backend chưa có endpoint
 ```
 
 ## Màn hình
@@ -37,7 +66,7 @@ Khi thêm tính năng, tổ chức theo trách nhiệm:
 - Routes trong `src/app`: màn hình và điều hướng.
 - Features: luồng nghiệp vụ như Kho đề, làm bài Reading/Listening, xem kết quả.
 - Shared UI trong `src/components`: thành phần tái sử dụng giữa các feature.
-- API clients: gọi backend, ánh xạ DTO và xử lý lỗi HTTP.
+- API clients trong `src/lib/api`: gọi backend, kiểu DTO và xử lý lỗi HTTP; ánh xạ DTO sang dữ liệu giao diện làm ở feature.
 
 Backend trả câu hỏi theo nhóm `question_groups`; frontend dùng `number` để hiển thị số câu và giữ nguyên các hướng dẫn/lựa chọn chung của group.
 
@@ -58,15 +87,15 @@ Token nằm trong `src/app/globals.css` (khối `@theme`) và dùng được nh�
 
 | File | Nội dung |
 |---|---|
-| `session.ts` | Người dùng đang đăng nhập. Đổi `mockSession` thành `mockLearner` hoặc `null` để xem giao diện người học hoặc khi chưa đăng nhập. |
-| `reading-listening.ts` | Bài Reading/Listening theo hình dạng `GET /api/exercises/{id}` và trace UC-04; bài đang tạo của người học. |
+| `session.ts` | Người dùng đang đăng nhập. Đổi `mockSession` thành `mockLearner` hoặc `null` để xem giao diện người học (có form Tạo bài) hoặc khi chưa đăng nhập. |
+| `reading-listening.ts` | Bài Reading/Listening mẫu theo hình dạng `GET /api/exercises/{id}` và trace UC-04 (id `rl-…`, không phải UUID). |
 | `writing.ts` | Đề Writing; thời gian, số từ, tiêu chí theo UC-02. Đề Task 2 lấy từ đề tài. |
 | `speaking.ts` | Bộ đề Speaking lấy từ `docs/speaking/examples/database-export-text.json`. |
 | `reports.ts` | Câu bị báo sai (bảng `QUESTION_REPORT`). |
 | `exercises.ts` | Gộp 4 kỹ năng thành danh sách card; đếm theo trạng thái. |
 
-Các thao tác chưa có backend chỉ chạy tại chỗ: "Đổi trạng thái" đổi chip trên trang, "Tạo bài" thêm một card đang tạo; tải lại trang là về như cũ.
+"Đổi trạng thái" chưa có backend nên chỉ đổi chip trên trang; tải lại trang là về như cũ.
 
 ## Bảo mật
 
-API key OpenAI/DeepSeek chỉ ở backend. Endpoint đáp án và trace hiện phục vụ việc quản trị/đánh giá; khi xây dựng luồng người học, cần thiết kế phân quyền và thời điểm hiển thị đáp án trong phạm vi tính năng đó.
+API key OpenAI/DeepSeek chỉ ở backend; `API_TOKEN` chỉ ở server của Next.js. Endpoint đáp án và trace hiện phục vụ việc quản trị/đánh giá; khi xây dựng luồng người học, cần thiết kế phân quyền và thời điểm hiển thị đáp án trong phạm vi tính năng đó.
