@@ -49,13 +49,6 @@ export const FlagIcon = (p: IconProps) => (
   </Icon>
 );
 
-export const BotIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="4" y="8" width="16" height="12" rx="4" />
-    <path d="M12 4v4M9 13v1M15 13v1" />
-  </Icon>
-);
-
 export const ChartIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M5 20V11M12 20V5M19 20v-7" />
@@ -130,12 +123,6 @@ export const PlusIcon = (p: IconProps) => (
   </Icon>
 );
 
-export const ChevronDownIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="m6 9 6 6 6-6" />
-  </Icon>
-);
-
 export const ChevronLeftIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="m15 6-6 6 6 6" />
@@ -184,5 +171,11 @@ export const NotebookIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
     <path d="M9 9h5M9 13h5" />
+  </Icon>
+);
+
+export const ExpandIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
   </Icon>
 );

@@ -6,6 +6,15 @@ import os
 from dotenv import load_dotenv
 
 
+def _token_budget(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    if not raw.isdigit() or int(raw) <= 0:
+        raise ValueError(f"{name} must be a positive integer")
+    return int(raw)
+
+
 @dataclass
 class Settings:
     provider: str = "openai"
@@ -17,6 +26,9 @@ class Settings:
     database_url: str = field(default="postgresql://ielts:ielts_dev_password@localhost:55432/ielts", repr=False)
     api_token: str = field(default="", repr=False)
     timeout_seconds: float = 120
+    # Hạn mức token mỗi lời gọi. Model "suy nghĩ" (ví dụ DeepSeek) cần cao hơn, ví dụ 32768 / 16384.
+    generator_max_tokens: int = 8192
+    solver_max_tokens: int = 6144
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -31,6 +43,8 @@ class Settings:
             database_url=os.getenv("DATABASE_URL", cls.__dataclass_fields__["database_url"].default),
             api_token=os.getenv("API_TOKEN", ""),
             timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "120")),
+            generator_max_tokens=_token_budget("GENERATOR_MAX_TOKENS", cls.generator_max_tokens),
+            solver_max_tokens=_token_budget("SOLVER_MAX_TOKENS", cls.solver_max_tokens),
         )
 
     def agent_config(self, role: str = "generator") -> tuple[str, str, str, str]:

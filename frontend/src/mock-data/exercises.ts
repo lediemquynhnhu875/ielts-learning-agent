@@ -7,12 +7,12 @@
 import { questionKindLabel, readingListeningExercises } from "./reading-listening";
 import { speakingExercises } from "./speaking";
 import type { ExerciseStatus, Skill } from "./types";
-import { writingExercises, writingTaskInfo } from "./writing";
+import { writingExercises, writingTaskInfo, writingTitle } from "./writing";
 
 export type ExerciseCard = {
   id: string;
   skill: Skill;
-  /** Tên hiển thị: giữ nguyên bản gốc, không dịch. Writing/Speaking chưa có cột tiêu đề (chưa chốt). */
+  /** Tên hiển thị: giữ nguyên bản gốc, không dịch. Writing ghép từ topic (ui-rules #8); Speaking chưa có cột tiêu đề. */
   title: string;
   status: ExerciseStatus;
   targetBand: number | null;
@@ -39,7 +39,7 @@ const readingListeningCards: ExerciseCard[] = readingListeningExercises.map((ite
 const writingCards: ExerciseCard[] = writingExercises.map((item) => ({
   id: item.id,
   skill: item.skill,
-  title: item.prompt,
+  title: writingTitle(item),
   status: item.status,
   targetBand: item.targetBand,
   sizeLabel: writingTaskInfo[item.task].label,

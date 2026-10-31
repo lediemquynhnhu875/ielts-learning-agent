@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PagePlaceholder } from "@/components/page-placeholder";
 import { DetailError, DetailSkeleton } from "@/features/exercise-detail/detail-states";
@@ -42,6 +42,7 @@ async function Detail({ params }: { params: Params }) {
   const writing = writingExercises.find((item) => item.id === id);
   const speaking = speakingExercises.find((item) => item.id === id);
   if (!readingListening && !writing && !speaking) notFound();
+  if (!isTeacher && writing) redirect(`/writing/${writing.id}`);
   if (!isTeacher) return <PagePlaceholder title="Làm bài" />;
 
   if (readingListening) return <ReadingListeningDetail exercise={readingListening} />;

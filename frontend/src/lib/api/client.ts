@@ -4,7 +4,8 @@ import type { Exercise, ExerciseAnswers, GenerateRequest, Trace } from "./types"
 /** Mọi lời gọi đi qua route trung gian của Next.js (backend không bật CORS). */
 const BASE = "/api/backend";
 
-async function request<T>(path: string, init: RequestInit, fetchImpl: typeof fetch): Promise<T> {
+/** Gọi route trung gian; lỗi HTTP và lỗi mạng đổi thành ApiError. Dùng chung cho mọi client API. */
+export async function request<T>(path: string, init: RequestInit, fetchImpl: typeof fetch): Promise<T> {
   let response: Response;
   try {
     response = await fetchImpl(`${BASE}${path}`, { ...init, cache: "no-store" });

@@ -1,6 +1,6 @@
 import type { ComponentType, SVGProps } from "react";
 import type { Role } from "@/mock-data/session";
-import { BotIcon, ChartIcon, FlagIcon, GridIcon, HomeIcon, SettingsIcon } from "@/components/icons";
+import { ChartIcon, FlagIcon, GridIcon, HomeIcon, SettingsIcon } from "@/components/icons";
 
 export type NavItem = {
   href: string;
@@ -16,7 +16,6 @@ export const navItems: NavItem[] = [
   { href: "/", label: "Trang chủ", icon: HomeIcon },
   { href: "/exercises", label: "Kho đề", icon: GridIcon },
   { href: "/reports", label: "Câu bị báo sai", icon: FlagIcon, roles: ["teacher"], showReportBadge: true },
-  { href: "/agent", label: "AI Agent", icon: BotIcon },
   { href: "/stats", label: "Thống kê", icon: ChartIcon },
   { href: "/settings", label: "Cài đặt", icon: SettingsIcon },
 ];

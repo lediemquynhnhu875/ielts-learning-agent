@@ -14,6 +14,8 @@ npm run build   # kiểm tra build
 npm run lint
 ```
 
+Quy tắc giao diện của nhóm: [docs/ui-rules.md](../docs/ui-rules.md).
+
 ## Nối backend
 
 Muốn tạo bài và xem chi tiết bài thật, chạy backend UC-04 theo [docs/uc04.md](../docs/uc04.md) (PostgreSQL bằng Docker, provider và API key, uvicorn ở `127.0.0.1:8000`). Cấu hình trong `.env.local`:
@@ -42,9 +44,12 @@ Cố ý không mở: `teacher-review` của Speaking (backend chưa kiểm quy�
 |---|---|
 | Form "Tạo bài" của người học | API thật: `POST /api/exercises`. Bài tạo xong hiện lên đầu danh sách (đến khi tải lại trang). |
 | Chi tiết bài có id UUID | API thật: bài, đáp án, trace (5 chặng kiểm chứng, độ giống, model). Người học chỉ gọi bài, không gọi đáp án và trace. |
-| Danh sách Kho đề, bài Writing/Speaking, Câu bị báo sai, Đổi trạng thái, đăng nhập | Mock: backend chưa có endpoint. |
+| Danh sách Kho đề, bài Writing/Speaking, Câu bị báo sai, đăng nhập | Mock: backend chưa có endpoint. |
+| Màn viết Writing Task 2 (`/writing/[id]`) | API thật: `GET writing/status`, `POST writing/assess` (prototype Writing). Đề lấy từ mock. |
+| Màn viết Writing Task 1 | Mock: backend chưa chấm Task 1; nộp bài hiện kết quả mẫu (`sampleTask1Result`), có băng "Chế độ mô phỏng" như chế độ demo của Task 2. |
+| Xem lại kết quả Writing, Làm lại | Lưu trong trình duyệt (`localStorage`, 5 lượt gần nhất mỗi đề), vì chưa có đăng nhập và backend Writing chưa có API lấy lại kết quả. Thẻ Writing đã chấm ở Kho đề của người học có nút "Xem kết quả" và "Làm lại". |
 
-Lỗi backend được đổi thành thông báo tiếng Việt (`src/lib/api/errors.ts`); lỗi của provider LLM không hiển thị nguyên văn. Lỗi sinh bài kèm mã tra cứu (8 ký tự đầu `trace_id`).
+Thông điệp lỗi tiếng Việt của backend hiện nguyên văn, kể cả lỗi của provider LLM (`src/lib/api/errors.ts`); lỗi chỉ có câu tiếng Anh kỹ thuật (ví dụ 404, 401 của UC-04) được đổi sang câu tiếng Việt. Lỗi sinh bài kèm mã tra cứu (8 ký tự đầu `trace_id`).
 
 ### Trước khi deploy
 
@@ -68,7 +73,8 @@ src/
 | Route | Nội dung |
 |---|---|
 | `/exercises` | Kho đề. Quản trị: card có trạng thái, thẻ Câu bị báo sai và Trạng thái kho. Người học: chỉ bài `verified`, form Tạo bài mới (Reading/Listening) và card bài đang tạo. |
-| `/exercises/[id]` | Chi tiết bài cho quản trị: Reading/Listening (bài đọc, câu hỏi, đáp án, bằng chứng, 5 chặng kiểm chứng UC-04, độ giống), Writing (đề, thời gian, số từ, tiêu chí chấm), Speaking (Part 1–3). Người học vào đây chỉ thấy trang tạm "Làm bài". |
+| `/exercises/[id]` | Chi tiết bài cho quản trị: Reading/Listening (bài đọc, câu hỏi, đáp án, bằng chứng, 5 chặng kiểm chứng UC-04, độ giống), Writing (đề, thời gian, số từ, tiêu chí chấm), Speaking (Part 1–3). Người học vào đây chỉ thấy trang tạm "Làm bài" (Writing chuyển sang `/writing/[id]`). |
+| `/writing/[id]` | Màn viết Writing (Task 2 chấm qua backend, Task 1 kết quả mẫu): đồng hồ, đếm từ, tự lưu nháp, đang chấm, kết quả có dẫn chứng tô sáng, chấm lỗi. Thẻ Writing của người học mở thẳng trang này. |
 
 Các mục khác ở thanh bên hiện là trang tạm. Ngày giờ hiển thị theo dạng `HH:mm dd/MM/yyyy`, múi giờ Việt Nam.
 
@@ -100,12 +106,10 @@ Token nằm trong `src/app/globals.css` (khối `@theme`) và dùng được nh�
 |---|---|
 | `session.ts` | Người dùng đang đăng nhập. Đổi `mockSession` thành `mockLearner` hoặc `null` để xem giao diện người học (có form Tạo bài) hoặc khi chưa đăng nhập. |
 | `reading-listening.ts` | Bài Reading/Listening mẫu theo hình dạng `GET /api/exercises/{id}` và trace UC-04 (id `rl-…`, không phải UUID). |
-| `writing.ts` | Đề Writing; thời gian, số từ, tiêu chí theo UC-02. Đề Task 2 lấy từ đề tài. |
+| `writing.ts` | Đề Writing; thời gian, số từ, tiêu chí theo UC-02. Đề Task 2 lấy từ đề tài; đề Task 1, số liệu biểu đồ và kết quả mẫu Task 1 viết tạm cho giao diện. |
 | `speaking.ts` | Bộ đề Speaking lấy từ `docs/speaking/examples/database-export-text.json`. |
 | `reports.ts` | Câu bị báo sai (bảng `QUESTION_REPORT`). |
 | `exercises.ts` | Gộp 4 kỹ năng thành danh sách card; đếm theo trạng thái. |
-
-"Đổi trạng thái" chưa có backend nên chỉ đổi chip trên trang; tải lại trang là về như cũ.
 
 ## Bảo mật
 

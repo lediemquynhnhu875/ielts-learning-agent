@@ -31,5 +31,5 @@ class ItemGenerationAgent:
             self._skill,
             {"request": request.model_dump(), "previous_validation_feedback": feedback},
             ExerciseDraft,
-            8192,
+            self.client.settings.generator_max_tokens,
         )

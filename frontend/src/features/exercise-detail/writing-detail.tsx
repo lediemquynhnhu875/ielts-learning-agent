@@ -1,6 +1,6 @@
 import type { ComponentType, SVGProps } from "react";
 import { CheckIcon, ClockIcon, LinesIcon, LinkIcon, NotebookIcon, TargetIcon } from "@/components/icons";
-import { writingTaskInfo, type WritingExercise } from "@/mock-data/writing";
+import { writingTaskInfo, writingTitle, type WritingExercise } from "@/mock-data/writing";
 import { DetailHeader } from "./detail-header";
 import { InfoPanel } from "./info-panel";
 
@@ -17,7 +17,7 @@ export function WritingDetail({ exercise }: { exercise: WritingExercise }) {
     <div className="flex flex-col gap-5">
       <DetailHeader
         skill="writing"
-        title={`Writing ${task.label}`}
+        title={writingTitle(exercise)}
         status={exercise.status}
         meta={
           <>

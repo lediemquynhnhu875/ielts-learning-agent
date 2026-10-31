@@ -21,10 +21,28 @@ describe("toApiError", () => {
     expect(exhausted.message).toBe("Không thể tạo bài đã kiểm chứng sau 3 lần sinh.");
   });
 
-  it("không hiện nội dung lỗi thô của provider (503 provider_error)", () => {
-    const err = toApiError(503, { error: "provider_error", message: "openai.APIError: raw details", trace_id: TRACE });
-    expect(err.message).not.toContain("raw details");
-    expect(err.traceId).toBe(TRACE);
+  it("hiện nguyên văn thông điệp của provider_error (quyết định #7, không còn ngoại lệ)", () => {
+    const err = toApiError(503, { error: "provider_error", message: "Model đang quá tải, thử lại sau.", trace_id: TRACE });
+    expect(err.message).toBe("Model đang quá tải, thử lại sau.");
+    expect(err).toMatchObject({ code: "provider_error", traceId: TRACE });
+  });
+
+  it("hiện nguyên văn detail tiếng Việt (Speaking, route trung gian)", () => {
+    expect(toApiError(409, { detail: "Phiên đã kết thúc." }).message).toBe("Phiên đã kết thúc.");
+    expect(toApiError(413, { detail: "File quá lớn. Giới hạn audio là 24 MB." }).message).toBe(
+      "File quá lớn. Giới hạn audio là 24 MB.",
+    );
+  });
+
+  it("Writing trả lỗi trong khoá error không kèm message: hiện nguyên văn nếu là câu tiếng Việt", () => {
+    expect(toApiError(400, { error: "Request quá lớn hoặc rỗng" }).message).toBe("Request quá lớn hoặc rỗng");
+    expect(toApiError(403, { error: "Origin rejected" }).message).toBe("Lỗi không xác định (HTTP 403).");
+  });
+
+  it("thông điệp lỗi của route trung gian (502, 504) hiện nguyên văn", () => {
+    expect(toApiError(502, { error: "backend_unreachable", message: "Không kết nối được backend." }).message).toBe(
+      "Không kết nối được backend.",
+    );
   });
 
   it("giữ thông báo CSDL chưa sẵn sàng (503 database_unavailable)", () => {

@@ -96,3 +96,30 @@
     animation: none;
   }
 }
+
+/* Kính gần đặc cho vùng đọc/viết chữ dài, để nền màu không loang vào chữ (ui-rules: trắng ~86%) */
+@utility glass-paper {
+  background: rgb(255 255 255 / 0.86);
+  backdrop-filter: blur(30px);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow:
+    0 18px 50px rgb(33 61 104 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.95);
+}
+
+/* Vạch chạy cho thanh "đang chấm"; tắt khi người dùng bật giảm chuyển động */
+@keyframes slide-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@utility animate-slide-bar {
+  animation: slide-bar 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
