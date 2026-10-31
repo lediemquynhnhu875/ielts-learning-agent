@@ -21,11 +21,22 @@ Muốn tạo bài và xem chi tiết bài thật, chạy backend UC-04 theo [doc
 | Biến | Ý nghĩa |
 |---|---|
 | `BACKEND_URL` | Địa chỉ backend, mặc định `http://127.0.0.1:8000`. |
-| `API_TOKEN` | Trùng với `API_TOKEN` của backend; để trống nếu backend không bật. |
+| `API_TOKEN` | Trùng với `API_TOKEN` của backend; để trống nếu backend không bật. Chỉ gửi tới backend UC-04. |
+| `SPEAKING_BACKEND_URL` | Địa chỉ agent Speaking, mặc định `http://127.0.0.1:8010`. |
+| `WRITING_BACKEND_URL` | Địa chỉ prototype Writing, mặc định `http://127.0.0.1:8765`. |
+| `WRITING_MODE` | `live` (mặc định, chấm thật) hoặc `demo` (điểm mô phỏng, chỉ để dev). Server tự đặt `mode` của mỗi lần chấm, trình duyệt không chọn được. |
 
-Hai biến này chỉ đọc phía server (không có tiền tố `NEXT_PUBLIC_`), nên token không xuất hiện trên trình duyệt.
+Các biến này chỉ đọc phía server (không có tiền tố `NEXT_PUBLIC_`), nên token không xuất hiện trên trình duyệt.
 
-Backend không bật CORS, nên trình duyệt gọi qua route trung gian `/api/backend/...` (`src/app/api/backend/[...path]/route.ts`). Route này chỉ chuyển tiếp 4 endpoint UC-04 (`POST /api/exercises`, `GET /api/exercises/{id}`, `GET /api/exercises/{id}/answers`, `GET /api/traces/{trace_id}`), kiểm tra id là UUID, chờ tối đa 300 giây (5 phút), trả 502 khi không kết nối được backend và 504 khi quá giờ. Trang chi tiết (server component) gọi thẳng backend bằng cùng danh sách cho phép (`src/lib/backend/server-fetch.ts`).
+Backend không bật CORS, nên trình duyệt gọi qua route trung gian `/api/backend/...` (`src/app/api/backend/[...path]/route.ts`). Route này chỉ chuyển tiếp các endpoint trong bảng cho phép theo tiền tố (`src/lib/backend/proxy-rules.ts`), kiểm tra id là UUID, chờ tối đa 300 giây (5 phút), trả 502 khi không kết nối được backend và 504 khi quá giờ. Thông điệp lỗi của backend được giữ nguyên. Trang chi tiết (server component) gọi thẳng backend bằng cùng danh sách cho phép (`src/lib/backend/server-fetch.ts`).
+
+| Tiền tố | Backend | Endpoint cho phép |
+|---|---|---|
+| `exercises`, `traces` | UC-04 (`BACKEND_URL`) | `POST exercises`, `GET exercises/{id}`, `GET exercises/{id}/answers`, `GET traces/{id}` |
+| `speaking` | Agent Speaking (`SPEAKING_BACKEND_URL`) | `GET cue-cards`, `GET capabilities`, `POST sessions`, `GET sessions/{id}`, `POST sessions/{id}/actions`, `text`, `voice` (multipart, tối đa 24 MB), `assessment`, `GET sessions/{id}/audio/{answerId}` (nhị phân), `GET sessions/{id}/export` |
+| `writing` | Prototype Writing (`WRITING_BACKEND_URL`) | `GET status`, `POST assess` |
+
+Cố ý không mở: `teacher-review` của Speaking (backend chưa kiểm quyền, mở khi có đăng nhập) và các endpoint tài liệu không có màn nhận (tra rubric, transcribe, samples, weakness-profile, attempt-audio, database-schema).
 
 | Phần | Nguồn dữ liệu |
 |---|---|

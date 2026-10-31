@@ -2,9 +2,9 @@ import { forwardToBackend } from "@/lib/backend/forward";
 import { backendConfig } from "@/lib/backend/server-fetch";
 
 /**
- * Route trung gian tới backend UC-04 (backend không bật CORS).
- * BACKEND_URL và API_TOKEN chỉ đọc phía server, không có tiền tố NEXT_PUBLIC_ (xem backendConfig).
- * Sinh bài có thể mất vài chục giây đến vài phút (tối đa 3 lần sinh): chờ tối đa 300 giây (5 phút).
+ * Route trung gian tới backend UC-04, Speaking và Writing (các backend không bật CORS).
+ * Địa chỉ backend và API_TOKEN chỉ đọc phía server, không có tiền tố NEXT_PUBLIC_ (xem backendConfig).
+ * Sinh bài, chấm bài có thể mất vài chục giây đến vài phút: chờ tối đa 300 giây (5 phút).
  */
 export const maxDuration = 300;
 
