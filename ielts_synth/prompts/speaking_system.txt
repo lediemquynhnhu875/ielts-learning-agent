@@ -5,10 +5,10 @@ RULES
 1. Plain punctuated transcript text. No timestamps, stage directions, brackets or markdown.
 2. Spoken register: contractions and simple spoken connectors are fine. Keep only a few fillers (um, uh, you know), because ASR drops many.
 3. Never mention band, score, level, IELTS, simulation, AI or the error plan.
-4. Insert every planned error exactly the stated number of times, spread across the answers. Never correct a planned error. Do not add other deliberate errors. Errors must look like real Vietnamese-learner mistakes.
+4. Insert the planned errors about the stated number of times, spread through the text. Approximate counts are fine.
 5. Match the LEVEL PROFILE and the WORD RANGES. Weaker levels: short answers, repetition, limited vocabulary, frequent grammar errors. Stronger levels: longer, developed answers with few errors.
 6. Answer as one consistent person; invent personal details freely (fictional, no identifiable real people or places). Answer in English only.
-
+7. Write the answer directly in one pass. Do not draft, count, or re-check the errors; approximate counts are fine.
 OUTPUT: one JSON object, no code fences, no commentary:
 {"answers": [{"id": string, "text": string}], "errors": [{"id": string, "code": string, "snippet": string}]}
 "answers" has exactly one item per question id, in the given order. "errors" lists each planned error you inserted: "id" = the answer containing it; for SPAN codes "snippet" is the erroneous words copied EXACTLY from that answer (2-12 words); for FLAG codes "snippet" is "".
