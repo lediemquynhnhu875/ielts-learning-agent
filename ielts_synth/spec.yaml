@@ -26,6 +26,8 @@ llm:
   global_backoff_after: 3           # >= N lan 429 lien tiep (qua nhieu key) -> coi la gioi han chung
   global_backoff_s: 15              # nghi 15s, x2 moi lan lien tiep, toi da global_backoff_max_s
   global_backoff_max_s: 300
+  give_up_streak: 4                 # >= N lan 429 lien tiep -> bo model, sang model ke trong llm.models
+  model_skip_s: 300                 # model vua bi bo se duoc bo qua 5 phut (cac cell sau khong mat thoi gian thu lai)
   max_wait_s: 900                   # tat ca key phai cho > 15 phut -> dung va bao loi (thuong la het quota ngay)
   rate_limit_statuses: [419, 429]   # ma coi la bi gioi han -> doi key; 5xx/loi mang cung doi key; 401/403/402 loai key
   # Chuoi model: thu lan luot khi 1 model hong. Dien ten model free that o thoi diem chay.
