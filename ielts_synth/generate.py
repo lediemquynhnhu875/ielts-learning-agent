@@ -124,6 +124,8 @@ def build_prompts(spec, hints, cell, wprompts):
 
 # ======================================================================= LLM call
 def parse_json(s):
+    if not isinstance(s, str) or not s.strip():
+        raise ValueError("empty response")
     s = re.sub(r"^```(?:json)?|```$", "", s.strip(), flags=re.M).strip()
     i, j = s.find("{"), s.rfind("}")
     if i < 0 or j <= i:
@@ -238,6 +240,7 @@ def call_llm(spec, model, messages):
         body["response_format"] = {"type": "json_object"}
     url = llm["base_url"].rstrip("/") + "/chat/completions"
     tries = max(llm["max_http_retries"], 2 * len(pool.keys))
+    empties = 0
     for k in range(tries):
         throttle(llm.get("min_interval_s", 0))
         j, key = pool.get()
@@ -256,9 +259,18 @@ def call_llm(spec, model, messages):
             print(f"  [key {pool.tag(key)}] network error: {str(ex)[:80]}", file=sys.stderr)
         if status == 200:
             pool.ok()
+            ch = jj["choices"][0]
+            content = (ch.get("message") or {}).get("content")
+            if not isinstance(content, str) or not content.strip():     # response rong (content null)
+                empties += 1
+                reason = ch.get("finish_reason") or ch.get("native_finish_reason")
+                print(f"  [key {pool.tag(key)}] response rong (finish_reason={reason}), lan {empties}", file=sys.stderr)
+                if empties >= 2:
+                    raise RuntimeError(f"{model} tra ve noi dung rong 2 lan (finish_reason={reason}); thu model khac hoac tang max_tokens")
+                continue
             u = jj.get("usage") or {}
             cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
-            return jj["choices"][0]["message"]["content"], {
+            return content, {
                 "tokens_in": u.get("prompt_tokens", 0), "tokens_out": u.get("completion_tokens", 0), "cached": cached}
         if status == 400 and "response_format" in body:
             body.pop("response_format")
@@ -498,6 +510,16 @@ def run_cell(spec, hints, wprompts, cell, mock, force):
     return {"cell_id": cell["cell_id"], "job_id": jid, "status": "failed", "errors": errs}
 
 
+def safe_run(spec, hints, wprompts, cell, mock, force):
+    """Loi bat ngo o 1 cell khong lam sap ca lan chay: ghi lai va chay tiep cell sau."""
+    try:
+        return run_cell(spec, hints, wprompts, cell, mock, force)
+    except Exception as ex:
+        print(f"  !! {cell['cell_id']}: loi bat ngo {type(ex).__name__}: {ex}", file=sys.stderr)
+        log_job(spec, {"cell_id": cell["cell_id"], "status": "crashed", "error": f"{type(ex).__name__}: {str(ex)[:300]}"})
+        return {"cell_id": cell["cell_id"], "job_id": "-", "status": "failed", "errors": [f"{type(ex).__name__}: {ex}"]}
+
+
 def collect(spec, stage, cells):
     rows = []
     for c in cells:
@@ -557,7 +579,7 @@ def main():
         print(f"API keys: {n_keys} (xoay vong khi 429/419/5xx)")
 
     with ThreadPoolExecutor(max_workers=a.workers) as ex:
-        for r in ex.map(lambda c: run_cell(spec, hints, wprompts, c, a.mock, a.force), cells):
+        for r in ex.map(lambda c: safe_run(spec, hints, wprompts, c, a.mock, a.force), cells):
             u = r.get("usage", {})
             print(f"{r['cell_id']:9s} {r['status']:8s} {r.get('model', ''):24s} attempts={r.get('attempts', '-')} "
                   f"adherence={r.get('metrics', {}).get('adherence', '-')} in={u.get('tokens_in', 0)} "
