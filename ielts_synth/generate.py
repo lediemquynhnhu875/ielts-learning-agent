@@ -131,6 +131,10 @@ def parse_json(s):
     return json.loads(s[i:j + 1])
 
 
+class ModelLimited(RuntimeError):
+    """Model bi gioi han chung (nhieu key cung 429) -> bo model nay, sang model ke tiep."""
+
+
 class KeyPool:
     """Xoay vong nhieu API key (round-robin). Key bi gioi han -> cooldown; key sai/het tien -> loai han."""
 
@@ -171,6 +175,11 @@ class KeyPool:
     def cooldown(self, j, secs):
         with self.lock:
             self.until[j] = max(self.until[j], time.time() + secs)
+
+    def reset(self):
+        with self.lock:
+            self.streak = 0
+            self.until = [0.0] * len(self.keys)      # cooldown do gioi han cua model khong ap dung cho model khac
 
     def hit(self):
         with self.lock:
@@ -265,6 +274,9 @@ def call_llm(spec, model, messages):
             streak = pool.hit()
             msg = (r.text or "")[:160].replace("\n", " ") if r is not None else ""
             print(f"  [key {pool.tag(key)}] HTTP {status}: cooldown {secs:.0f}s | {msg}", file=sys.stderr)
+            if streak >= llm.get("give_up_streak", 4):          # nghen dai dang -> bo model nay
+                pool.reset()
+                raise ModelLimited(f"{model}: {streak} lan 429 lien tiep tren nhieu key (gioi han chung)")
             if streak >= llm.get("global_backoff_after", 3):    # nhieu key lien tiep deu 429 -> gioi han chung
                 pause = min(llm.get("global_backoff_max_s", 300),
                             llm.get("global_backoff_s", 15) * 2 ** min(streak - llm.get("global_backoff_after", 3), 6))
@@ -413,7 +425,9 @@ def job_id_for(spec, cell):
 
 def log_job(spec, row):
     with LOCK:
-        with p(f"{spec['paths']['out_dir']}/gen_jobs.jsonl").open("a", encoding="utf-8") as f:
+        fp = p(f"{spec['paths']['out_dir']}/gen_jobs.jsonl")
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        with fp.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
@@ -425,9 +439,13 @@ def run_cell(spec, hints, wprompts, cell, mock, force):
         return {"cell_id": cell["cell_id"], "job_id": jid, "status": "skipped"}
     system, user = build_prompts(spec, hints, cell, wprompts)
     models = ["mock"] if mock else spec["llm"]["models"][cell["skill"]]
+    skip = STATE.setdefault("skip_until", {})
+    live = [m for m in models if skip.get(m, 0) <= time.time()]
+    models = live or models                                    # tat ca deu dang bi bo qua -> thu lai tat ca
     validate = validate_writing if cell["skill"] == "writing" else validate_speaking
     llm, calls, total, u = spec["llm"], 0, collections.Counter(), {}
     for model in models:
+        limited = False
         base = [system_message(spec, system), {"role": "user", "content": user}]
         msgs = list(base)
         for attempt in range(1, llm["max_attempts"] + 1):
@@ -436,6 +454,14 @@ def run_cell(spec, hints, wprompts, cell, mock, force):
                 t0 = time.time()
                 try:
                     raw, u = mock_call(cell, hints) if mock else call_llm(spec, model, msgs)
+                except ModelLimited as ex:                    # gioi han chung -> sang model ke, nho 5 phut
+                    limited = True
+                    skip[model] = time.time() + llm.get("model_skip_s", 300)
+                    errs = [f"API error: {ex}"]
+                    print(f"  >> bo model {model} (gioi han chung), thu model ke tiep", file=sys.stderr)
+                    log_job(spec, {"job_id": jid, "cell_id": cell["cell_id"], "model": model, "attempt": attempt,
+                                   "status": "model_limited", "error": str(ex)[:300]})
+                    break
                 except Exception as ex:                       # loi mang/HTTP: ghi lai, thu model/attempt ke
                     errs = [f"API error: {ex}"]
                     log_job(spec, {"job_id": jid, "cell_id": cell["cell_id"], "model": model, "attempt": attempt,
@@ -450,6 +476,8 @@ def run_cell(spec, hints, wprompts, cell, mock, force):
                     errs = [f"invalid JSON ({ex})"]
                     msgs = msgs + [{"role": "assistant", "content": raw},
                                    {"role": "user", "content": "That was not valid JSON. Return only the corrected JSON object."}]
+            if limited:
+                break
             if data is not None:
                 errs, metrics = validate(spec, hints, cell, data)
             status = "ok" if data is not None and not errs else "invalid"
