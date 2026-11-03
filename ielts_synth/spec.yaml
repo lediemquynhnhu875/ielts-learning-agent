@@ -22,12 +22,17 @@ llm:
   base_url: https://openrouter.ai/api/v1      # Groq: https://api.groq.com/openai/v1
   api_key_env: OPENROUTER_API_KEY   # 1 hoac NHIEU key cach nhau bang dau phay: "key1,key2,key3"
   key_cooldown_s: 60                # cooldown 1 key khi bi gioi han (uu tien header Retry-After)
+  min_interval_s: 0                 # gian cach toi thieu giua 2 request (vd 3.5 cho model free ~20 req/phut)
+  global_backoff_after: 3           # >= N lan 429 lien tiep (qua nhieu key) -> coi la gioi han chung
+  global_backoff_s: 15              # nghi 15s, x2 moi lan lien tiep, toi da global_backoff_max_s
+  global_backoff_max_s: 300
+  max_wait_s: 900                   # tat ca key phai cho > 15 phut -> dung va bao loi (thuong la het quota ngay)
   rate_limit_statuses: [419, 429]   # ma coi la bi gioi han -> doi key; 5xx/loi mang cung doi key; 401/403/402 loai key
   # Chuoi model: thu lan luot khi 1 model hong. Dien ten model free that o thoi diem chay.
   # Model sinh phai KHAC HO voi model judge (P10) va AI cham cua he thong.
   models:
-    writing: ["google/gemma-4-31b-it:free"]
-    speaking: ["google/gemma-4-31b-it:free"]
+    writing: ["REPLACE_WITH_MODEL_ID"]
+    speaking: ["REPLACE_WITH_MODEL_ID"]
   temperature: 0.9
   top_p: 0.95
   max_tokens: 2500

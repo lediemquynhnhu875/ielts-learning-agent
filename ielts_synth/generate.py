@@ -134,9 +134,11 @@ def parse_json(s):
 class KeyPool:
     """Xoay vong nhieu API key (round-robin). Key bi gioi han -> cooldown; key sai/het tien -> loai han."""
 
-    def __init__(self, raw, cooldown_s):
+    def __init__(self, raw, cooldown_s, max_wait_s=900):
         self.keys = [k.strip() for k in raw.split(",") if k.strip()]
         self.cooldown_s = cooldown_s
+        self.max_wait_s = max_wait_s
+        self.streak = 0                      # so lan 429 lien tiep (reset khi co 1 request thanh cong)
         self.until = [0.0] * len(self.keys)
         self.dead = set()
         self.i = 0
@@ -160,22 +162,61 @@ class KeyPool:
                         self.i = (j + 1) % len(self.keys)
                         return j, self.keys[j]
                 wait = min(self.until[j] for j in alive) - now
+                if wait > self.max_wait_s:
+                    raise RuntimeError(
+                        f"Tat ca key bi gioi han, key som nhat con ~{wait / 60:.0f} phut. Nhieu kha nang het quota ngay "
+                        "hoac gioi han o muc model/tai khoan. Doi model, doi provider hoac cho den khi reset.")
             time.sleep(max(0.2, min(wait, 30)))
 
     def cooldown(self, j, secs):
         with self.lock:
             self.until[j] = max(self.until[j], time.time() + secs)
 
+    def hit(self):
+        with self.lock:
+            self.streak += 1
+            return self.streak
+
+    def ok(self):
+        with self.lock:
+            self.streak = 0
+
     def kill(self, j):
         with self.lock:
             self.dead.add(j)
+
+
+def throttle(interval):
+    """Gian cach toi thieu giua 2 request (ca khi nhieu luong) - hop voi model free ~20 req/phut."""
+    if not interval:
+        return
+    with LOCK:
+        now = time.time()
+        wait = STATE.get("next_ok", 0) - now
+        STATE["next_ok"] = max(now, STATE.get("next_ok", 0)) + interval
+    if wait > 0:
+        time.sleep(wait)
+
+
+def reset_seconds(r, default):
+    """Doc thoi gian cho tu Retry-After hoac X-RateLimit-Reset (OpenRouter: epoch mili-giay)."""
+    if r is None:
+        return default
+    ra = r.headers.get("Retry-After", "")
+    if ra.replace(".", "", 1).isdigit():
+        return float(ra)
+    rs = r.headers.get("X-RateLimit-Reset", "")
+    if rs.replace(".", "", 1).isdigit():
+        v = float(rs)
+        return max(1.0, v / 1000 - time.time()) if v > 1e11 else max(1.0, v - time.time() if v > 1e9 else v)
+    return default
 
 
 def get_pool(spec):
     with LOCK:
         if "pool" not in STATE:
             raw = os.environ.get(spec["llm"]["api_key_env"], "")
-            STATE["pool"] = KeyPool(raw, spec["llm"].get("key_cooldown_s", 60))
+            STATE["pool"] = KeyPool(raw, spec["llm"].get("key_cooldown_s", 60), spec["llm"].get("max_wait_s", 900))
         return STATE["pool"]
 
 
@@ -189,6 +230,7 @@ def call_llm(spec, model, messages):
     url = llm["base_url"].rstrip("/") + "/chat/completions"
     tries = max(llm["max_http_retries"], 2 * len(pool.keys))
     for k in range(tries):
+        throttle(llm.get("min_interval_s", 0))
         j, key = pool.get()
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json", **llm.get("extra_headers", {})}
         try:
@@ -204,6 +246,7 @@ def call_llm(spec, model, messages):
             status, r = 599, None                              # loi mang/timeout -> xu ly nhu 5xx
             print(f"  [key {pool.tag(key)}] network error: {str(ex)[:80]}", file=sys.stderr)
         if status == 200:
+            pool.ok()
             u = jj.get("usage") or {}
             cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
             return jj["choices"][0]["message"]["content"], {
@@ -217,10 +260,17 @@ def call_llm(spec, model, messages):
             print(f"  [key {pool.tag(key)}] HTTP {status}: loai key", file=sys.stderr)
             continue
         if status in rate_codes:                               # gioi han -> cooldown, doi key
-            ra = r.headers.get("Retry-After", "") if r is not None else ""
-            secs = float(ra) if ra.replace(".", "", 1).isdigit() else llm.get("key_cooldown_s", 60)
+            secs = reset_seconds(r, llm.get("key_cooldown_s", 60))
             pool.cooldown(j, secs)
-            print(f"  [key {pool.tag(key)}] HTTP {status}: cooldown {secs:.0f}s, doi key", file=sys.stderr)
+            streak = pool.hit()
+            msg = (r.text or "")[:160].replace("\n", " ") if r is not None else ""
+            print(f"  [key {pool.tag(key)}] HTTP {status}: cooldown {secs:.0f}s | {msg}", file=sys.stderr)
+            if streak >= llm.get("global_backoff_after", 3):    # nhieu key lien tiep deu 429 -> gioi han chung
+                pause = min(llm.get("global_backoff_max_s", 300),
+                            llm.get("global_backoff_s", 15) * 2 ** min(streak - llm.get("global_backoff_after", 3), 6))
+                print(f"  {streak} lan 429 lien tiep -> nghi {pause:.0f}s (kha nang gioi han chung, khong phai theo key)",
+                      file=sys.stderr)
+                time.sleep(pause)
             continue
         if status >= 500:                                      # loi server: cooldown ngan + backoff nhe
             pool.cooldown(j, 5)
