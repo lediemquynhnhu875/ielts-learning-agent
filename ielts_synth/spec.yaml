@@ -26,8 +26,8 @@ llm:
   # Chuoi model: thu lan luot khi 1 model hong. Dien ten model free that o thoi diem chay.
   # Model sinh phai KHAC HO voi model judge (P10) va AI cham cua he thong.
   models:
-    writing: ["REPLACE_WITH_MODEL_ID"]
-    speaking: ["REPLACE_WITH_MODEL_ID"]
+    writing: ["google/gemma-4-31b-it:free"]
+    speaking: ["google/gemma-4-31b-it:free"]
   temperature: 0.9
   top_p: 0.95
   max_tokens: 2500
