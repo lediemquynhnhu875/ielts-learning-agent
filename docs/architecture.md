@@ -28,7 +28,8 @@ nhom-05/
 │   │   ├── infrastructure/
 │   │   │   ├── db/
 │   │   │   │   ├── bank.py         # PostgreSQL repository và transaction
-│   │   │   │   ├── cli.py          # Lệnh khởi tạo schema phát triển
+│   │   │   │   ├── cli.py          # Chạy migration thủ công khi cần
+│   │   │   │   ├── migrations.py   # Ledger, checksum và migration theo thứ tự
 │   │   │   │   └── sql/
 │   │   │   └── llm/
 │   │   │       └── client.py       # JsonLLMClient: OpenAI / DeepSeek
@@ -45,6 +46,10 @@ nhom-05/
 `api/routes/uc04.py` chuyển request HTTP sang `UC04Agent.run` và trả kết quả; prompt, quy tắc nghiệp vụ và SQL được giữ trong các module chuyên trách. `agents/uc04` sở hữu prompt/skill, schema, điều phối và validator của UC-04. Ba agent chuyên trách chạy bằng lời gọi model stateless riêng: generator sinh bài, solver tự giải mà không nhận key, safety đánh giá chủ đề và toàn bộ ứng viên.
 
 `infrastructure/llm/client.py` chỉ xử lý gọi provider, JSON, timeout và lỗi kết nối; client dùng chung không chứa prompt nghiệp vụ. `infrastructure/db` triển khai lưu trữ PostgreSQL và transaction. `bootstrap.py` kết nối các implementation với contract trong `ports.py`, cho phép thay bằng fake khi kiểm thử. `core` chứa cấu hình và lỗi dùng chung. Cách tách này dùng dependency injection và contract trực tiếp, không thêm một framework base-agent khi chưa có nhu cầu.
+
+FastAPI lifespan mặc định gọi `Bank.initialize()` trong worker thread trước khi phục vụ request. `infrastructure/db/migrations.py` áp dụng các SQL còn thiếu dưới advisory lock, ghi phiên bản/checksum trong `uc04_schema_migration` cùng transaction. Migration lỗi sẽ dừng startup; tài nguyên agent được đóng cả khi startup thất bại. Có thể tắt bằng `DATABASE_AUTO_MIGRATE=false` và dùng CLI riêng; xem [migration CSDL](database-migrations.md).
+
+Luồng [làm bài Reading/Listening](reading-listening-practice.md) có adapter `api/routes/practice.py`, schema/contract và dịch vụ trong `practice/`, cùng repository `infrastructure/db/practice.py`. `practice/grading.py` chấm theo đáp án bằng code; không gọi agent/LLM. Repository lưu bản chụp nội dung/key, nháp và kết quả qua `002_practice.sql`, dùng transaction và row lock để bảo vệ nộp đồng thời. `api/main.py` kết nối dependency mới, giữ nguyên các route UC-04.
 
 Khi thêm UC-05, tạo `agents/uc05/` với agent điều phối, vai trò, schema và công cụ riêng cần cho UC đó; thêm route tương ứng và cấu hình dependency tại composition factory. Các phần kết nối LLM/CSDL thực sự dùng chung được tái sử dụng từ `infrastructure`, còn prompt và quyết định nghiệp vụ thuộc agent của UC. Các nghiệp vụ Writing/Speaking và cá nhân hoá không bị thay đổi để phục vụ UC-04. Schema nội dung theo [DATABASE_CONTEXT.md](../DATABASE_CONTEXT.md); phần chưa đủ đặc tả không được bổ sung ngầm.
 

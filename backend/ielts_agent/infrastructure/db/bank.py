@@ -9,7 +9,6 @@ from contextlib import contextmanager
 from copy import deepcopy
 from itertools import groupby
 import math
-from pathlib import Path
 import re
 from typing import Iterator
 import unicodedata
@@ -22,6 +21,7 @@ from psycopg.types.json import Jsonb
 from ...agents.uc04.models import ExerciseDraft, GenerateRequest
 from ...agents.uc04.rules import validate_rules
 from ...core.errors import DuplicateError
+from .migrations import apply_migrations
 
 
 _LOCK_KEY = 0x55433034
@@ -73,10 +73,8 @@ class Bank:
             raise BankNotInitializedError("UC-04 PostgreSQL schema is unavailable; run Bank.initialize() first") from error
 
     def initialize(self) -> None:
-        schema = Path(__file__).with_name("sql").joinpath("001_uc04.sql").read_text(encoding="utf-8")
         with self._connection() as connection:
-            connection.execute("SELECT pg_advisory_xact_lock(%s)", (_LOCK_KEY,))
-            connection.execute(schema)
+            apply_migrations(connection)
 
     @staticmethod
     def _write_trace(connection: psycopg.Connection, trace: dict) -> None:

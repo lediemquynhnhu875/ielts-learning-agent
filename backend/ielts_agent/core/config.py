@@ -15,6 +15,17 @@ def _token_budget(name: str, default: int) -> int:
     return int(raw)
 
 
+def _boolean(name: str, default: bool) -> bool:
+    raw = os.getenv(name, "").strip().casefold()
+    if not raw:
+        return default
+    if raw in {"true", "1", "yes", "on"}:
+        return True
+    if raw in {"false", "0", "no", "off"}:
+        return False
+    raise ValueError(f"{name} must be a boolean (true/false)")
+
+
 @dataclass
 class Settings:
     provider: str = "openai"
@@ -29,6 +40,7 @@ class Settings:
     # Hạn mức token mỗi lời gọi. Model "suy nghĩ" (ví dụ DeepSeek) cần cao hơn, ví dụ 32768 / 16384.
     generator_max_tokens: int = 8192
     solver_max_tokens: int = 6144
+    database_auto_migrate: bool = True
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -45,6 +57,7 @@ class Settings:
             timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "120")),
             generator_max_tokens=_token_budget("GENERATOR_MAX_TOKENS", cls.generator_max_tokens),
             solver_max_tokens=_token_budget("SOLVER_MAX_TOKENS", cls.solver_max_tokens),
+            database_auto_migrate=_boolean("DATABASE_AUTO_MIGRATE", cls.database_auto_migrate),
         )
 
     def agent_config(self, role: str = "generator") -> tuple[str, str, str, str]:

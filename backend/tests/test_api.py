@@ -40,6 +40,9 @@ class ApiBank(RecordingBank):
             "evidence_span": "The reserve protects forests.", "explanation": "The text states it.",
         }]}
 
+    def initialize(self):
+        """The offline fake has no PostgreSQL schema to migrate at startup."""
+
     def save_verified(self, request, draft, metadata, trace):
         super().save_verified(request, draft, metadata, trace)
         trace["item_id"] = self.item_id

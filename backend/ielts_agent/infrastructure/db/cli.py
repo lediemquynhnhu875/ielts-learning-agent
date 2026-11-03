@@ -1,4 +1,4 @@
-"""Explicit development-schema initialization; never run at API startup."""
+"""Manual alternative to automatic startup migrations for the development schema."""
 
 import argparse
 from ...core.config import Settings
