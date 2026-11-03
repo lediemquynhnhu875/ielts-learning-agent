@@ -238,6 +238,7 @@ def call_llm(spec, model, messages):
             "top_p": llm["top_p"], "max_tokens": llm["max_tokens"]}
     if llm.get("json_mode") and not STATE["no_json_mode"]:
         body["response_format"] = {"type": "json_object"}
+    body.update(llm.get("extra_body") or {})                   # vd {"reasoning": {"effort": "low"}} (OpenRouter)
     url = llm["base_url"].rstrip("/") + "/chat/completions"
     tries = max(llm["max_http_retries"], 2 * len(pool.keys))
     empties = 0
@@ -264,9 +265,17 @@ def call_llm(spec, model, messages):
             if not isinstance(content, str) or not content.strip():     # response rong (content null)
                 empties += 1
                 reason = ch.get("finish_reason") or ch.get("native_finish_reason")
-                print(f"  [key {pool.tag(key)}] response rong (finish_reason={reason}), lan {empties}", file=sys.stderr)
-                if empties >= 2:
-                    raise RuntimeError(f"{model} tra ve noi dung rong 2 lan (finish_reason={reason}); thu model khac hoac tang max_tokens")
+                ud = jj.get("usage") or {}
+                rt = (ud.get("completion_tokens_details") or {}).get("reasoning_tokens")
+                hint = f", reasoning_tokens={rt}" if rt is not None else ""
+                cap = llm.get("max_tokens_cap", 8000)
+                if reason == "length" and body["max_tokens"] < cap:   # het token (thuong do model 'nghi' an) -> tang gap doi
+                    body["max_tokens"] = min(cap, body["max_tokens"] * 2)
+                    hint += f" -> tang max_tokens len {body['max_tokens']}"
+                print(f"  [key {pool.tag(key)}] response rong (finish_reason={reason}{hint}), lan {empties}", file=sys.stderr)
+                if empties >= 3:
+                    raise RuntimeError(f"{model} tra ve noi dung rong {empties} lan (finish_reason={reason}). "
+                                       "Co the la model suy luan: dat llm.extra_body.reasoning hoac doi model.")
                 continue
             u = jj.get("usage") or {}
             cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
