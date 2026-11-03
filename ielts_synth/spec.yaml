@@ -31,8 +31,8 @@ llm:
   # Chuoi model: thu lan luot khi 1 model hong. Dien ten model free that o thoi diem chay.
   # Model sinh phai KHAC HO voi model judge (P10) va AI cham cua he thong.
   models:
-    writing: ["google/gemma-4-31b-it:free"]
-    speaking: ["google/gemma-4-31b-it:free"]
+    writing: ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-rerank-8b:free", "nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"]
+    speaking: ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-rerank-8b:free", "nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"]
   temperature: 0.9
   top_p: 0.95
   max_tokens: 2500
