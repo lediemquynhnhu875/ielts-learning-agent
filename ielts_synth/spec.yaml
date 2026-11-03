@@ -19,41 +19,13 @@ paths:
 
 # --------------------------- LLM -----------------------------------
 llm:
-  base_url: https://openrouter.ai/api/v1      # Groq: https://api.groq.com/openai/v1
-  api_key_env: OPENROUTER_API_KEY   # 1 hoac NHIEU key cach nhau bang dau phay: "key1,key2,key3"
-  key_cooldown_s: 60                # cooldown 1 key khi bi gioi han (uu tien header Retry-After)
-  min_interval_s: 0                 # gian cach toi thieu giua 2 request (vd 3.5 cho model free ~20 req/phut)
-  global_backoff_after: 3           # >= N lan 429 lien tiep (qua nhieu key) -> coi la gioi han chung
-  global_backoff_s: 15              # nghi 15s, x2 moi lan lien tiep, toi da global_backoff_max_s
-  global_backoff_max_s: 300
-  give_up_streak: 4                 # >= N lan 429 lien tiep -> bo model, sang model ke trong llm.models
-  model_skip_s: 300                 # model vua bi bo se duoc bo qua 5 phut (cac cell sau khong mat thoi gian thu lai)
-  max_wait_s: 900                   # tat ca key phai cho > 15 phut -> dung va bao loi (thuong la het quota ngay)
-  rate_limit_statuses: [419, 429]   # ma coi la bi gioi han -> doi key; 5xx/loi mang cung doi key; 401/403/402 loai key
-  # Chuoi model: thu lan luot khi 1 model hong. Dien ten model free that o thoi diem chay.
-  # Model sinh phai KHAC HO voi model judge (P10) va AI cham cua he thong.
+  base_url: http://localhost:8000/v1
+  api_key_env: LOCAL_KEY
   models:
-    writing: ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-rerank-8b:free", "nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"]
-    speaking: ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-rerank-8b:free", "nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"]
-  temperature: 0.9
-  top_p: 0.95
-  max_tokens: 4000              # model suy luan can du cho ca phan "nghi" an + cau tra loi (JSON)
-  max_tokens_cap: 8000          # content rong + finish_reason=length -> tu tang gap doi toi muc nay
-  # Tham so rieng cua provider gop vao body. Vd OpenRouter, giam/tat "suy nghi" cua model reasoning:
-  #   extra_body: {reasoning: {effort: low}}     hoac   {reasoning: {enabled: false}} (model bat buoc suy luan se tu choi)
-  extra_body: {}
-  timeout_s: 180
-  max_http_retries: 6          # 429/5xx: backoff luy thua + jitter
-  max_attempts: 3              # validator loi -> gui lai kem danh sach loi
-  repair_rounds: 2             # JSON hong -> yeu cau sua
-  json_mode: true              # response_format=json_object (tu tat neu provider tu choi)
-  extra_headers: {}            # vd {"HTTP-Referer": "...", "X-Title": "ielts-synth"}
-  # ---- Cache / tiet kiem token ----
-  # inline_subset : system prompt ngan; chi gui mo ta cua cac ma loi co trong ke hoach. Re nhat, chay moi provider.
-  # cached_prefix : system prompt DAI va CO DINH (toan bo ma loi + bang profile theo band) -> prefix caching
-  #                 (DeepSeek/OpenAI/Groq tu dong neu prefix >= nguong; Anthropic/Gemini qua OpenRouter can cache_control).
-  taxonomy_mode: inline_subset
-  cache_control: false         # true: danh dau block system bang cache_control: ephemeral
+    writing: ["Qwen/Qwen2-7B-Instruct"]
+    speaking: ["Qwen/Qwen2-7B-Instruct"]
+  max_tokens: 3000
+  timeout_s: 600
 
 prompt_versions:
   writing: wr_ans_v1
