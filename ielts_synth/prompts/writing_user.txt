@@ -1,0 +1,8 @@
+TASK ({{task_type}}):
+{{task_text}}
+
+LEARNER: {{age}} years old, Vietnamese, {{years}} years of studying English.
+{{profile_block}}
+LENGTH: about {{target_words}} words (minimum {{min_words}}).
+ERROR PLAN:
+{{plan_block}}

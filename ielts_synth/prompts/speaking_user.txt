@@ -1,0 +1,7 @@
+LEARNER: {{age}} years old, Vietnamese, {{years}} years of studying English.
+{{profile_block}}
+WORD RANGES: Part 1 each answer {{p1}} words; Part 2 about {{p2_target}} words; Part 3 each answer {{p3}} words.
+QUESTIONS:
+{{questions_block}}
+ERROR PLAN:
+{{plan_block}}
