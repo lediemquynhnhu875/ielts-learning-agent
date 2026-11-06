@@ -1,4 +1,4 @@
-"""Input and output contracts for IELTS item generation."""
+"""Generation contracts and answer-free independent solver input/output."""
 
 from typing import Literal
 
@@ -65,8 +65,31 @@ class Question(PublicQuestion):
             raise ValueError("value must not be blank")
         return value
 
+    def public(self) -> PublicQuestion:
+        # Deliberate allowlist: never serialize the full Question and subtract
+        # secrets, because a future answer-related field could then leak.
+        return PublicQuestion(
+            id=self.id,
+            kind=self.kind,
+            prompt=self.prompt,
+            options=dict(self.options),
+            word_limit=self.word_limit,
+            paragraph_id=self.paragraph_id,
+        )
+
 
 class ExerciseDraft(Contract):
     title: str = Field(min_length=1)
     text: str = Field(min_length=1)
     questions: list[Question] = Field(max_length=30)
+
+
+class SolverAnswer(Contract):
+    id: str = Field(min_length=1, max_length=40)
+    answer: str = Field(min_length=1)
+    evidence_span: str | None = None
+    reason: str = Field(min_length=1)
+
+
+class SolverOutput(Contract):
+    answers: list[SolverAnswer] = Field(max_length=30)

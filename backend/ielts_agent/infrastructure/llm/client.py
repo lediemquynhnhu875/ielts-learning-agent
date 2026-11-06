@@ -19,11 +19,11 @@ class JsonLLMClient:
     def __init__(
         self,
         settings: Settings,
-        role: Literal["generator"] = "generator",
+        role: Literal["generator", "solver"] = "generator",
         client=None,
     ):
-        if role != "generator":
-            raise ValueError("LLM role must be generator")
+        if role not in {"generator", "solver"}:
+            raise ValueError("LLM role must be generator or solver")
         self.settings = settings
         self.role = role
         self.provider, self.model, self._key, self._base_url = settings.agent_config(role)
