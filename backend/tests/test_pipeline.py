@@ -53,6 +53,9 @@ def practice_draft(skill="reading", count=10):
             "evidence_span": "Workers plant young trees." if kind == "sentence_completion" else "The reserve protects coastal forests.",
             "explanation": "The quoted sentence states the relevant fact.",
         })
+    if skill == "listening":
+        # Listening answers must come up in script order (listening_rules.py).
+        questions.sort(key=lambda question: question["kind"] == "sentence_completion")
     return ExerciseDraft(title="Restoring a coastal habitat", text=text, questions=questions)
 
 

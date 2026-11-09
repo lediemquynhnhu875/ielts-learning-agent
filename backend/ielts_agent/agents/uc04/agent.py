@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from .models import GenerateRequest
 from ...core.errors import DuplicateError, InvalidAgentOutput, ProviderError
+from .listening_rules import apply_listening_rules
 from .rules import validate_rules
 from .validation import validate_with_solver
 from .ports import ExerciseBank, PracticeAgents
@@ -42,7 +43,10 @@ class UC04Agent:
                 try:
                     draft = self.agents.generator.run(request, feedback)
                     report = validate_rules(draft, request, enforce_requested_count=True)
+                    listening_details = apply_listening_rules(draft, request, report)
                     attempt["rules"] = asdict(report)
+                    if listening_details is not None:
+                        attempt["listening_rules"] = listening_details
                     if report.exercise_errors:
                         attempt["reason"] = "exercise_rule_failure"
                         feedback.append(attempt.copy())
