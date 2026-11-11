@@ -17,3 +17,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/backend/[..
   const { path } = await ctx.params;
   return forwardToBackend(request, path, backendConfig());
 }
+
+/** Lưu nháp lượt làm Reading/Listening (PATCH attempts/{id}/answers). */
+export async function PATCH(request: Request, ctx: RouteContext<"/api/backend/[...path]">) {
+  const { path } = await ctx.params;
+  return forwardToBackend(request, path, backendConfig());
+}

@@ -1,7 +1,8 @@
 /**
  * Danh sách endpoint backend mà route trung gian `/api/backend/...` được phép chuyển tiếp.
  * Ba backend, mỗi backend một tiền tố:
- * - `exercises`, `traces`: UC-04 (docs/uc04.md), cổng 8000.
+ * - `exercises`, `traces`, `attempts`: UC-04 (docs/uc04.md, docs/reading-listening-practice.md), cổng 8000;
+ *   kèm lượt người nói và audio đã kiểm chứng của bài Listening (docs/listening-speaker-turns.md, docs/listening-azure-speech.md).
  * - `speaking/...`: agent Speaking, cổng 8010 (`/api/exam/...`).
  * - `writing/...`: prototype Writing, cổng 8765.
  * Mọi đường dẫn khác bị từ chối. `id` phải là UUID (backend cũng khai báo kiểu UUID), chặn chèn đường dẫn.
@@ -30,17 +31,34 @@ export type BackendRoute = { target: BackendTarget; path: string; body: BodyKind
 const route = (target: BackendTarget, path: string, body: BodyKind): BackendRoute => ({ target, path, body });
 
 function resolveExercises(method: string, segments: string[]): BackendRoute | null {
-  const [resource, id, sub, ...rest] = segments;
+  const [resource, id, sub, leaf, ...rest] = segments;
   if (rest.length > 0) return null;
+  // Đường dẫn bốn đoạn duy nhất được mở: GET exercises/{id}/audio/timings.
+  const timings = method === "GET" && resource === "exercises" && sub === "audio" && leaf === "timings";
+  if (leaf !== undefined && !timings) return null;
 
-  if (method === "POST") {
-    return resource === "exercises" && id === undefined ? route("exercises", "/api/exercises", "json") : null;
-  }
+  if (method === "POST" && resource === "exercises" && id === undefined) return route("exercises", "/api/exercises", "json");
   if (method === "GET" && resource === "exercises" && id === undefined) return route("exercises", "/api/exercises", "none");
-  if (method !== "GET" || id === undefined || !UUID.test(id)) return null;
+  if (id === undefined || !UUID.test(id)) return null;
+
+  // Lượt làm Reading/Listening (docs/reading-listening-practice.md).
+  if (method === "POST" && resource === "exercises" && sub === "attempts") {
+    return route("exercises", `/api/exercises/${id}/attempts`, "none");
+  }
+  if (resource === "attempts") {
+    if (method === "GET" && sub === undefined) return route("exercises", `/api/attempts/${id}`, "none");
+    if (method === "PATCH" && sub === "answers") return route("exercises", `/api/attempts/${id}/answers`, "json");
+    if (method === "POST" && sub === "submit") return route("exercises", `/api/attempts/${id}/submit`, "json");
+    return null;
+  }
+  if (method !== "GET") return null;
 
   if (resource === "exercises" && sub === undefined) return route("exercises", `/api/exercises/${id}`, "none");
   if (resource === "exercises" && sub === "answers") return route("exercises", `/api/exercises/${id}/answers`, "none");
+  // Listening: chỉ mở GET (đọc). Các POST tạo/kiểm chứng audio là API biên soạn, cố ý không mở.
+  if (resource === "exercises" && sub === "listening-turns") return route("exercises", `/api/exercises/${id}/listening-turns`, "none");
+  if (timings) return route("exercises", `/api/exercises/${id}/audio/timings`, "none");
+  if (resource === "exercises" && sub === "audio") return route("exercises", `/api/exercises/${id}/audio`, "none");
   if (resource === "traces" && sub === undefined) return route("exercises", `/api/traces/${id}`, "none");
   return null;
 }

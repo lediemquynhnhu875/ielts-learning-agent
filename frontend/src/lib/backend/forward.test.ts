@@ -111,6 +111,54 @@ describe("forwardToBackend · UC-04", () => {
   });
 });
 
+describe("forwardToBackend · lượt làm Reading/Listening", () => {
+  const TOKEN = "attempt-secret";
+
+  it("PATCH đáp án chuyển body, X-Attempt-Token và bearer của UC-04", async () => {
+    const backend = fakeBackend(new Response("{}"));
+    const body = JSON.stringify({ answers: { [ANSWER]: "TRUE" } });
+    const req = new Request(`http://x/api/backend/attempts/${ID}/answers`, {
+      method: "PATCH",
+      body,
+      headers: { "x-attempt-token": TOKEN },
+    });
+    await run(req, ["attempts", ID, "answers"], backend, { token: "secret" });
+    const headers = new Headers(backend.calls[0].init.headers);
+    expect(backend.calls[0].url).toBe(`http://127.0.0.1:8000/api/attempts/${ID}/answers`);
+    expect(backend.calls[0].init.method).toBe("PATCH");
+    expect(backend.calls[0].init.body).toBe(body);
+    expect(headers.get("x-attempt-token")).toBe(TOKEN);
+    expect(headers.get("authorization")).toBe("Bearer secret");
+  });
+
+  it("GET lượt làm chuyển X-Attempt-Token", async () => {
+    const backend = fakeBackend(new Response("{}"));
+    const req = new Request(`http://x/api/backend/attempts/${ID}`, { headers: { "x-attempt-token": TOKEN } });
+    await run(req, ["attempts", ID], backend);
+    expect(new Headers(backend.calls[0].init.headers).get("x-attempt-token")).toBe(TOKEN);
+  });
+
+  it("không chuyển X-Attempt-Token ngoài /api/attempts/", async () => {
+    const cases: [Request, string[]][] = [
+      [new Request(`http://x/api/backend/exercises/${ID}/attempts`, { method: "POST", headers: { "x-attempt-token": TOKEN } }), ["exercises", ID, "attempts"]],
+      [new Request(`http://x/api/backend/exercises/${ID}`, { headers: { "x-attempt-token": TOKEN } }), ["exercises", ID]],
+      [new Request("http://x/api/backend/speaking/cue-cards", { headers: { "x-attempt-token": TOKEN } }), ["speaking", "cue-cards"]],
+      [new Request("http://x/api/backend/writing/status", { headers: { "x-attempt-token": TOKEN } }), ["writing", "status"]],
+    ];
+    for (const [req, segments] of cases) {
+      const backend = fakeBackend(new Response("{}"));
+      await run(req, segments, backend);
+      expect(new Headers(backend.calls[0].init.headers).has("x-attempt-token")).toBe(false);
+    }
+  });
+
+  it("không đặt header khi trình duyệt không gửi token", async () => {
+    const backend = fakeBackend(new Response("{}"));
+    await run(new Request(`http://x/api/backend/attempts/${ID}`), ["attempts", ID], backend);
+    expect(new Headers(backend.calls[0].init.headers).has("x-attempt-token")).toBe(false);
+  });
+});
+
 describe("forwardToBackend · chọn backend", () => {
   it("Speaking đi tới SPEAKING_BACKEND_URL, không kèm API_TOKEN của UC-04", async () => {
     const backend = fakeBackend(new Response("[]"));
@@ -194,6 +242,15 @@ describe("forwardToBackend · multipart và nhị phân (Speaking)", () => {
     const res = await run(voiceRequest({ "content-length": "abc" }), ["speaking", "sessions", ID, "voice"], backend);
     expect(res.status).toBe(413);
     expect(backend.calls).toHaveLength(0);
+  });
+
+  it("audio Listening: GET exercises/{id}/audio trả WAV nguyên vẹn kèm content-type, không chuyển query", async () => {
+    const bytes = new Uint8Array([82, 73, 70, 70, 0, 255, 254]);
+    const backend = fakeBackend(new Response(bytes, { headers: { "content-type": "audio/wav" } }));
+    const res = await run(new Request(`http://x/api/backend/exercises/${ID}/audio?x=1`), ["exercises", ID, "audio"], backend);
+    expect(backend.calls[0].url.endsWith(`/api/exercises/${ID}/audio`)).toBe(true);
+    expect(res.headers.get("content-type")).toBe("audio/wav");
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
   });
 
   it("trả audio nhị phân nguyên vẹn kèm content-type", async () => {

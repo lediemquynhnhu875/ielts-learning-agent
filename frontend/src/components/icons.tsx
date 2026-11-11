@@ -174,6 +174,13 @@ export const NotebookIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Mũi tên hai chiều ngang: nút kéo đổi bề rộng hai cột. */
+export const ResizeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m8 8-4 4 4 4M16 8l4 4-4 4M4 12h16" />
+  </Icon>
+);
+
 export const ExpandIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />

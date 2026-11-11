@@ -36,6 +36,27 @@ export type QuestionGroup = {
   questions: PublicQuestion[];
 };
 
+/** Một bài trong GET /api/exercises: bản tóm tắt, không có nội dung bài, câu hỏi hay đáp án. Chỉ bài đã kiểm chứng. */
+export type ExerciseSummary = {
+  id: string;
+  title: string;
+  skill: "reading" | "listening";
+  topic: string;
+  target_band: number;
+  source: string;
+  status: "verified";
+  created_at: string;
+  question_count: number;
+  /** Các dạng câu của bài, không lặp, sắp theo tên. */
+  question_types: QuestionType[];
+};
+
+/** Phản hồi của GET /api/exercises (docs/uc04.md). `total` đếm mọi bài khớp bộ lọc, trước phân trang. */
+export type ExerciseList = { items: ExerciseSummary[]; total: number; limit: number; offset: number };
+
+/** Query của GET /api/exercises. `q` tìm trong tiêu đề và chủ đề; `limit` 1–100. */
+export type ExerciseListParams = { skill?: "reading" | "listening"; q?: string; limit: number; offset: number };
+
 /** Phản hồi của POST /api/exercises (201) và GET /api/exercises/{id}. Không chứa đáp án. */
 export type Exercise = {
   id: string;

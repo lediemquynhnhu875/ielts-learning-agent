@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { AttemptPicker } from "@/components/attempt-picker";
 import { XIcon } from "@/components/icons";
 import type { WritingAssessment } from "@/lib/api/writing";
-import { formatDateTime, formatDayTime } from "@/lib/format";
 import type { WritingTask } from "@/mock-data/writing";
 import { segmentEssay } from "./evidence";
 import { forDownload, formatBand, toResultView, type CriterionView } from "./result-view";
@@ -85,11 +85,11 @@ export function WritingResult({ title, task, attempts }: WritingResultProps) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {attempts.length > 1 && (
             <AttemptPicker
-              attempts={attempts}
-              task={task}
-              index={index}
-              onSelect={(i) => {
-                setIndex(i);
+              attempts={attempts.map((a) => ({ id: a.result.attempt_id, value: formatBand(toResultView(a.result, task).overall), savedAt: a.savedAt }))}
+              activeId={attempts[Math.min(index, attempts.length - 1)].result.attempt_id}
+              valueLabel="điểm"
+              onSelect={(id) => {
+                setIndex(attempts.findIndex((a) => a.result.attempt_id === id));
                 setSelected(null);
               }}
             />
@@ -153,7 +153,7 @@ export function WritingResult({ title, task, attempts }: WritingResultProps) {
               {f}
             </p>
           ))}
-          <div ref={essayRef} className="whitespace-pre-wrap text-base leading-[1.8] lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div ref={essayRef} className="scroll-thin whitespace-pre-wrap text-base leading-[1.8] lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {segments.map((seg) =>
               seg.criteria.length === 0 ? (
                 <span key={seg.start}>{seg.text}</span>
@@ -175,7 +175,7 @@ export function WritingResult({ title, task, attempts }: WritingResultProps) {
           <h2 id="fix-title" className="text-[19px] font-bold">
             Sửa lỗi
           </h2>
-          <div className="flex flex-col gap-2.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div className="scroll-thin flex flex-col gap-2.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {view.corrections.length === 0 && (
               <p className="text-sm text-muted">{view.correctionsNote ?? "Chưa có gợi ý sửa."}</p>
             )}
@@ -196,40 +196,6 @@ export function WritingResult({ title, task, attempts }: WritingResultProps) {
             </button>
           </div>
         </section>
-      </div>
-    </div>
-  );
-}
-
-type AttemptPickerProps = { attempts: SavedResult[]; task: WritingTask; index: number; onSelect: (i: number) => void };
-
-/** Chọn lượt làm: một thanh kính chia ô, mỗi ô là điểm và thời điểm chấm (mới nhất trước). */
-function AttemptPicker({ attempts, task, index, onSelect }: AttemptPickerProps) {
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <span id="attempts-label" className="shrink-0 text-[13px] text-muted">
-        Lượt làm
-      </span>
-      <div role="group" aria-labelledby="attempts-label" className="glass flex max-w-full gap-1 overflow-x-auto rounded-[20px] p-1">
-        {attempts.map((a, i) => {
-          const band = formatBand(toResultView(a.result, task).overall);
-          const active = i === index;
-          return (
-            <button
-              key={a.result.attempt_id}
-              type="button"
-              aria-pressed={active}
-              aria-label={`Lượt ${formatDateTime(a.savedAt)}, điểm ${band}`}
-              onClick={() => onSelect(i)}
-              className={`flex min-h-11 min-w-[84px] shrink-0 flex-col items-center justify-center rounded-[16px] px-3 py-1 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
-                active ? "bg-navy text-cream shadow-sm" : "hover:bg-white/60"
-              }`}
-            >
-              <b className="text-[15px]">{band}</b>
-              <span className={`text-[12px] ${active ? "text-cream/80" : "text-muted"}`}>{formatDayTime(a.savedAt)}</span>
-            </button>
-          );
-        })}
       </div>
     </div>
   );

@@ -30,6 +30,29 @@ describe("resolveBackendRoute · UC-04", () => {
     expect(path("GET", ["traces", ID])).toBe(`/api/traces/${ID}`);
   });
 
+  it("cho phép đọc lượt người nói, audio đã kiểm chứng và mốc thời gian của bài Listening bằng GET", () => {
+    expect(resolveBackendRoute("GET", ["exercises", ID, "listening-turns"])).toEqual({ target: "exercises", path: `/api/exercises/${ID}/listening-turns`, body: "none" });
+    expect(resolveBackendRoute("GET", ["exercises", ID, "audio"])).toEqual({ target: "exercises", path: `/api/exercises/${ID}/audio`, body: "none" });
+    expect(resolveBackendRoute("GET", ["exercises", ID, "audio", "timings"])).toEqual({ target: "exercises", path: `/api/exercises/${ID}/audio/timings`, body: "none" });
+  });
+
+  it("lượt người nói và audio: từ chối method khác (kể cả POST tạo audio), id không phải UUID, đường dẫn thừa", () => {
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      expect(path(method, ["exercises", ID, "listening-turns"])).toBeNull();
+      expect(path(method, ["exercises", ID, "audio"])).toBeNull();
+      expect(path(method, ["exercises", ID, "audio", "timings"])).toBeNull();
+    }
+    expect(path("GET", ["exercises", "abc", "listening-turns"])).toBeNull();
+    expect(path("GET", ["exercises", "..", "audio"])).toBeNull();
+    expect(path("GET", ["exercises", `${ID}x`, "audio", "timings"])).toBeNull();
+    expect(path("GET", ["exercises", ID, "audio", "verify"])).toBeNull();
+    expect(path("GET", ["exercises", ID, "audio", "timings", "extra"])).toBeNull();
+    expect(path("GET", ["exercises", ID, "listening-turns", "extra"])).toBeNull();
+    expect(path("GET", ["traces", ID, "audio"])).toBeNull();
+    expect(path("GET", ["attempts", ID, "audio", "timings"])).toBeNull();
+    expect(path("GET", ["listening", "turns"])).toBeNull();
+  });
+
   it("từ chối sai phương thức", () => {
     expect(path("PUT", ["exercises"])).toBeNull();
     expect(path("POST", ["exercises", ID])).toBeNull();
@@ -115,6 +138,43 @@ describe("resolveBackendRoute · Writing", () => {
     expect(path("GET", ["writing", "runs"])).toBeNull();
     expect(path("GET", ["writing", "status", "extra"])).toBeNull();
     expect(path("GET", ["writing"])).toBeNull();
+  });
+});
+
+describe("resolveBackendRoute · lượt làm Reading/Listening", () => {
+  const cases: [string, string[], string, string][] = [
+    ["POST", ["exercises", ID, "attempts"], `/api/exercises/${ID}/attempts`, "none"],
+    ["GET", ["attempts", ID], `/api/attempts/${ID}`, "none"],
+    ["PATCH", ["attempts", ID, "answers"], `/api/attempts/${ID}/answers`, "json"],
+    ["POST", ["attempts", ID, "submit"], `/api/attempts/${ID}/submit`, "json"],
+  ];
+
+  it.each(cases)("cho phép %s %j", (method, segments, upstreamPath, body) => {
+    expect(resolveBackendRoute(method, segments)).toEqual({ target: "exercises", path: upstreamPath, body });
+  });
+
+  it("từ chối id không phải UUID", () => {
+    expect(path("POST", ["exercises", "..", "attempts"])).toBeNull();
+    expect(path("GET", ["attempts", "abc"])).toBeNull();
+    expect(path("PATCH", ["attempts", "../x", "answers"])).toBeNull();
+    expect(path("POST", ["attempts", `${ID}?x=1`, "submit"])).toBeNull();
+  });
+
+  it("từ chối sai phương thức", () => {
+    expect(path("GET", ["exercises", ID, "attempts"])).toBeNull();
+    expect(path("POST", ["attempts", ID])).toBeNull();
+    expect(path("PATCH", ["attempts", ID])).toBeNull();
+    expect(path("POST", ["attempts", ID, "answers"])).toBeNull();
+    expect(path("GET", ["attempts", ID, "submit"])).toBeNull();
+    expect(path("PATCH", ["exercises", ID])).toBeNull();
+    expect(path("DELETE", ["attempts", ID])).toBeNull();
+  });
+
+  it("từ chối đường dẫn thừa hoặc lạ", () => {
+    expect(path("GET", ["attempts"])).toBeNull();
+    expect(path("POST", ["attempts"])).toBeNull();
+    expect(path("PATCH", ["attempts", ID, "answers", "extra"])).toBeNull();
+    expect(path("POST", ["attempts", ID, "grade"])).toBeNull();
   });
 });
 

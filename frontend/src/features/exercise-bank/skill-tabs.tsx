@@ -3,17 +3,24 @@ import { skillVisual } from "./skill-visual";
 
 export type SkillFilter = Skill | "all";
 
-const skills: Skill[] = ["reading", "listening", "writing", "speaking"];
+const allSkills: Skill[] = ["reading", "listening", "writing", "speaking"];
+
+type SkillTabsProps = {
+  value: SkillFilter;
+  onChange: (value: SkillFilter) => void;
+  /** Kỹ năng có tab; mặc định cả 4. */
+  skills?: Skill[];
+};
 
 /** Thanh chọn kỹ năng dạng viên thuốc: Tất cả, Reading, Listening, Writing, Speaking. */
-export function SkillTabs({ value, onChange }: { value: SkillFilter; onChange: (value: SkillFilter) => void }) {
+export function SkillTabs({ value, onChange, skills = allSkills }: SkillTabsProps) {
   const options: { key: SkillFilter; label: string }[] = [
     { key: "all", label: "Tất cả" },
     ...skills.map((s) => ({ key: s, label: skillLabel[s] })),
   ];
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="scroll-thin w-full overflow-x-auto">
       <div role="group" aria-label="Lọc theo kỹ năng" className="flex min-w-max gap-[3px] rounded-full bg-navy/10 p-1 sm:min-w-0">
         {options.map(({ key, label }) => {
           const on = value === key;

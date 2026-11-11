@@ -1,8 +1,8 @@
 import { toApiError } from "./errors";
-import type { Exercise, ExerciseAnswers, GenerateRequest, Trace } from "./types";
+import type { Exercise, ExerciseAnswers, ExerciseList, ExerciseListParams, GenerateRequest, Trace } from "./types";
 
 /** Mọi lời gọi đi qua route trung gian của Next.js (backend không bật CORS). */
-const BASE = "/api/backend";
+export const BASE = "/api/backend";
 
 /** Gọi route trung gian; lỗi HTTP và lỗi mạng đổi thành ApiError. Dùng chung cho mọi client API. */
 export async function request<T>(path: string, init: RequestInit, fetchImpl: typeof fetch): Promise<T> {
@@ -23,6 +23,16 @@ export function createExercise(input: GenerateRequest, fetchImpl: typeof fetch =
     { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) },
     fetchImpl,
   );
+}
+
+/** Liệt kê bài Reading/Listening đã kiểm chứng, mới nhất trước. Tham số trống thì không gửi. */
+export function listExercises({ skill, q, limit, offset }: ExerciseListParams, fetchImpl: typeof fetch = fetch) {
+  const search = new URLSearchParams();
+  if (skill) search.set("skill", skill);
+  if (q?.trim()) search.set("q", q.trim());
+  search.set("limit", String(limit));
+  search.set("offset", String(offset));
+  return request<ExerciseList>(`/exercises?${search}`, { method: "GET" }, fetchImpl);
 }
 
 export function getExercise(id: string, fetchImpl: typeof fetch = fetch) {

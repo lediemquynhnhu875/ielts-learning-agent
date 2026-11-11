@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
+import { Paragraph, splitParagraphs } from "@/features/reading-listening/paragraph";
 import { questionKindLabel, type MockQuestion, type QuestionKind, type ReadingListeningExercise } from "@/mock-data/reading-listening";
 
 const PREVIEW_PARAGRAPHS = 2;
@@ -22,7 +23,7 @@ export function PassageAndQuestions({ exercise }: { exercise: ReadingListeningEx
 
   const openQuestion = questions.find((q) => q.number === openNumber);
   const highlight = openQuestion?.evidenceSpan ?? null;
-  const paragraphs = exercise.text.split(/\n\s*\n/);
+  const paragraphs = splitParagraphs(exercise.text);
   const highlightIndex = highlight ? paragraphs.findIndex((p) => p.includes(highlight)) : -1;
   const shownParagraphs = fullText ? paragraphs : paragraphs.slice(0, Math.max(PREVIEW_PARAGRAPHS, highlightIndex + 1));
   const hiddenParagraphs = paragraphs.length - shownParagraphs.length;
@@ -102,27 +103,5 @@ export function PassageAndQuestions({ exercise }: { exercise: ReadingListeningEx
         )}
       </section>
     </div>
-  );
-}
-
-/** Một đoạn văn: tách nhãn [A] thành chữ đậm, tô cam phần bằng chứng nếu có. */
-function Paragraph({ text, highlight, faded }: { text: string; highlight: string | null; faded: boolean }) {
-  const match = text.match(/^\[([A-Z])\]\s*/);
-  const label = match?.[1];
-  const body = match ? text.slice(match[0].length) : text;
-  const parts = highlight && body.includes(highlight) ? body.split(highlight) : [body];
-
-  return (
-    <p className={`mt-3 max-w-[68ch] text-base leading-[1.8] first:mt-0 ${faded ? "text-navy-deep/55" : ""}`}>
-      {label && <b className="mr-2.5 text-lg text-navy">{label}</b>}
-      {parts.map((part, i) => (
-        <Fragment key={i}>
-          {part}
-          {i < parts.length - 1 && (
-            <mark className="rounded-[5px] bg-orange/50 px-[3px] py-0.5 text-inherit">{highlight}</mark>
-          )}
-        </Fragment>
-      ))}
-    </p>
   );
 }

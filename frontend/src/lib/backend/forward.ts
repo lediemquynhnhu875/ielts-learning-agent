@@ -77,6 +77,9 @@ export async function forwardToBackend(request: Request, segments: string[], con
   const headers = new Headers({ accept: binaryResponse ? "*/*" : "application/json" });
   if (prepared.contentType) headers.set("content-type", prepared.contentType);
   if (route.target === "exercises" && config.token) headers.set("authorization", `Bearer ${config.token}`);
+  // Token riêng của lượt làm chỉ đi tới endpoint lượt làm, không lộ sang backend hay endpoint khác.
+  const attemptToken = request.headers.get("x-attempt-token");
+  if (attemptToken && route.path.startsWith("/api/attempts/")) headers.set("x-attempt-token", attemptToken);
 
   const fetchImpl = config.fetchImpl ?? fetch;
   try {

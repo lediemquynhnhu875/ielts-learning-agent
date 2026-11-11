@@ -1,6 +1,6 @@
 # Quy tắc giao diện (frontend)
 
-Áp dụng cho mọi màn trong `frontend/`. Cập nhật 31/10/2026.
+Áp dụng cho mọi màn trong `frontend/`. Cập nhật 11/11/2026.
 
 Nguồn: Đề tài 06 (mục 1.5, 5), Google Doc "SE373 - idea" (Tab 7, Thiết kế web, Agent Reading, Agent Listening, Agent Writing, flow UI) và các quyết định của nhóm ghi ở mục 1.
 
@@ -21,6 +21,9 @@ Nguồn: Đề tài 06 (mục 1.5, 5), Google Doc "SE373 - idea" (Tab 7, Thiết
 | 11 | Writing: bấm "Làm bài" ở Kho đề vào thẳng màn viết, không có trang chọn đề. | |
 | 12 | Writing Task 1 có giao diện (biểu đồ, bảng số liệu, 20 phút, tối thiểu 150 từ, tiêu chí TA) và chạy bằng dữ liệu mẫu cho tới khi backend chấm được Task 1. | |
 | 13 | Writing không có ô ghi chú (tài liệu chỉ mô tả ghi chú ở Speaking Part 2). | |
+| 14 | Reading/Listening có hai chế độ cùng một màn làm bài: Luyện (`/exercises/[id]`, bấm "Làm bài" ở Kho đề) và Thi (`/mock/[id]`, từ trang Thi thử). Thi thử chỉ dành cho người học; giáo viên và người chưa đăng nhập thấy "Trang này dành cho người học". | Tab 7, `docs/reading-listening-practice.md`. |
+| 15 | Mở màn làm bài là vào làm luôn, không có màn bắt đầu: có lượt chưa nộp thì mở lại, không có thì tạo lượt mới. Nộp bài có hộp thoại xác nhận, nói rõ số câu chưa trả lời và nộp rồi không sửa được. | |
+| 16 | Bài mẫu (id `rl-…`, không có ở backend) chưa làm được; người học thấy "Bài mẫu, chưa làm được". | Backend chỉ có lượt làm cho bài thật. |
 
 ## 2. Điểm và nhãn
 
@@ -46,7 +49,15 @@ Nguồn: Đề tài 06 (mục 1.5, 5), Google Doc "SE373 - idea" (Tab 7, Thiết
 
 - Mỗi màn làm bài có nút quay về Kho đề và điều hướng bước.
 - Reading: bài đọc trái, câu hỏi phải, cuộn độc lập; điện thoại chuyển hai tab. Đồng hồ đếm ngược, cảnh báo còn 5 phút, hết giờ tự nộp. Tự lưu câu trả lời.
-- Listening: tải trọn audio trước. Chế độ thi phát một lần; chế độ luyện cho nghe lại và đếm số lần.
+- Reading/Listening tự lưu đáp án sau 1 giây ngưng thao tác; lỗi lưu thì giữ lại thay đổi và có nút Thử lại. Rời trang thì gửi nốt phần đang chờ.
+- Listening: tải trọn audio trước. Chế độ thi phát một lần, không tua, hết bài thì khoá; tải lại lúc đang nghe dở thì lượt nghe coi như đã dùng. Chế độ luyện cho tua, nghe lại và đếm số lần.
+- Script Listening luôn thu gọn sau nút "Xem script"/"Ẩn script". Chế độ luyện có nút ngay lúc làm bài; chế độ thi lúc làm bài không có script, sau khi nộp mới có nút. Bài chưa có audio thì cả hai chế độ đều có nút, kèm băng "Chưa có audio, tạm làm bằng script".
+- Lượt làm Reading/Listening (mã lượt, token, số lần nghe) tạm lưu trong trình duyệt, 5 lượt gần nhất mỗi bài và mỗi chế độ, cho tới khi có đăng nhập và API lịch sử bài làm.
+- Kết quả Reading/Listening: header giống màn làm bài (tiêu đề không dịch chỗ), dưới là một hàng tóm tắt: hàng chọn lượt đã nộp, "x/y câu đúng" (có band thì thêm "Band x.x"), nút "Làm lại". Từng câu có ba trạng thái Đúng/Sai/Bỏ trống (biểu tượng trong vòng tròn, có chữ cho trình đọc màn hình, ô số câu cùng màu), câu trả lời cạnh đáp án, giải thích; lọc theo trạng thái kèm số câu, mặc định mở các câu sai. "Xem bằng chứng" tô và cuộn tới chỗ trong bài đọc/script. Thẻ ở Kho đề và Thi thử của bài đã nộp có "Xem kết quả" và "Làm lại".
+- Kết quả Listening: có trình phát nghe lại (tua được), chưa có audio thì báo "Bài này chưa có audio"; script thu gọn mặc định, "Xem bằng chứng" tự mở script. "Nghe lại đoạn này" chỉ hiện khi bài có audio kèm mốc thời gian.
+- Script Listening hiện theo lượt người nói do backend tách (tên in đậm; phần chữ trước nhãn đầu tiên là "Narrator"); không lấy được hoặc không khớp script thì chia theo đoạn.
+- Màn làm bài và màn kết quả Reading/Listening từ 1150px có nút tròn kéo được giữa hai cột (chuột, cảm ứng, phím ←/→, Home/End, nhấp đúp về mặc định), mỗi cột tối thiểu 360px, tỉ lệ lưu trong trình duyệt.
+- Chưa làm: đồng hồ đếm ngược Reading/Listening (cảnh báo còn 5 phút, hết giờ tự nộp).
 - Writing: đếm từ theo thời gian thực (cùng regex với backend), đồng hồ đếm ngược, tự lưu nháp. Hết giờ thì khoá bài và báo rõ.
 - Writing đã chấm: thẻ ở Kho đề của người học có nút "Xem kết quả" và "Làm lại". Kết quả gần nhất tạm lưu trong trình duyệt cho tới khi có đăng nhập và API lịch sử bài làm.
 - Speaking: câu hỏi và nút ghi âm luôn thấy không cần cuộn, kể cả trên điện thoại. "Chọn file audio" nhận wav, m4a, mp4, webm, mp3, ogg, flac, tối đa 24 MB.

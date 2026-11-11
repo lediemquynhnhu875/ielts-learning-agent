@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createExercise, getExercise } from "./client";
+import { createExercise, getExercise, listExercises } from "./client";
 import { ApiError } from "./errors";
 
 const ID = "5b0c2a7e-1f4d-4c8a-9d3e-2a6b7c8d9e0f";
@@ -13,6 +13,28 @@ function fakeFetch(response: Response | Error) {
   }) as typeof fetch;
   return { calls, impl };
 }
+
+describe("listExercises", () => {
+  const page = { items: [], total: 0, limit: 20, offset: 0 };
+
+  it("gọi GET exercises qua route trung gian, kèm skill, q, limit, offset", async () => {
+    const f = fakeFetch(new Response(JSON.stringify(page)));
+    expect(await listExercises({ skill: "listening", q: "  river & delta ", limit: 20, offset: 40 }, f.impl)).toEqual(page);
+    expect(f.calls[0].url).toBe("/api/backend/exercises?skill=listening&q=river+%26+delta&limit=20&offset=40");
+    expect(f.calls[0].init?.method).toBe("GET");
+  });
+
+  it("bỏ tham số không dùng: không lọc kỹ năng, ô tìm trống", async () => {
+    const f = fakeFetch(new Response(JSON.stringify(page)));
+    await listExercises({ q: "   ", limit: 20, offset: 0 }, f.impl);
+    expect(f.calls[0].url).toBe("/api/backend/exercises?limit=20&offset=0");
+  });
+
+  it("lỗi backend thành ApiError giữ thông điệp", async () => {
+    const f = fakeFetch(new Response(JSON.stringify({ error: "database_unavailable", message: "PostgreSQL chưa sẵn sàng." }), { status: 503 }));
+    await expect(listExercises({ limit: 20, offset: 0 }, f.impl)).rejects.toMatchObject({ status: 503, message: "PostgreSQL chưa sẵn sàng." });
+  });
+});
 
 describe("api client", () => {
   it("createExercise gửi POST qua route trung gian với body đúng tên trường của backend", async () => {
