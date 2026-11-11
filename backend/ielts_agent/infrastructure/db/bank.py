@@ -256,6 +256,62 @@ class Bank:
             result["question_groups"].append(public_group)
         return result
 
+    def list_items(self, *, skill: str | None = None, target_band: float | None = None,
+                   q: str = "", limit: int = 20, offset: int = 0) -> dict:
+        """Return answer-free summaries and a filtered total from one snapshot."""
+        filters = [
+            "ci.status = 'verified'",
+            "ci.skill IN ('Reading', 'Listening')",
+            "NOT EXISTS (SELECT 1 FROM question q WHERE q.item_id = ci.item_id AND q.excluded)",
+        ]
+        params = []
+        if skill is not None:
+            filters.append("ci.skill = %s")
+            params.append(skill.title())
+        if target_band is not None:
+            filters.append("ci.target_band = %s")
+            params.append(target_band)
+        if q:
+            # strpos treats SQL wildcard characters as literal search text.
+            filters.append("(strpos(lower(ci.body ->> 'title'), lower(%s)) > 0 OR strpos(lower(ci.topic), lower(%s)) > 0)")
+            params.extend((q, q))
+        params.extend((limit, offset))
+        with self._connection() as connection:
+            rows = connection.execute(
+                f"""WITH eligible AS (
+                    SELECT ci.item_id, ci.body ->> 'title' AS title, ci.skill, ci.topic,
+                           ci.target_band, ci.source, ci.status, ci.created_at
+                    FROM content_item ci
+                    JOIN (
+                        SELECT item_id FROM validation_result
+                        WHERE layer IN ('rules', 'solver', 'dedup')
+                        GROUP BY item_id
+                        HAVING count(DISTINCT layer) = 3 AND bool_and(passed)
+                    ) validated ON validated.item_id = ci.item_id
+                    WHERE {' AND '.join(filters)}
+                ), page AS (
+                    SELECT eligible.*,
+                           (SELECT count(*) FROM question q WHERE q.item_id = eligible.item_id) AS question_count,
+                           ARRAY(SELECT DISTINCT g.question_type FROM question_group g
+                                 WHERE g.item_id = eligible.item_id ORDER BY g.question_type) AS question_types
+                    FROM eligible
+                    ORDER BY created_at DESC, item_id DESC
+                    LIMIT %s OFFSET %s
+                )
+                SELECT totals.total, page.*
+                FROM (SELECT count(*) AS total FROM eligible) totals
+                LEFT JOIN page ON true
+                ORDER BY page.created_at DESC, page.item_id DESC""",
+                params,
+            ).fetchall()
+        fields = ("title", "topic", "target_band", "source", "status", "question_count", "question_types")
+        items = [
+            {"id": str(row["item_id"]), "skill": row["skill"].lower(),
+             "created_at": row["created_at"].isoformat(), **{key: row[key] for key in fields}}
+            for row in rows if row["item_id"] is not None
+        ]
+        return {"items": items, "total": rows[0]["total"], "limit": limit, "offset": offset}
+
     def get_item(self, item_id: str) -> dict | None:
         try:
             with self._connection() as connection:

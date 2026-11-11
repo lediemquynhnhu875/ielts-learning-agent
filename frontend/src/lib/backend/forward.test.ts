@@ -44,6 +44,42 @@ describe("forwardToBackend · UC-04", () => {
     expect(await res.json()).toEqual({ detail: "Exercise not found" });
   });
 
+  it.each(["", "?skill=listening&target_band=6.5&q=C%E1%BA%A7n%20Gi%E1%BB%9D%20%26%20%25_&limit=10&offset=20"])(
+    "chuyển tiếp GET danh sách cùng query nguyên vẹn: %s",
+    async (search) => {
+      const page = { items: [], total: 0, limit: 10, offset: 20 };
+      const backend = fakeBackend(new Response(JSON.stringify(page)));
+      const res = await run(new Request(`http://x/api/backend/exercises${search}`), ["exercises"], backend);
+      expect(backend.calls).toHaveLength(1);
+      expect(backend.calls[0].url).toBe(`http://127.0.0.1:8000/api/exercises${search}`);
+      expect(backend.calls[0].init.method).toBe("GET");
+      expect(backend.calls[0].init.body).toBeUndefined();
+      expect(backend.calls[0].init.cache).toBe("no-store");
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(page);
+    },
+  );
+
+  it.each(["", "server-token"])("GET danh sách chỉ dùng token từ cấu hình server: %s", async (token) => {
+    const backend = fakeBackend(new Response("{}"));
+    const request = new Request("http://x/api/backend/exercises", { headers: { authorization: "Bearer browser-token" } });
+    await run(request, ["exercises"], backend, { token });
+    expect(new Headers(backend.calls[0].init.headers).get("authorization")).toBe(token ? `Bearer ${token}` : null);
+  });
+
+  it.each([
+    ["GET", ["exercises", ID], `/api/exercises/${ID}`, config.backendUrl],
+    ["GET", ["traces", ID], `/api/traces/${ID}`, config.backendUrl],
+    ["GET", ["speaking", "cue-cards"], "/api/cue-cards", config.speakingUrl],
+    ["GET", ["writing", "status"], "/api/status", config.writingUrl],
+    ["POST", ["exercises"], "/api/exercises", config.backendUrl],
+  ] as const)("giữ nguyên việc bỏ query của %s %j", async (method, segments, upstreamPath, base) => {
+    const backend = fakeBackend(new Response("{}"));
+    const request = new Request(`http://x/api/backend/${segments.join("/")}?q=ignored`, { method });
+    await run(request, [...segments], backend);
+    expect(backend.calls[0].url).toBe(`${base}${upstreamPath}`);
+  });
+
   it("chuyển tiếp body của POST và gắn token khi có cấu hình", async () => {
     const backend = fakeBackend(new Response(JSON.stringify({ id: ID }), { status: 201 }));
     const body = JSON.stringify({ skill: "reading", topic: "Mangroves" });

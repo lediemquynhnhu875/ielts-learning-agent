@@ -80,7 +80,11 @@ export async function forwardToBackend(request: Request, segments: string[], con
 
   const fetchImpl = config.fetchImpl ?? fetch;
   try {
-    const upstream = await fetchImpl(upstreamUrl(route, config), {
+    // Chỉ endpoint liệt kê bài nhận query lọc và phân trang từ trình duyệt.
+    const search = request.method === "GET" && route.target === "exercises" && route.path === "/api/exercises"
+      ? new URL(request.url).search
+      : "";
+    const upstream = await fetchImpl(`${upstreamUrl(route, config)}${search}`, {
       method: request.method,
       headers,
       body: prepared.body,

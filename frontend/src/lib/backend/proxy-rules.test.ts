@@ -19,6 +19,10 @@ describe("resolveBackendRoute · UC-04", () => {
     expect(resolveBackendRoute("POST", ["exercises"])).toEqual({ target: "exercises", path: "/api/exercises", body: "json" });
   });
 
+  it("cho phép liệt kê bài bằng GET /exercises, không có body", () => {
+    expect(resolveBackendRoute("GET", ["exercises"])).toEqual({ target: "exercises", path: "/api/exercises", body: "none" });
+  });
+
   it("cho phép đọc bài, đáp án và trace bằng GET với UUID, không có body", () => {
     expect(resolveBackendRoute("GET", ["exercises", ID])).toEqual({ target: "exercises", path: `/api/exercises/${ID}`, body: "none" });
     expect(path("GET", ["exercises", ID, "answers"])).toBe(`/api/exercises/${ID}/answers`);
@@ -27,7 +31,7 @@ describe("resolveBackendRoute · UC-04", () => {
   });
 
   it("từ chối sai phương thức", () => {
-    expect(path("GET", ["exercises"])).toBeNull();
+    expect(path("PUT", ["exercises"])).toBeNull();
     expect(path("POST", ["exercises", ID])).toBeNull();
     expect(path("DELETE", ["traces", ID])).toBeNull();
   });
@@ -37,6 +41,7 @@ describe("resolveBackendRoute · UC-04", () => {
     expect(path("GET", ["exercises", "../health"])).toBeNull();
     expect(path("GET", ["traces", "abc"])).toBeNull();
     expect(path("GET", ["exercises", `${ID}?x=1`])).toBeNull();
+    expect(path("GET", ["exercises?skill=reading"])).toBeNull();
   });
 
   it("từ chối endpoint không nằm trong danh sách", () => {

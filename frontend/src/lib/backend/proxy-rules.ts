@@ -36,6 +36,7 @@ function resolveExercises(method: string, segments: string[]): BackendRoute | nu
   if (method === "POST") {
     return resource === "exercises" && id === undefined ? route("exercises", "/api/exercises", "json") : null;
   }
+  if (method === "GET" && resource === "exercises" && id === undefined) return route("exercises", "/api/exercises", "none");
   if (method !== "GET" || id === undefined || !UUID.test(id)) return null;
 
   if (resource === "exercises" && sub === undefined) return route("exercises", `/api/exercises/${id}`, "none");
