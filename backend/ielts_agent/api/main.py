@@ -12,15 +12,21 @@ import psycopg
 from ..infrastructure.db.bank import Bank, BankNotInitializedError
 from ..infrastructure.db.practice import PostgresAttemptStore
 from ..infrastructure.db.migrations import MigrationError
+from ..infrastructure.azure_speech import AzureSpeech
+from ..infrastructure.azure_stt import AzureSTT
+from ..listening.verification import ListeningAudioVerifier
+from ..listening.publication import AudioPublicationService
+from ..infrastructure.db.listening_audio import ListeningAudioStore
 from ..core.config import Settings
 from ..bootstrap import build_uc04_agents
 from ..agents.uc04.agent import GenerationError, UC04Agent
 from .routes.uc04 import create_router
 from .routes.practice import create_practice_router
+from .routes.listening import create_listening_router
 from ..practice.service import PracticeError, PracticeService
 
 
-def create_app(*, settings: Settings | None = None, bank=None, agents=None, attempt_store=None) -> FastAPI:
+def create_app(*, settings: Settings | None = None, bank=None, agents=None, attempt_store=None, speech=None, audio_verifier=None, audio_publication=None) -> FastAPI:
     settings = settings or Settings.from_env()
     bank = bank if bank is not None else Bank(settings.database_url)
     agents = agents if agents is not None else build_uc04_agents(settings)
@@ -70,6 +76,12 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
 
     app.include_router(create_router(agent, bank), dependencies=[Depends(authenticate)])
     app.include_router(create_practice_router(PracticeService(attempt_store)), dependencies=[Depends(authenticate)])
+    speech_service = speech if speech is not None else AzureSpeech(settings)
+    transcriber = AzureSTT(settings)
+    verifier = audio_verifier if audio_verifier is not None else ListeningAudioVerifier(speech_service, transcriber)
+    publication = audio_publication if audio_publication is not None else AudioPublicationService(ListeningAudioStore(bank), speech_service, transcriber)
+    app.include_router(create_listening_router(bank, speech_service, verifier, publication, authoring_enabled=bool(settings.api_token)),
+                       dependencies=[Depends(authenticate)])
     return app
 
 

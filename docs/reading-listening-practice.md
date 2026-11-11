@@ -132,3 +132,5 @@ nộp không bị cập nhật bởi một lần lưu muộn.
 Lỗi nghiệp vụ có dạng `{"error":"attempt_submitted","message":"..."}`; lỗi
 schema trả `detail` với `type`, `loc`, `msg`, không phản chiếu đáp án/token đầu vào.
 Hướng dẫn sinh bài nằm tại [UC-04](uc04.md).
+API chuẩn bị dữ liệu cho audio được mô tả tại
+[tách script thành lượt người nói](listening-speaker-turns.md).
