@@ -23,6 +23,9 @@ class VocabularyCardGenerationSkill:
     def execute(self, request: CardGenerationRequest) -> dict[str, Any]:
         return self._tools.generate_cards(request)
 
+    def add_card(self, learner_id: str, word: str, meaning: str, **fields: Any) -> dict[str, Any]:
+        return self._tools.add_card(learner_id, word, meaning, **fields)
+
 
 class SRSReviewSkill:
     """Run the scheduling portion of a spaced-repetition review."""
@@ -40,3 +43,6 @@ class SRSReviewSkill:
 
     def schedule(self, learner_id: str) -> dict[str, Any]:
         return self._tools.get_review_schedule(learner_id)
+
+    def stats(self, learner_id: str) -> dict[str, Any]:
+        return self._tools.get_stats(learner_id)

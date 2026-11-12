@@ -136,6 +136,14 @@ CREATE TABLE IF NOT EXISTS memory_evidence (
     recorded_at TIMESTAMPTZ NOT NULL
 );
 
+-- Tombstones: weaknesses the learner deleted must not be silently re-created by later observations.
+CREATE TABLE IF NOT EXISTS deleted_memory_key (
+    learner_id UUID NOT NULL REFERENCES learner(id) ON DELETE CASCADE,
+    weakness_key TEXT NOT NULL,
+    deleted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (learner_id, weakness_key)
+);
+
 CREATE TABLE IF NOT EXISTS srs_card (
     id UUID PRIMARY KEY,
     learner_id UUID NOT NULL REFERENCES learner(id) ON DELETE CASCADE,
@@ -152,6 +160,14 @@ CREATE TABLE IF NOT EXISTS srs_card (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS srs_card_due_idx ON srs_card (learner_id, due_date);
+
+-- Duplicate detection key (see app/agents/uc06_srs/normalize.py). Idempotent for existing databases.
+-- If the unique index fails, list duplicates first:
+--   SELECT learner_id, word_key, count(*) FROM srs_card GROUP BY 1, 2 HAVING count(*) > 1;
+ALTER TABLE srs_card ADD COLUMN IF NOT EXISTS word_key TEXT;
+UPDATE srs_card SET word_key = lower(regexp_replace(btrim(word), '\s+', ' ', 'g')) WHERE word_key IS NULL;
+ALTER TABLE srs_card ALTER COLUMN word_key SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS srs_card_learner_word_key_uq ON srs_card (learner_id, word_key);
 
 CREATE TABLE IF NOT EXISTS srs_review (
     id UUID PRIMARY KEY,
@@ -199,6 +215,9 @@ CREATE TABLE IF NOT EXISTS study_plan (
     UNIQUE (learner_id, version)
 );
 
+-- Which paused LangGraph session is waiting for the learner's decision on this proposal.
+ALTER TABLE study_plan ADD COLUMN IF NOT EXISTS review_thread_id TEXT;
+
 CREATE TABLE IF NOT EXISTS plan_item (
     id UUID PRIMARY KEY,
     plan_id UUID NOT NULL REFERENCES study_plan(id) ON DELETE CASCADE,
@@ -208,6 +227,8 @@ CREATE TABLE IF NOT EXISTS plan_item (
     duration_min INTEGER NOT NULL CHECK (duration_min > 0),
     content_item_id UUID REFERENCES content_item(id) ON DELETE SET NULL
 );
+
+ALTER TABLE plan_item ADD COLUMN IF NOT EXISTS skill TEXT;
 
 CREATE TABLE IF NOT EXISTS plan_item_target (
     plan_item_id UUID NOT NULL REFERENCES plan_item(id) ON DELETE CASCADE,

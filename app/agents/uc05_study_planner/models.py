@@ -132,6 +132,10 @@ class PlanItem(BaseModel):
     day: int = Field(..., ge=1, le=7, description="Day of week (1=Monday … 7=Sunday)")
     activity: str = Field(..., description="Concrete description of the study activity")
     duration_min: int = Field(..., gt=0, description="Duration of the activity in minutes")
+    skill: str | None = Field(
+        default=None,
+        description="Reading, Writing, Listening, Speaking or General (not persisted in PLAN_ITEM)",
+    )
     item_id: str | None = Field(default=None, description="DB primary key; None before persistence")
     targets: list[PlanItemTarget] = Field(
         default_factory=list,
@@ -151,6 +155,12 @@ class StudyPlan(BaseModel):
     rationale: str = Field(
         default="",
         description="LLM-generated natural-language explanation of the plan",
+    )
+    reject_reason: str | None = Field(
+        default=None, description="Why the learner rejected this plan (status=rejected)"
+    )
+    review_thread_id: str | None = Field(
+        default=None, description="LangGraph thread waiting for the learner's decision (proposed plans)"
     )
 
 
@@ -175,3 +185,20 @@ class StudyPlanRequest(BaseModel):
         default=None,
         description="Existing plan when replanning; None for a fresh plan",
     )
+
+
+# ---------------------------------------------------------------------------
+# Precomputed time budget (built by capacity.compute_capacity)
+# ---------------------------------------------------------------------------
+
+class ScheduleCapacity(BaseModel):
+    """Weeks / minutes / usable days derived from the learner's goal."""
+
+    weeks_left: int = Field(..., ge=0, description="Whole weeks until the exam")
+    plan_weeks: int = Field(..., ge=1, description="Weeks planned in detail")
+    deferred_weeks: int = Field(..., ge=0, description="Weeks left for a later replan")
+    minutes_per_week: int = Field(..., ge=0)
+    usable_days: list[int] = Field(default_factory=list, description="1=Monday .. 7=Sunday")
+    usable_day_names: list[str] = Field(default_factory=list)
+    rest_days: list[str] = Field(default_factory=list)
+    avg_minutes_per_study_day: int = Field(default=0, ge=0)

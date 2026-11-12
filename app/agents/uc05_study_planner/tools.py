@@ -5,7 +5,10 @@ Tools are the observable, individually testable operations:
 - get_learner_context       load goal, placement, active weaknesses, current plan
 - compute_schedule_capacity precompute weeks / minutes-per-week / usable days
 - check_plan_constraints    code-only validation (no LLM) of a plan
-- save_plan                 persist the plan (older plans become ``superseded``)
+- save_plan                 persist the plan as a PROPOSAL (the active plan is kept)
+- accept_plan / reject_plan the learner's decision (reject needs a reason)
+- plan_metrics              priority-weakness ratio, minutes per week
+- memory_read / memory_write / memory_delete   the learner's long-term memory
 - export_document           export a plan / cards / schedule to docx or pdf
 
 Result convention: every tool returns a dict with ``status`` (``"ok"`` /
@@ -22,7 +25,7 @@ from typing import Any, Protocol
 from .capacity import compute_capacity
 from .models import LearnerGoal, StudyPlan, StudyPlanRequest
 from .validators import check_plan_constraints as _check_built_plan
-from .validators import validate_llm_plan
+from .validators import TOP_PRIORITY_COUNT, priority_activity_ratio, top_weaknesses, validate_llm_plan
 
 logger = logging.getLogger(__name__)
 
@@ -124,6 +127,112 @@ class StudyPlannerTools:
             "status": saved.status.value, "items": len(saved.items),
         }
         return {"status": "ok", "data": data, "payload": saved}
+
+    # ------------------------------------------------------------------
+    def plan_metrics(self, plan: StudyPlan, request: StudyPlanRequest) -> ToolResult:
+        """Automatic acceptance check: share of activities that target the top-3 weaknesses."""
+        minutes: dict[int, int] = {}
+        for item in plan.items:
+            minutes[item.week] = minutes.get(item.week, 0) + item.duration_min
+        ratio = priority_activity_ratio(plan, request)
+        data = {
+            "items": len(plan.items),
+            "weeks": max(minutes, default=0),
+            "minutes_by_week": dict(sorted(minutes.items())),
+            "top_weakness_keys": [e.weakness_key for e in top_weaknesses(request, TOP_PRIORITY_COUNT)],
+            "priority_activity_ratio": round(ratio, 3),
+        }
+        return {"status": "ok", "data": data}
+
+    # ------------------------------------------------------------------
+    def _owned_plan(self, learner_id: str, plan_id: str) -> StudyPlan | None:
+        plan = self._repo.get_plan(plan_id)
+        return plan if plan is not None and str(plan.learner_id) == str(learner_id) else None
+
+    def accept_plan(self, learner_id: str, plan_id: str) -> ToolResult:
+        """The learner confirms a proposed plan: it becomes active, the old one superseded."""
+        if self._owned_plan(learner_id, plan_id) is None:
+            return {"status": "error", "code": "plan_not_found", "message": "Plan not found for this learner"}
+        try:
+            plan = self._repo.accept_plan(plan_id)
+        except ValueError as exc:
+            return {"status": "error", "code": "invalid_state", "message": str(exc)}
+        logger.info("accept_plan learner=%s plan=%s version=%d", learner_id, plan_id, plan.version)
+        return {"status": "ok", "data": {"plan_id": plan.id, "version": plan.version,
+                                         "status": plan.status.value}, "payload": plan}
+
+    def reject_plan(self, learner_id: str, plan_id: str, reason: str) -> ToolResult:
+        """The learner rejects a proposed plan; the reason is stored, the active plan is kept."""
+        if not (reason or "").strip():
+            return {"status": "error", "code": "reason_required",
+                    "message": "A reason is required to reject a plan"}
+        if self._owned_plan(learner_id, plan_id) is None:
+            return {"status": "error", "code": "plan_not_found", "message": "Plan not found for this learner"}
+        try:
+            plan = self._repo.reject_plan(plan_id, reason)
+        except ValueError as exc:
+            return {"status": "error", "code": "invalid_state", "message": str(exc)}
+        logger.info("reject_plan learner=%s plan=%s", learner_id, plan_id)
+        return {"status": "ok", "data": {"plan_id": plan.id, "version": plan.version,
+                                         "status": plan.status.value,
+                                         "reject_reason": plan.reject_reason}, "payload": plan}
+
+    # ------------------------------------------------------------------
+    def get_pending_plans(self, learner_id: str) -> ToolResult:
+        """Proposals waiting for the learner's decision (with the thread to resume, if known)."""
+        plans = self._repo.list_pending_plans(learner_id)
+        data = {"count": len(plans), "plans": [
+            {"plan_id": p.id, "version": p.version, "review_thread_id": p.review_thread_id}
+            for p in plans]}
+        return {"status": "ok", "data": data, "payload": plans}
+
+    def link_review_thread(self, plan_id: str, thread_id: str) -> ToolResult:
+        """Store the paused session's thread_id on the proposal (best effort)."""
+        link = getattr(self._repo, "set_review_thread", None)
+        if link is None:
+            return {"status": "error", "message": "Repository cannot store review threads"}
+        try:
+            link(plan_id, thread_id)
+        except Exception as exc:  # noqa: BLE001  (never block the review on bookkeeping)
+            logger.warning("link_review_thread failed: %s", exc)
+            return {"status": "error", "message": str(exc)}
+        return {"status": "ok", "data": {"plan_id": plan_id, "thread_id": thread_id}}
+
+    # ------------------------------------------------------------------
+    def memory_read(self, learner_id: str, *, include_resolved: bool = True) -> ToolResult:
+        """List the learner's own memory entries."""
+        entries = list(self._repo.memory.iter_all(learner_id))
+        if not include_resolved:
+            entries = [e for e in entries if e.status.value != "resolved"]
+        return {"status": "ok", "data": {"count": len(entries), "entries": [
+            {"id": e.id, "key": e.weakness_key, "skill": e.skill, "weakness": e.weakness,
+             "count": e.count, "mastery": round(e.mastery, 2), "status": e.status.value,
+             "first_seen": e.first_seen.isoformat(), "last_seen": e.last_seen.isoformat()}
+            for e in entries]}}
+
+    def memory_write(
+        self, learner_id: str, weakness_key: str, skill: str, category: str, weakness: str,
+        *, attempt_id: str, quote_or_item_id: str | None = None,
+    ) -> ToolResult:
+        """Record one observation. Evidence (a real attempt of this learner) is mandatory."""
+        try:
+            entry = self._repo.memory.record_observation(
+                learner_id, weakness_key, skill, category, weakness,
+                attempt_id=attempt_id, quote_or_item_id=quote_or_item_id,
+            )
+        except ValueError as exc:
+            return {"status": "error", "code": "invalid_evidence", "message": str(exc)}
+        if entry is None:
+            return {"status": "error", "code": "deleted_by_learner",
+                    "message": f"'{weakness_key}' was deleted by the learner and is not re-recorded"}
+        return {"status": "ok", "data": {"id": entry.id, "key": entry.weakness_key,
+                                         "count": entry.count, "status": entry.status.value}}
+
+    def memory_delete(self, learner_id: str, entry_id: str) -> ToolResult:
+        """Delete one of the learner's entries (a tombstone stops it from coming back)."""
+        if not self._repo.memory.delete_entry(learner_id, entry_id):
+            return {"status": "error", "code": "not_found", "message": "Memory entry not found for this learner"}
+        return {"status": "ok", "data": {"deleted": entry_id}}
 
     # ------------------------------------------------------------------
     def export_document(self, learner_id: str, kind: str, fmt: str) -> ToolResult:

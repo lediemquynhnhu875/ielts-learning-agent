@@ -5,7 +5,7 @@ and connection details outside the LangGraph nodes.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Iterator
 from uuid import uuid4
 
@@ -37,7 +37,31 @@ def _utcnow() -> datetime:
 
 
 class PostgresWeaknessMemoryStore:
-    """Persistent long-term weakness memory backed by ``memory_entry``."""
+    """Persistent long-term weakness memory backed by ``memory_entry``.
+
+    Learner rights: entries can be listed (``iter_all``) and deleted (``delete_entry``).
+    A deletion leaves a tombstone in ``deleted_memory_key`` so later observations of the same
+    weakness are NOT silently re-created. Every new observation must carry evidence that
+    points to a real attempt of the same learner (``record_observation``).
+    """
+
+    _UPSERT_SQL = """
+        INSERT INTO memory_entry (
+            id, learner_id, weakness_key, skill, category, weakness,
+            count, mastery, status, first_seen, last_seen
+        ) VALUES (%s, %s, %s, %s, %s, %s, 1, 0, 'active', %s, %s)
+        ON CONFLICT (learner_id, weakness_key) DO UPDATE SET
+            count = memory_entry.count + 1,
+            last_seen = EXCLUDED.last_seen,
+            status = CASE
+                WHEN memory_entry.count + 1 > 3 AND memory_entry.mastery < 0.4
+                    THEN 'active'
+                WHEN memory_entry.count + 1 > 3 AND memory_entry.mastery >= 0.4
+                    THEN 'improving'
+                ELSE memory_entry.status
+            END
+        RETURNING *
+    """
 
     def __init__(self, database_url: str) -> None:
         if not database_url:
@@ -51,6 +75,26 @@ class PostgresWeaknessMemoryStore:
     def _entry(row: dict) -> MemoryEntry:
         return MemoryEntry.model_validate(row)
 
+    @staticmethod
+    def _is_deleted(connection, learner_id: str, weakness_key: str) -> bool:  # noqa: ANN001
+        return connection.execute(
+            "SELECT 1 FROM deleted_memory_key WHERE learner_id = %s AND weakness_key = %s",
+            (learner_id, weakness_key),
+        ).fetchone() is not None
+
+    def _upsert(
+        self, connection, learner_id: str, weakness_key: str, skill: str, category: str,  # noqa: ANN001
+        weakness: str,
+    ) -> MemoryEntry | None:
+        if self._is_deleted(connection, learner_id, weakness_key):
+            return None
+        now = _utcnow()
+        row = connection.execute(
+            self._UPSERT_SQL,
+            (str(uuid4()), learner_id, weakness_key, skill, category, weakness, now, now),
+        ).fetchone()
+        return self._entry(row)
+
     def upsert(
         self,
         learner_id: str,
@@ -58,32 +102,93 @@ class PostgresWeaknessMemoryStore:
         skill: str,
         category: str,
         weakness: str,
-    ) -> MemoryEntry:
-        now = _utcnow()
-        entry_id = str(uuid4())
-        sql = """
-            INSERT INTO memory_entry (
-                id, learner_id, weakness_key, skill, category, weakness,
-                count, mastery, status, first_seen, last_seen
-            ) VALUES (%s, %s, %s, %s, %s, %s, 1, 0, 'active', %s, %s)
-            ON CONFLICT (learner_id, weakness_key) DO UPDATE SET
-                count = memory_entry.count + 1,
-                last_seen = EXCLUDED.last_seen,
-                status = CASE
-                    WHEN memory_entry.count + 1 > 3 AND memory_entry.mastery < 0.4
-                        THEN 'active'
-                    WHEN memory_entry.count + 1 > 3 AND memory_entry.mastery >= 0.4
-                        THEN 'improving'
-                    ELSE memory_entry.status
-                END
-            RETURNING *
-        """
+    ) -> MemoryEntry | None:
+        """Insert or merge a weakness; ``None`` when the learner deleted this weakness."""
         with self._connect() as connection:
-            row = connection.execute(
-                sql,
-                (entry_id, learner_id, weakness_key, skill, category, weakness, now, now),
-            ).fetchone()
-        return self._entry(row)
+            return self._upsert(connection, learner_id, weakness_key, skill, category, weakness)
+
+    def record_observation(
+        self,
+        learner_id: str,
+        weakness_key: str,
+        skill: str,
+        category: str,
+        weakness: str,
+        *,
+        attempt_id: str,
+        quote_or_item_id: str | None = None,
+    ) -> MemoryEntry | None:
+        """Merge an observation AND store its evidence in one transaction.
+
+        Raises:
+            ValueError: no evidence, the attempt does not exist for this learner, or the
+                weakness_key is not in the taxonomy. Nothing is written in that case.
+        Returns ``None`` when the learner deleted this weakness (nothing is written).
+        """
+        if not attempt_id:
+            raise ValueError("evidence is required: attempt_id must point to a real attempt")
+        try:
+            with self._connect() as connection:
+                owned = connection.execute(
+                    "SELECT 1 FROM attempt WHERE id = %s AND learner_id = %s",
+                    (attempt_id, learner_id),
+                ).fetchone()
+                if owned is None:
+                    raise ValueError(f"attempt '{attempt_id}' does not exist for this learner")
+                entry = self._upsert(connection, learner_id, weakness_key, skill, category, weakness)
+                if entry is None:
+                    return None
+                connection.execute(
+                    """INSERT INTO memory_evidence (id, entry_id, attempt_id, quote_or_item_id, recorded_at)
+                       VALUES (%s, %s, %s, %s, %s)""",
+                    (str(uuid4()), entry.id, attempt_id, quote_or_item_id, _utcnow()),
+                )
+                return entry
+        except psycopg.errors.DataError as exc:
+            raise ValueError(f"invalid identifier: {exc}") from exc
+        except psycopg.errors.ForeignKeyViolation as exc:
+            raise ValueError(f"unknown weakness_key '{weakness_key}'") from exc
+
+    def delete_entry(self, learner_id: str, entry_id: str) -> bool:
+        """Delete one entry of this learner and remember its key. ``False`` if not found."""
+        try:
+            with self._connect() as connection, connection.transaction():
+                row = connection.execute(
+                    "SELECT weakness_key FROM memory_entry WHERE id = %s AND learner_id = %s FOR UPDATE",
+                    (entry_id, learner_id),
+                ).fetchone()
+                if row is None:
+                    return False
+                connection.execute(
+                    """INSERT INTO deleted_memory_key (learner_id, weakness_key, deleted_at)
+                       VALUES (%s, %s, %s) ON CONFLICT DO NOTHING""",
+                    (learner_id, row["weakness_key"], _utcnow()),
+                )
+                connection.execute("DELETE FROM memory_entry WHERE id = %s", (entry_id,))
+                return True
+        except psycopg.errors.DataError:
+            return False
+
+    def list_deleted_keys(self, learner_id: str) -> list[str]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT weakness_key FROM deleted_memory_key WHERE learner_id = %s ORDER BY deleted_at",
+                (learner_id,),
+            ).fetchall()
+        return [r["weakness_key"] for r in rows]
+
+    def purge_inactive(self, *, retention_days: int = 365) -> int:
+        """Retention policy: delete entries not seen for *retention_days*. Returns the count.
+
+        No tombstone is written: the weakness may legitimately appear again later.
+        Run it from a scheduled job.
+        """
+        cutoff = _utcnow() - timedelta(days=retention_days)
+        with self._connect() as connection:
+            rows = connection.execute(
+                "DELETE FROM memory_entry WHERE last_seen < %s RETURNING id", (cutoff,)
+            ).fetchall()
+        return len(rows)
 
     def update_mastery(self, entry_id: str, delta: float) -> MemoryEntry | None:
         sql = """
@@ -273,24 +378,15 @@ class PostgresStudyPlannerRepository:
             skill_results=[PlacementSkillResult.model_validate(row) for row in skills],
         )
 
-    def load_current_plan(self, learner_id: str) -> StudyPlan | None:
-        with self._connect() as connection:
-            plan = connection.execute(
-                """SELECT * FROM study_plan WHERE learner_id = %s
-                   AND status IN ('proposed', 'active')
-                   ORDER BY version DESC LIMIT 1""",
-                (learner_id,),
-            ).fetchone()
-            if plan is None:
-                return None
-            item_rows = connection.execute(
-                "SELECT * FROM plan_item WHERE plan_id = %s ORDER BY week, day", (plan["id"],)
-            ).fetchall()
-            targets = connection.execute(
-                """SELECT pit.plan_item_id, pit.entry_id FROM plan_item_target pit
-                   JOIN plan_item pi ON pi.id = pit.plan_item_id WHERE pi.plan_id = %s""",
-                (plan["id"],),
-            ).fetchall()
+    def _plan_from_row(self, connection, plan: dict) -> StudyPlan:  # noqa: ANN001
+        item_rows = connection.execute(
+            "SELECT * FROM plan_item WHERE plan_id = %s ORDER BY week, day", (plan["id"],)
+        ).fetchall()
+        targets = connection.execute(
+            """SELECT pit.plan_item_id, pit.entry_id FROM plan_item_target pit
+               JOIN plan_item pi ON pi.id = pit.plan_item_id WHERE pi.plan_id = %s""",
+            (plan["id"],),
+        ).fetchall()
         targets_by_item: dict[str, list[PlanItemTarget]] = {}
         for target in targets:
             targets_by_item.setdefault(str(target["plan_item_id"]), []).append(
@@ -299,41 +395,82 @@ class PostgresStudyPlannerRepository:
         return StudyPlan(
             id=str(plan["id"]), learner_id=str(plan["learner_id"]), version=plan["version"],
             status=PlanStatus(plan["status"]), generated_at=plan["generated_at"],
-            rationale=plan["rationale"],
+            rationale=plan["rationale"], reject_reason=plan.get("reject_reason"),
+            review_thread_id=plan.get("review_thread_id"),
             items=[
                 PlanItem(
                     item_id=str(item["id"]), week=item["week"], day=item["day"],
                     activity=item["activity"], duration_min=item["duration_min"],
+                    skill=item.get("skill"),
                     targets=targets_by_item.get(str(item["id"]), []),
                 ) for item in item_rows
             ],
         )
 
+    def load_current_plan(self, learner_id: str) -> StudyPlan | None:
+        """The plan in force: the ACTIVE plan, else the newest pending (proposed) one."""
+        with self._connect() as connection:
+            plan = connection.execute(
+                """SELECT * FROM study_plan WHERE learner_id = %s
+                   AND status IN ('proposed', 'active')
+                   ORDER BY (status = 'active') DESC, version DESC LIMIT 1""",
+                (learner_id,),
+            ).fetchone()
+            return self._plan_from_row(connection, plan) if plan else None
+
+    def list_pending_plans(self, learner_id: str) -> list[StudyPlan]:
+        """Proposals still waiting for the learner's decision (newest first)."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM study_plan WHERE learner_id = %s AND status = 'proposed' ORDER BY version DESC",
+                (learner_id,),
+            ).fetchall()
+            return [self._plan_from_row(connection, row) for row in rows]
+
+    def set_review_thread(self, plan_id: str, thread_id: str) -> None:
+        """Remember which LangGraph thread is waiting on this proposal (for the UI)."""
+        with self._connect() as connection:
+            connection.execute(
+                "UPDATE study_plan SET review_thread_id = %s WHERE id = %s", (thread_id, plan_id)
+            )
+
+    def get_plan(self, plan_id: str) -> StudyPlan | None:
+        try:
+            with self._connect() as connection:
+                plan = connection.execute(
+                    "SELECT * FROM study_plan WHERE id = %s", (plan_id,)
+                ).fetchone()
+                return self._plan_from_row(connection, plan) if plan else None
+        except psycopg.errors.DataError:
+            return None
+
     def save_plan(self, plan: StudyPlan) -> StudyPlan:
+        """Store *plan* as a new PROPOSAL. The learner's active plan is left untouched.
+
+        Older unconfirmed proposals are superseded. Use ``accept_plan`` / ``reject_plan``.
+        """
         with self._connect() as connection, connection.transaction():
-            # Serialise concurrent saves for the same learner, then retire older plans.
             connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (plan.learner_id,))
             version = connection.execute(
                 "SELECT COALESCE(MAX(version), 0) + 1 AS v FROM study_plan WHERE learner_id = %s",
                 (plan.learner_id,),
             ).fetchone()["v"]
             connection.execute(
-                """UPDATE study_plan SET status = 'superseded'
-                   WHERE learner_id = %s AND status IN ('proposed', 'active')""",
+                "UPDATE study_plan SET status = 'superseded' WHERE learner_id = %s AND status = 'proposed'",
                 (plan.learner_id,),
             )
             connection.execute(
                 """INSERT INTO study_plan (id, learner_id, version, status, rationale, generated_at)
-                   VALUES (%s, %s, %s, %s, %s, %s)""",
-                (plan.id, plan.learner_id, version, plan.status.value, plan.rationale, plan.generated_at),
+                   VALUES (%s, %s, %s, 'proposed', %s, %s)""",
+                (plan.id, plan.learner_id, version, plan.rationale, plan.generated_at),
             )
             persisted_items: list[PlanItem] = []
             for item in plan.items:
                 item_id = item.item_id or str(uuid4())
                 connection.execute(
-                    """INSERT INTO plan_item (id, plan_id, week, day, activity, duration_min)
-                       VALUES (%s, %s, %s, %s, %s, %s)""",
-                    (item_id, plan.id, item.week, item.day, item.activity, item.duration_min),
+                    """INSERT INTO plan_item (id, plan_id, week, day, activity, duration_min, skill)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    (item_id, plan.id, item.week, item.day, item.activity, item.duration_min, item.skill),
                 )
                 for target in item.targets:
                     connection.execute(
@@ -341,4 +478,54 @@ class PostgresStudyPlannerRepository:
                         (item_id, target.entry_id),
                     )
                 persisted_items.append(item.model_copy(update={"item_id": item_id}))
-        return plan.model_copy(update={"items": persisted_items, "version": version})
+        return plan.model_copy(
+            update={"items": persisted_items, "version": version, "status": PlanStatus.proposed}
+        )
+
+    def accept_plan(self, plan_id: str) -> StudyPlan:
+        """Make a proposed plan ACTIVE and supersede the learner's previous active plan.
+
+        Raises LookupError (unknown plan) or ValueError (plan is not 'proposed').
+        """
+        with self._connect() as connection, connection.transaction():
+            head = connection.execute(
+                "SELECT learner_id FROM study_plan WHERE id = %s", (plan_id,)
+            ).fetchone()
+            if head is None:
+                raise LookupError(f"Plan '{plan_id}' not found")
+            connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(head["learner_id"]),))
+            plan = connection.execute(
+                "SELECT * FROM study_plan WHERE id = %s FOR UPDATE", (plan_id,)
+            ).fetchone()
+            if plan["status"] != "proposed":
+                raise ValueError(f"Plan is '{plan['status']}'; only a proposed plan can be accepted")
+            connection.execute(
+                "UPDATE study_plan SET status = 'superseded' WHERE learner_id = %s AND status = 'active'",
+                (plan["learner_id"],),
+            )
+            plan = connection.execute(
+                "UPDATE study_plan SET status = 'active' WHERE id = %s RETURNING *", (plan_id,)
+            ).fetchone()
+            return self._plan_from_row(connection, plan)
+
+    def reject_plan(self, plan_id: str, reason: str) -> StudyPlan:
+        """Reject a proposed plan and record why. The learner's active plan is kept.
+
+        Raises LookupError (unknown plan) or ValueError (empty reason / not 'proposed').
+        """
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValueError("A reason is required to reject a plan")
+        with self._connect() as connection, connection.transaction():
+            plan = connection.execute(
+                "SELECT * FROM study_plan WHERE id = %s FOR UPDATE", (plan_id,)
+            ).fetchone()
+            if plan is None:
+                raise LookupError(f"Plan '{plan_id}' not found")
+            if plan["status"] != "proposed":
+                raise ValueError(f"Plan is '{plan['status']}'; only a proposed plan can be rejected")
+            plan = connection.execute(
+                "UPDATE study_plan SET status = 'rejected', reject_reason = %s WHERE id = %s RETURNING *",
+                (reason, plan_id),
+            ).fetchone()
+            return self._plan_from_row(connection, plan)

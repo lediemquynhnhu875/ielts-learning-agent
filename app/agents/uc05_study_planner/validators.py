@@ -16,6 +16,7 @@ the generation graph and by the ``check_plan_constraints`` tool.
 """
 from __future__ import annotations
 
+import math
 import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -36,6 +37,8 @@ from .models import (
 TOP_WEAKNESSES_REQUIRED = 5   # must match the prompt ("top-5 điểm yếu")
 BUDGET_TOLERANCE = 0.05       # allow 5% slack on hours_per_week (rounding of blocks)
 MAX_REPORTED = 15             # cap feedback size sent back to the LLM
+TOP_PRIORITY_COUNT = 3        # "top-3 active weaknesses" of the acceptance criterion
+MIN_PRIORITY_ACTIVITY_RATIO = 0.70   # >= 70% of activities must target them
 
 KNOWN_SKILLS = ("Reading", "Writing", "Listening", "Speaking", "General")
 _SKILL_CANON = {s.casefold(): s for s in KNOWN_SKILLS}
@@ -54,6 +57,21 @@ def top_weaknesses(
 ) -> list[MemoryEntry]:
     """Top-N weaknesses, ordered exactly as the prompt orders them."""
     return sorted(request.memory_entries, key=lambda e: (-e.count, e.mastery))[:n]
+
+
+def priority_activity_ratio(
+    plan: StudyPlan, request: StudyPlanRequest, n: int = TOP_PRIORITY_COUNT
+) -> float:
+    """Share of plan activities that target at least one of the learner's top-*n* weaknesses.
+
+    Top-n = highest ``count`` (ties: lowest mastery) among the request's active weaknesses.
+    Returns 1.0 when there is nothing to measure (no activities or no weaknesses).
+    """
+    top_ids = {e.id for e in top_weaknesses(request, n)}
+    if not plan.items or not top_ids:
+        return 1.0
+    hits = sum(1 for item in plan.items if any(t.entry_id in top_ids for t in item.targets))
+    return hits / len(plan.items)
 
 
 def _as_int(value: Any) -> int | None:
@@ -271,6 +289,20 @@ def check_plan_constraints(plan: StudyPlan, request: StudyPlanRequest) -> list[s
             + ", ".join(e.weakness_key for e in missing)
             + ". Add each key to target_weakness_keys of at least one relevant activity."
         )
+
+    top = top_weaknesses(request, TOP_PRIORITY_COUNT)
+    if top and plan.items:
+        ratio = priority_activity_ratio(plan, request)
+        if ratio + 1e-9 < MIN_PRIORITY_ACTIVITY_RATIO:
+            top_ids = {e.id for e in top}
+            hits = sum(1 for i in plan.items if any(t.entry_id in top_ids for t in i.targets))
+            needed = math.ceil(MIN_PRIORITY_ACTIVITY_RATIO * len(plan.items) - 1e-9) - hits
+            problems.append(
+                f"Only {ratio:.0%} of activities target the top-{len(top)} weaknesses "
+                f"({', '.join(e.weakness_key for e in top)}); at least "
+                f"{MIN_PRIORITY_ACTIVITY_RATIO:.0%} must. Add at least one of these keys to "
+                f"target_weakness_keys of {needed} more activit{'y' if needed == 1 else 'ies'}."
+            )
 
     return problems[:MAX_REPORTED]
 

@@ -261,7 +261,7 @@ class TestSRSToolsGenerateCards:
                 "word": f"word_{i}",
                 "meaning": f"meaning_{i}",
                 "collocation": f"collocation_{i}",
-                "example": f"Example sentence {i}.",
+                "example": f"This sentence uses word_{i} correctly.",
             }
             for i in range(n)
         ]

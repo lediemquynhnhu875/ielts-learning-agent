@@ -11,11 +11,18 @@ from datetime import date
 from typing import Protocol
 
 from .models import NextReviewInfo, SRSCard
+from .normalize import normalize_word
 from .sm2 import apply_review, cards_due, next_review_info
 
 
+class DuplicateCardError(Exception):
+    """The learner already has a card for this word (same ``normalize_word`` key)."""
+
+
 class SRSCardRepository(Protocol):
-    def add_card(self, card: SRSCard) -> SRSCard: ...
+    def add_card(self, card: SRSCard) -> SRSCard:
+        """Persist *card*. Raises ``DuplicateCardError`` if the learner already has the word."""
+        ...
     def get_card(self, card_id: str) -> SRSCard | None: ...
     def get_all_cards(self, learner_id: str) -> list[SRSCard]: ...
     def get_due_cards(self, learner_id: str, *, today: date | None = None) -> list[SRSCard]: ...
@@ -34,7 +41,21 @@ class SRSCardStore:
     # ------------------------------------------------------------------
 
     def add_card(self, card: SRSCard) -> SRSCard:
-        """Persist *card* and return it."""
+        """Persist *card* and return it.
+
+        Raises:
+            DuplicateCardError: the learner already has a card with the same word key.
+        """
+        key = normalize_word(card.word)
+        for existing in self._cards.values():
+            if (
+                existing.learner_id == card.learner_id
+                and existing.id != card.id
+                and normalize_word(existing.word) == key
+            ):
+                raise DuplicateCardError(
+                    f"'{card.word}' already exists for learner {card.learner_id}"
+                )
         self._cards[card.id] = card
         return card
 

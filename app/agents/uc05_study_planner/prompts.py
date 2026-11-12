@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from .capacity import compute_capacity
+from .context import summarize_plan
 from .capacity import weeks_until as _weeks_until  # noqa: F401  (kept for backward compatibility)
 from .models import ScheduleCapacity, StudyPlanRequest
+from .validators import TOP_PRIORITY_COUNT, top_weaknesses
 
 
 # ---------------------------------------------------------------------------
@@ -41,7 +43,7 @@ def _format_weaknesses(request: StudyPlanRequest) -> str:
 
 
 def _format_replan_note(request: StudyPlanRequest) -> str:
-    """Return a replanning note when a current_plan exists."""
+    """Return a replanning note (with a compact digest) when a current_plan exists."""
     if request.current_plan is None:
         return ""
     plan = request.current_plan
@@ -49,6 +51,20 @@ def _format_replan_note(request: StudyPlanRequest) -> str:
         f"\n## Current plan (version {plan.version}, status: {plan.status.value})\n"
         "The learner asked for a new plan. Improve on the old one: fix what did not work "
         "and adapt to the mastery progress shown above.\n"
+        f"{summarize_plan(plan, request.memory_entries)}\n"
+    )
+
+
+def _format_priority(request: StudyPlanRequest) -> str:
+    """Name the top-3 weaknesses that at least 70% of the activities must target."""
+    top = top_weaknesses(request, TOP_PRIORITY_COUNT)
+    if not top:
+        return ""
+    keys = ", ".join(f"[{e.weakness_key}]" for e in top)
+    return (
+        f"\n## Top-{len(top)} priority weaknesses\n"
+        "At least 70% of ALL activities must list at least one of these keys in "
+        f"target_weakness_keys: {keys}\n"
     )
 
 
@@ -94,6 +110,9 @@ skill of EVERY weakness listed in its target_weakness_keys. An activity may targ
 of one skill only; split it if the weaknesses belong to different skills. An activity with no \
 weakness (mock test, general review) uses target_weakness_keys = [] and a fitting skill or \
 'General'.
+7. At least 70% of the activities (count items, not minutes) must list at least one of \
+the top-3 priority weaknesses given in the user message in target_weakness_keys. Only the \
+remaining activities may be general (mock test, review).
 
 OUTPUT: return ONLY one valid JSON object (no markdown, no text outside the JSON):
 {
@@ -150,6 +169,7 @@ def build_planner_messages(
         f"{_format_placement(request)}\n\n"
         "## Long-term weaknesses (from memory)\n"
         f"{_format_weaknesses(request)}\n"
+        f"{_format_priority(request)}"
         f"{_format_replan_note(request)}"
         f"{extra_block}\n"
         f"Create a detailed schedule for weeks 1-{cap.plan_weeks}. "

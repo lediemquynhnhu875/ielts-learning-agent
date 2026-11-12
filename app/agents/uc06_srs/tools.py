@@ -9,16 +9,19 @@ Tools:
 from __future__ import annotations
 
 import logging
+import time
 import uuid
-from datetime import date
-from typing import Any
+from datetime import date, timedelta
+from typing import Any, Callable
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.core.json_utils import extract_json
 from app.core.llm import LLMClient
 from .models import CardGenerationRequest, SRSCard
-from .store import SRSCardRepository
+from .normalize import normalize_word
+from .store import DuplicateCardError, SRSCardRepository
+from .validators import example_contains_word
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +31,13 @@ logger = logging.getLogger(__name__)
 
 _MAX_GENERATION_ATTEMPTS = 2  # first try + one corrective retry
 _MAX_EXCLUDED_WORDS = 50
+STORE_RETRIES = 3          # attempts for a transient storage failure
+STORE_BACKOFF_S = 0.2      # linear back-off between attempts
+MATURE_INTERVAL_DAYS = 21  # Anki convention for a "mature" card
+
+
+class StorageUnavailableError(RuntimeError):
+    """The card store kept failing after all retries."""
 
 _GENERATE_SYSTEM_PROMPT = (
     "You are an IELTS vocabulary expert who writes spaced-repetition flashcards.\n\n"
@@ -101,10 +111,17 @@ def _parse_generated_cards(raw: str) -> tuple[list[_GeneratedCard], list[str]]:
     problems: list[str] = []
     for idx, item in enumerate(payload):
         try:
-            cards.append(_GeneratedCard.model_validate(item))
+            card = _GeneratedCard.model_validate(item)
         except ValidationError as exc:
             fields = sorted({str(e["loc"][0]) if e["loc"] else "card" for e in exc.errors()})
             problems.append(f"cards[{idx}] has missing/empty/invalid fields: {', '.join(fields)}")
+            continue
+        if not example_contains_word(card.example, card.word):
+            problems.append(
+                f"cards[{idx}] example must contain the word '{card.word}' (or a valid inflection)"
+            )
+            continue
+        cards.append(card)
     return cards, problems
 
 
@@ -116,7 +133,7 @@ def _dedupe(
     unique: list[_GeneratedCard] = []
     problems: list[str] = []
     for card in cards:
-        key = card.word.lower()
+        key = normalize_word(card.word)
         if key in seen:
             problems.append(f"'{card.word}' is a duplicate or already exists; use a different word")
             continue
@@ -128,15 +145,37 @@ def _dedupe(
 class SRSTools:
     """Callable tool methods exposed to the UC-06 LangGraph agent."""
 
-    def __init__(self, store: SRSCardRepository, llm: LLMClient) -> None:
+    def __init__(
+        self,
+        store: SRSCardRepository,
+        llm: LLMClient,
+        *,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
         self._store = store
         self._llm = llm
+        self._sleep = sleep
+
+    def _retry(self, operation: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+        """Run a store operation, retrying transient failures (not logical errors)."""
+        last: Exception | None = None
+        for attempt in range(1, STORE_RETRIES + 1):
+            try:
+                return operation(*args, **kwargs)
+            except (DuplicateCardError, KeyError, ValueError):
+                raise
+            except Exception as exc:  # noqa: BLE001  (connection drops, timeouts...)
+                last = exc
+                logger.warning("store retry %d/%d: %s", attempt, STORE_RETRIES, exc)
+                if attempt < STORE_RETRIES:
+                    self._sleep(STORE_BACKOFF_S * attempt)
+        raise StorageUnavailableError(f"Card store unavailable after {STORE_RETRIES} attempts: {last}")
 
     # ------------------------------------------------------------------
     # Tool: get_due_cards
     # ------------------------------------------------------------------
 
-    def get_due_cards(self, learner_id: str) -> dict[str, Any]:
+    def get_due_cards(self, learner_id: str, on_date: date | None = None) -> dict[str, Any]:
         """Retrieve vocabulary cards that are due for review today.
 
         Args:
@@ -146,7 +185,7 @@ class SRSTools:
             A tool-response dict with ``status``, ``due_count``, ``cards``,
             and ``session_date``.
         """
-        today = date.today()
+        today = on_date or date.today()
         due_cards = self._store.get_due_cards(learner_id, today=today)
         logger.info(
             "get_due_cards: learner=%s due_count=%d date=%s",
@@ -189,10 +228,14 @@ class SRSTools:
             return {"status": "error", "message": "Card not found for this learner"}
 
         try:
-            updated = self._store.record_review(card_id, quality)
+            updated = self._retry(self._store.record_review, card_id, quality)
         except KeyError as exc:
             logger.warning("record_review: %s", exc)
             return {"status": "error", "message": str(exc)}
+        except StorageUnavailableError as exc:
+            logger.error("record_review: %s", exc)
+            return {"status": "error", "code": "storage_unavailable",
+                    "message": f"Could not save the review, please try again later. ({exc})"}
 
         logger.info(
             "record_review: learner=%s card=%s quality=%d next_due=%s interval=%d",
@@ -235,7 +278,7 @@ class SRSTools:
             of newly created card dicts and ``warnings``; or ``status="error"``
             with ``message`` (and ``raw_response`` when parsing failed).
         """
-        known_words = {c.word.strip().lower() for c in self._store.get_all_cards(request.learner_id)}
+        known_words = {normalize_word(c.word) for c in self._store.get_all_cards(request.learner_id)}
         base_messages: list[dict[str, str]] = [
             {"role": "system", "content": _GENERATE_SYSTEM_PROMPT},
             {"role": "user", "content": _build_generation_user_prompt(request, known_words)},
@@ -307,6 +350,7 @@ class SRSTools:
 
         today = date.today()
         new_cards: list[SRSCard] = []
+        duplicates: list[str] = []
         for item in best:
             try:
                 card = SRSCard(
@@ -319,8 +363,10 @@ class SRSTools:
                     example=item.example,
                     due_date=today,
                 )
-                self._store.add_card(card)
+                self._retry(self._store.add_card, card)
                 new_cards.append(card)
+            except DuplicateCardError:
+                duplicates.append(item.word)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("generate_cards: could not save card %r: %s", item.word, exc)
 
@@ -330,11 +376,20 @@ class SRSTools:
             request.num_cards,
             len(new_cards),
         )
+        if not new_cards and duplicates:
+            return {
+                "status": "error",
+                "code": "duplicate_card",
+                "message": "All generated words already exist for this learner: " + ", ".join(duplicates),
+                "duplicates": duplicates,
+            }
+        warnings = problems + [f"'{w}' already exists; skipped" for w in duplicates]
         return {
             "status": "ok",
             "generated_count": len(new_cards),
             "cards": [card.model_dump(mode="json") for card in new_cards],
-            "warnings": problems,
+            "duplicates": duplicates,
+            "warnings": warnings,
         }
 
     # ------------------------------------------------------------------
@@ -360,3 +415,79 @@ class SRSTools:
             "status": "ok",
             "schedule": [info.model_dump(mode="json") for info in schedule],
         }
+
+    # ------------------------------------------------------------------
+    # Tool: add_card  (srs_add_card)
+    # ------------------------------------------------------------------
+
+    def add_card(
+        self,
+        learner_id: str,
+        word: str,
+        meaning: str,
+        collocation: str = "",
+        example: str = "",
+        entry_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Add ONE card. Errors carry a ``code`` the agent can act on.
+
+        Codes: ``invalid_card`` (empty word/meaning), ``invalid_example`` (example does not
+        contain the word), ``duplicate_card`` (learner already has this word),
+        ``storage_unavailable`` (store failed after retries).
+        """
+        word, meaning = word.strip(), meaning.strip()
+        if not word or not meaning:
+            return {"status": "error", "code": "invalid_card",
+                    "message": "word and meaning are required"}
+        if example and not example_contains_word(example, word):
+            return {"status": "error", "code": "invalid_example",
+                    "message": f"The example sentence must contain '{word}' or a valid inflection"}
+        card = SRSCard(
+            id=str(uuid.uuid4()), learner_id=learner_id, entry_id=entry_id, word=word,
+            meaning=meaning, collocation=collocation.strip(), example=example.strip(),
+            due_date=date.today(),
+        )
+        try:
+            self._retry(self._store.add_card, card)
+        except DuplicateCardError as exc:
+            return {"status": "error", "code": "duplicate_card", "message": str(exc)}
+        except StorageUnavailableError as exc:
+            return {"status": "error", "code": "storage_unavailable", "message": str(exc)}
+        logger.info("add_card: learner=%s word=%s", learner_id, word)
+        return {"status": "ok", "card": card.model_dump(mode="json")}
+
+    # ------------------------------------------------------------------
+    # Tool: get_stats  (srs_stats)
+    # ------------------------------------------------------------------
+
+    def get_stats(self, learner_id: str) -> dict[str, Any]:
+        """Summary of a learner's deck: totals, due counts and card maturity."""
+        cards = self._store.get_all_cards(learner_id)
+        today = date.today()
+        week_end = today + timedelta(days=7)
+        return {
+            "status": "ok",
+            "total": len(cards),
+            "due_today": sum(c.due_date <= today for c in cards),
+            "due_next_7_days": sum(today < c.due_date <= week_end for c in cards),
+            "new": sum(c.repetitions == 0 for c in cards),
+            "mature": sum(c.interval_days >= MATURE_INTERVAL_DAYS for c in cards),
+            "average_ease": round(sum(c.ease for c in cards) / len(cards), 2) if cards else None,
+        }
+
+    # ------------------------------------------------------------------
+    # Standard tool names required by the course (thin aliases)
+    # ------------------------------------------------------------------
+
+    def srs_add_card(self, learner_id: str, word: str, meaning: str, collocation: str = "",
+                     example: str = "", entry_id: str | None = None) -> dict[str, Any]:
+        return self.add_card(learner_id, word, meaning, collocation, example, entry_id)
+
+    def srs_get_due(self, learner_id: str, on_date: date | None = None) -> dict[str, Any]:
+        return self.get_due_cards(learner_id, on_date)
+
+    def srs_review(self, learner_id: str, card_id: str, grade: int) -> dict[str, Any]:
+        return self.record_review(learner_id, card_id, grade)
+
+    def srs_stats(self, learner_id: str) -> dict[str, Any]:
+        return self.get_stats(learner_id)

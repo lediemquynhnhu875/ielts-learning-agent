@@ -12,6 +12,7 @@ from typing import Any, Callable, Mapping, Sequence
 from .cache import TTLCache
 from .config import Settings
 from .observability import LangfuseTracer
+from .prompt_cache import apply_prompt_cache
 
 logger = logging.getLogger(__name__)
 Message = Mapping[str, Any]
@@ -24,6 +25,7 @@ class LLMResult:
     model: str
     usage: Mapping[str, int]
     cached: bool
+    prompt_cached_tokens: int = 0  # input tokens served from the provider's prompt cache
 
 
 class LLMClient:
@@ -80,6 +82,7 @@ class LLMClient:
         temperature: float | None = None,
         max_tokens: int | None = None,
         use_cache: bool = True,
+        prompt_cache: bool = False,
         **provider_params: Any,
     ) -> LLMResult:
         """Call LiteLLM and return normalized text, usage, and cache state.
@@ -99,6 +102,9 @@ class LLMClient:
             self._settings.temperature if temperature is None else temperature
         )
         effective_max_tokens = self._settings.max_tokens if max_tokens is None else max_tokens
+        if prompt_cache:
+            # Provider-side prompt caching (cache_control breakpoints); see prompt_cache.py.
+            messages = apply_prompt_cache(messages, effective_model)
         trace_metadata = {"operation": operation, **dict(metadata or {})}
         request_input = self._safe_input(messages)
         cache_key = self._cache_key(
@@ -158,11 +164,12 @@ class LLMClient:
                     )
                     result = self._to_result(response, default_model=effective_model)
                     logger.info(
-                        "llm.call success operation=%s model=%s input_tokens=%s output_tokens=%s",
+                        "llm.call success operation=%s model=%s input_tokens=%s output_tokens=%s cached_input_tokens=%s",
                         operation,
                         result.model,
                         result.usage["input_tokens"],
                         result.usage["output_tokens"],
+                        result.prompt_cached_tokens,
                     )
                 except Exception as error:
                     if generation is not None:
@@ -300,12 +307,21 @@ class LLMClient:
             "output_tokens": int(getattr(usage_obj, "completion_tokens", 0) or 0),
             "total_tokens": int(getattr(usage_obj, "total_tokens", 0) or 0),
         }
+        details = getattr(usage_obj, "prompt_tokens_details", None)
+        prompt_cached = LLMClient._token_count(getattr(details, "cached_tokens", 0)) or (
+            LLMClient._token_count(getattr(usage_obj, "cache_read_input_tokens", 0))
+        )
         return LLMResult(
             content=str(content),
             model=str(getattr(response, "model", None) or default_model),
             usage=usage,
             cached=False,
+            prompt_cached_tokens=prompt_cached,
         )
+
+    @staticmethod
+    def _token_count(value: Any) -> int:
+        return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
     @classmethod
     def _cache_key(cls, **payload: Any) -> str:
@@ -316,4 +332,3 @@ class LLMClient:
     def _digest(value: Any) -> str:
         raw = json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-

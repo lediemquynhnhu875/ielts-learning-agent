@@ -23,7 +23,11 @@ class WeaknessMemoryStore:
     It must not be constructed by the application entry point.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, known_attempts: set[str] | None = None) -> None:
+        # When given, record_observation only accepts evidence pointing to these attempts.
+        self._known_attempts = known_attempts
+        self._deleted: set[tuple[str, str]] = set()      # tombstones (learner_id, weakness_key)
+        self.evidence: list[dict] = []
         # Primary store: entry_id -> MemoryEntry
         self._store: dict[str, MemoryEntry] = {}
         # Secondary index: (learner_id, weakness_key) -> entry_id
@@ -40,7 +44,7 @@ class WeaknessMemoryStore:
         skill: str,
         category: str,
         weakness: str,
-    ) -> MemoryEntry:
+    ) -> MemoryEntry | None:
         """Insert a new weakness entry or increment the count of an existing one.
 
         Business rules applied on update:
@@ -59,9 +63,12 @@ class WeaknessMemoryStore:
             weakness: Human-readable weakness description.
 
         Returns:
-            The created or updated ``MemoryEntry``.
+            The created or updated ``MemoryEntry``, or ``None`` if the learner deleted this
+            weakness (tombstone).
         """
         index_key = (learner_id, weakness_key)
+        if index_key in self._deleted:
+            return None
         now = datetime.utcnow()
 
         if index_key in self._index:
@@ -184,3 +191,51 @@ class WeaknessMemoryStore:
         for entry in self._store.values():
             if entry.learner_id == learner_id:
                 yield entry
+
+    # ------------------------------------------------------------------
+    # Evidence, deletion, retention (mirror PostgresWeaknessMemoryStore)
+    # ------------------------------------------------------------------
+
+    def record_observation(
+        self,
+        learner_id: str,
+        weakness_key: str,
+        skill: str,
+        category: str,
+        weakness: str,
+        *,
+        attempt_id: str,
+        quote_or_item_id: str | None = None,
+    ) -> MemoryEntry | None:
+        """Merge an observation and store its evidence. ``ValueError`` without valid evidence."""
+        if not attempt_id:
+            raise ValueError("evidence is required: attempt_id must point to a real attempt")
+        if self._known_attempts is not None and attempt_id not in self._known_attempts:
+            raise ValueError(f"attempt '{attempt_id}' does not exist for this learner")
+        entry = self.upsert(learner_id, weakness_key, skill, category, weakness)
+        if entry is not None:
+            self.evidence.append(
+                {"entry_id": entry.id, "attempt_id": attempt_id, "quote_or_item_id": quote_or_item_id}
+            )
+        return entry
+
+    def delete_entry(self, learner_id: str, entry_id: str) -> bool:
+        entry = self._store.get(entry_id)
+        if entry is None or entry.learner_id != learner_id:
+            return False
+        del self._store[entry_id]
+        self._index.pop((learner_id, entry.weakness_key), None)
+        self._deleted.add((learner_id, entry.weakness_key))
+        self.evidence = [e for e in self.evidence if e["entry_id"] != entry_id]
+        return True
+
+    def list_deleted_keys(self, learner_id: str) -> list[str]:
+        return sorted(k for lid, k in self._deleted if lid == learner_id)
+
+    def purge_inactive(self, *, retention_days: int = 365, now: datetime | None = None) -> int:
+        cutoff = (now or datetime.utcnow()).timestamp() - retention_days * 86400
+        stale = [e for e in self._store.values() if e.last_seen.timestamp() < cutoff]
+        for e in stale:
+            del self._store[e.id]
+            self._index.pop((e.learner_id, e.weakness_key), None)
+        return len(stale)

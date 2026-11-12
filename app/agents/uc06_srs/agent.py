@@ -13,8 +13,9 @@ Flow (human-in-the-loop, one card at a time)::
 
 The interrupt lives in its own node because LangGraph re-runs a node from its
 start on resume; keeping LLM calls and writes in other nodes avoids repeats.
-The default ``MemorySaver`` checkpointer is process-local: use a persistent
-checkpointer (e.g. ``PostgresSaver``) if sessions must survive a restart.
+The checkpointer is chosen by configuration (``app.core.checkpointing``: ``CHECKPOINT_BACKEND``,
+Postgres by default) so a paused session survives a restart; ``thread_id`` is returned in every
+turn for the client to keep. ``MemorySaver`` is only the fallback for injected test doubles.
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, StateGraph
 from langgraph.types import Command, interrupt
 
+from app.core.checkpointing import make_checkpointer
 from app.core.config import Settings
 from app.core.llm import LLMClient
 from app.db.repositories import PostgresSRSCardStore
@@ -234,7 +236,11 @@ class SRSAgent:
         self._tools = SRSTools(self._store, self._llm)
         self._review_skill = SRSReviewSkill(self._tools)
         self._generation_skill = VocabularyCardGenerationSkill(self._tools)
-        self._checkpointer = checkpointer or MemorySaver()
+        if checkpointer is None:
+            # Real deployment: backend chosen by configuration (Postgres by default).
+            # Injected test doubles keep the in-memory checkpointer.
+            checkpointer = make_checkpointer(settings) if store is None else MemorySaver()
+        self._checkpointer = checkpointer
         self._graph = self._build_graph()
 
     @property
