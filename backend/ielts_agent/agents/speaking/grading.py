@@ -14,6 +14,7 @@ from ielts_agent.agents.speaking.assessment import (CRITERIA, FLAGS, compute_ove
                                  validate_assessment)
 from ielts_agent.agents.speaking.rag import DEFAULT_CORPUS, grading_context, search, QUERIES
 from ielts_agent.agents.speaking.pronunciation import capabilities as pronunciation_capabilities
+from .context import compress_context
 from .grader_agent import ExaminerLoop, AGENT_SYSTEM, action_schema, skill_text, MAX_STEPS, MAX_TOOL_CALLS
 
 
@@ -489,13 +490,14 @@ def grade_session(session, answer_list, caller=None, *, agent_caller=None):
     pronunciation = [{"answer_id": a["answer_id"], **a["analysis"]["pronunciation"]}
                      for a in answer_list if a.get("analysis", {}).get("pronunciation", {}).get("status") == "assessed"]
     assessment["pronunciation_feedback"] = pronunciation
+    compression = {}
     def bundle(graders, retryable=False):
         assessment["latency_ms"] = round((time.perf_counter() - started) * 1000)
         cited = {ref for row in assessment["criteria"] for ref in row.get("descriptor_refs", [])}
         assessment["descriptor_sources"] = [{k: d.get(k) for k in ("chunk_id", "criterion", "band", "source_url", "page", "version")}
                                             for d in corpus if d["chunk_id"] in cited]
         return {"assessment": assessment, "graders": graders, "retryable": retryable,
-                "descriptor_chunks": corpus,
+                "descriptor_chunks": corpus, "context_compression": compression or None,
                 "rag": {"method": "bm25_lsa_rrf_feature_rerank", "band_coverage": "all_bands_per_criterion",
                         "rate_limit_wait_seconds": round(_WAITED["seconds"], 1),
                         "pronunciation_context": search(corpus, QUERIES["PR"], criterion="PR", top_k=4) if pronunciation and corpus else []}}
@@ -510,6 +512,11 @@ def grade_session(session, answer_list, caller=None, *, agent_caller=None):
                "answers": [answer_view(a) for a in answer_list],
                "descriptor_context": {c: [descriptor_view(d) for d in rows] for c, rows in descriptor_context.items()},
                "policy_version": "speaking-mvp-0.2"}
+    # Fit the examiner context to the token budget before either grader runs, so
+    # A and B see the same evidence. Validation still uses the full answers.
+    payload["answers"], payload["descriptor_context"], report = compress_context(
+        payload["answers"], payload["descriptor_context"])
+    compression.update(report)
     graders, rate_limited, limit_message = [], False, RATE_LIMIT_MESSAGE
     for grader_role in ("A", "B"):
         attempts, errors, result = [], [], None

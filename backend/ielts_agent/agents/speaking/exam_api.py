@@ -21,6 +21,7 @@ from ielts_agent.agents.speaking.questions import CUE_CARDS
 from ielts_agent.agents.speaking.sessions import SessionStore, advance, check_answer_mode, make_session
 from ielts_agent.agents.speaking.database import export_database, public_answer, question_id as database_question_id
 from ielts_agent.agents.speaking.planning import weakness_profile
+from ielts_agent.agents.speaking.workflow import workflow_for
 
 
 store = SessionStore()
@@ -80,6 +81,16 @@ class AssessmentRequest(BaseModel):
 class AudioPreference(BaseModel):
     enabled: bool
     version: int = Field(ge=0)
+
+
+def grading_workflow():
+    """LangGraph grading workflow whose checkpoints sit next to the session store.
+
+    grade_session is looked up at call time so the graph always runs the grader
+    this module exposes, including a stub patched in by tests.
+    """
+    return workflow_for(store.path.with_name("grading-workflow.sqlite3"),
+                        lambda session, answers: grade_session(session, answers), resolve_assessment)
 
 
 def read(db, session_id):
@@ -359,7 +370,10 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
             reviewed = db.execute("SELECT content FROM reviews WHERE session_id=?", (session_id,)).fetchone()
             previous_review = reviewed[0] if reviewed else None
             answers = store.answers(db, session_id)
-        result = grade_session(state, answers)
+        # Grading runs as a LangGraph thread. A disagreement leaves that thread
+        # paused at teacher_review until /teacher-review resumes it.
+        result, workflow = grading_workflow().start(session_id, state, answers)
+        result = {**result, "workflow": workflow}
         with store.connection() as db:
             existing = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
             if existing and not force:
@@ -442,11 +456,32 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
                 review["bands"] = teacher_bands(body, results, review)
                 review["overall_band"] = compute_overall(
                     [{"criterion": c, "band": b} for c, b in review["bands"].items()], state["mode"])
+            thread_id = (grading.get("workflow") or {}).get("thread_id")
+            workflow = grading_workflow()
+            if workflow.pending(thread_id):
+                # Continue the paused graph; its teacher_review node applies the decision.
+                resolved, grading["workflow"] = workflow.resume(thread_id, review)
+                db.execute("UPDATE grading SET content=? WHERE session_id=?",
+                           (json.dumps(grading, ensure_ascii=False), session_id))
+            else:
+                # Gradings stored before the workflow existed have no thread to resume.
+                resolved = resolve_assessment(assessment, review)
             db.execute("INSERT INTO reviews VALUES (?,?)", (session_id, json.dumps(review, ensure_ascii=False)))
-            resolved = resolve_assessment(assessment, review)
             state["assessment"] = resolved
             store.write(db, state)
-            return {"assessment": resolved, "teacher_review": review}
+            return {"assessment": resolved, "teacher_review": review, "workflow": grading.get("workflow")}
+
+    @app.get("/api/exam/sessions/{session_id}/workflow")
+    def grading_workflow_state(session_id: str):
+        """LangGraph state of the latest grading run: next node, interrupt and checkpoints."""
+        with store.connection() as db:
+            read(db, session_id)
+            graded = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
+        thread_id = (json.loads(graded[0]).get("workflow") or {}).get("thread_id") if graded else None
+        inspected = grading_workflow().inspect(thread_id) if thread_id else None
+        if not inspected:
+            raise HTTPException(404, "Phiên này chưa có lượt chấm chạy bằng workflow.")
+        return inspected
 
     @app.get("/api/exam/sessions/{session_id}/export")
     def export_session(session_id: str):

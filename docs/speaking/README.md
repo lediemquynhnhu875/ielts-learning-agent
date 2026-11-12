@@ -59,7 +59,8 @@ và nội dung descriptors.
 Từ phiên bản prompt `speaking-grader-agent-0.5`, mỗi giám khảo A/B chạy một
 vòng lặp riêng trong `grader_agent.py`: model chọn tool → code thực thi → model
 đọc kết quả → chọn tool tiếp hoặc nộp bản chấm. Giao thức là JSON action có
-schema (`tools` hoặc `final`), sử dụng transport Groq hiện có, chưa dùng LangGraph.
+schema (`tools` hoặc `final`), sử dụng transport Groq hiện có. Vòng lặp này là
+node `grade` trong workflow LangGraph mô tả ở mục dưới.
 
 Hai tool chỉ đọc:
 
@@ -87,6 +88,49 @@ tốn thêm token/thời gian so với chấm một lần. Test offline:
 ```sh
 .venv/bin/python -m pytest backend/tests/speaking/test_grader_agent.py -v
 ```
+
+### Workflow chấm điểm bằng LangGraph
+
+`workflow.py` điều phối một lượt chấm thành graph có checkpoint:
+
+```text
+START → grade → route ─┬→ teacher_review (interrupt) → publish → END
+                       └──────────────────────────────→ publish → END
+```
+
+- `grade`: hai giám khảo A/B, mỗi người một vòng lặp tool, rồi đối chiếu.
+- `route`: chuyển sang `teacher_review` khi A/B lệch từ 1 band hoặc dẫn chứng
+  không qua validator. Lỗi provider hay hết hạn mức token không phải việc của
+  giáo viên nên đi thẳng `publish` và vẫn cho chấm lại.
+- `teacher_review`: gọi `interrupt()`. Graph dừng, state lưu trong
+  `data/grading-workflow.sqlite3` (`SqliteSaver`), nên có thể chờ giáo viên qua
+  nhiều lần khởi động lại server. `POST /teacher-review` gửi
+  `Command(resume=review)` để graph chạy tiếp đúng từ điểm dừng.
+- Mỗi lượt chấm, kể cả chấm lại, là một `thread_id` riêng
+  (`speaking-grading:<session>:<uuid>`); lượt cũ đang chờ bị bỏ qua.
+
+`GET /api/exam/sessions/{id}/workflow` trả trạng thái graph của lượt chấm mới
+nhất: `status` (`awaiting_teacher`/`completed`), node kế tiếp, nội dung
+interrupt, các sự kiện theo node và danh sách checkpoint. Kết quả chấm cũng có
+khóa `workflow` với cùng thông tin. Bản chấm lưu trước khi có workflow vẫn được
+giáo viên duyệt theo cách cũ.
+
+### Nén context theo ngân sách token
+
+Trước khi A/B chạy, `context.py` ước lượng token của transcript và descriptors
+(cùng tỉ lệ 3,4 ký tự/token như lúc gọi Groq). Chỉ khi vượt
+`SPEAKING_CONTEXT_BUDGET_TOKENS` (mặc định 6000) mới nén, lần lượt theo mức ảnh
+hưởng tăng dần và dừng ngay khi vừa ngân sách:
+
+1. `drop_empty`: bỏ trường rỗng/null, không mất thông tin.
+2. `truncate_injected`: rút gọn câu trả lời có `injection_detected`; validator
+   vốn không cho dùng làm dẫn chứng và đã chuyển giáo viên.
+3. `drop_floor_bands`: bỏ descriptor band 0–2 khi người học đã nói từ 150 từ.
+
+Transcript có thể làm dẫn chứng không bao giờ bị cắt, vì trích dẫn phải khớp
+nguyên văn; validator vẫn đối chiếu với câu trả lời đầy đủ. Báo cáo nén nằm ở
+`context_compression` trong kết quả chấm và trong sự kiện node `grade`
+(`tokens_before`, `tokens_after`, các bước đã áp dụng, `over_budget`).
 
 ### Bộ sinh dữ liệu giả lập
 
@@ -245,7 +289,7 @@ Schema 1.2 bổ sung audio_timing, disfluency_candidates, severity của issue v
 .venv/bin/python -m pytest backend/tests/speaking -q
 ```
 
-200 test dùng dữ liệu benchmark, audio người dùng, SQLite tạm và stub nhà cung cấp; không gọi Groq thật. Ngoài các nhóm STT/VAD/API, phiên thi, pronunciation/RAG, ngôn ngữ, database contract/export, engine câu hỏi và payload chấm/dẫn chứng/hạn mức token/giáo viên/planning, có 11 test vòng lặp giám khảo, 7 test chấm lại/tải audio và 57 test bộ sinh dữ liệu. Các module test chạy phiên thi đặt `SPEAKING_QUESTION_MODEL=""` trong `setUpModule` vì `ielts_agent.agents.speaking.server` nạp `.env` khi import; nếu không, engine câu hỏi sẽ gọi Groq thật trong lúc test. Test ngôn ngữ kiểm tra request không ép tiếng Anh/không gọi translations, local dùng transcription đa ngôn ngữ, Unicode và giữ output Việt/Anh qua cả hai API. Unit tests dùng provider stub; kiểm tra audio thực riêng được ghi trong báo cáo code-switch, không suy ra độ chính xác chung từ một bản thu. Hướng dẫn browser test thi thử tại [demo-uc04.md](demo-uc04.md#kiểm-thử).
+214 test dùng dữ liệu benchmark, audio người dùng, SQLite tạm và stub nhà cung cấp; không gọi Groq thật. Ngoài các nhóm STT/VAD/API, phiên thi, pronunciation/RAG, ngôn ngữ, database contract/export, engine câu hỏi và payload chấm/dẫn chứng/hạn mức token/giáo viên/planning, có 11 test vòng lặp giám khảo, 9 test workflow LangGraph (định tuyến, interrupt, resume sau khi khởi động lại, HTTP), 5 test nén context, 7 test chấm lại/tải audio và 57 test bộ sinh dữ liệu. Các module test chạy phiên thi đặt `SPEAKING_QUESTION_MODEL=""` trong `setUpModule` vì `ielts_agent.agents.speaking.server` nạp `.env` khi import; nếu không, engine câu hỏi sẽ gọi Groq thật trong lúc test. Test ngôn ngữ kiểm tra request không ép tiếng Anh/không gọi translations, local dùng transcription đa ngôn ngữ, Unicode và giữ output Việt/Anh qua cả hai API. Unit tests dùng provider stub; kiểm tra audio thực riêng được ghi trong báo cáo code-switch, không suy ra độ chính xác chung từ một bản thu. Hướng dẫn browser test thi thử tại [demo-uc04.md](demo-uc04.md#kiểm-thử).
 
 Kiểm tra giao diện với server đang chạy ở cổng 8000:
 
