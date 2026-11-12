@@ -26,6 +26,78 @@ Theo UC04, phiên luyện gõ chữ bỏ PR và tính điểm tổng tạm tính
 
 `quality.status=ok` không phải confidence cao và không chứng minh transcript đúng audio. Schema STT vẫn là 1.2, thêm confidence=null/source=not_available; contract assessment/export `ielts-speaking-db-1.0` thuộc API thi thử, không thay cấu trúc chính của `/api/transcribe`.
 
+### Chấm lại và tải audio
+
+Trạng thái chấm hiển thị ngay cạnh nút và kèm mã lần chấm đang xem. Lần thử
+thất bại được lưu trong `session.last_grading_attempt` để xem lại sau khi tải
+trang; kết quả cũ vẫn giữ nguyên. Bước chọn tool dùng schema nhỏ riêng; sau khi
+đọc đủ dữ liệu, model trả trực tiếp schema SpeakingAssessment. Ngân sách output
+Qwen được tách khỏi model reasoning; GPT-OSS mặc định reasoning thấp nếu chưa
+cấu hình. Payload bỏ trường rỗng và định dạng JSON gọn, giữ nguyên transcript
+và nội dung descriptors.
+
+- **Chấm lại bằng loop mới** chạy lại hai giám khảo trên transcript đã lưu,
+  kể cả phiên không giữ audio. API: `POST /api/exam/sessions/{id}/assessment`
+  với JSON `{"force": true}`. Không truyền body thì vẫn dùng bản chấm đã lưu.
+- Khi chấm lại thành công, bản cũ và quyết định giáo viên chuyển vào
+  `grading_history`; quyết định cũ không áp dụng cho bản mới. Lấy lịch sử qua
+  `GET /api/exam/sessions/{id}/assessment-history`. Nếu model lỗi hoặc thiếu hai
+  bản chấm hợp lệ, kết quả cũ được giữ nguyên. Nếu có người duyệt/chấm đồng thời,
+  API trả 409 thay vì ghi đè kết quả vừa thay đổi.
+- Chọn lưu audio lúc tạo phiên, hoặc bật **Lưu audio cho các câu trả lời tiếp
+  theo** trong phiên đang làm. Không tự bật lưu; tắt chỉ dừng lưu các lượt sau,
+  không xoá bản đã đồng ý giữ. API đổi lựa chọn: `POST .../audio-preference`,
+  JSON `{"enabled": true, "version": <session.version>}`.
+- Mở từng câu trong **Câu trả lời đã gửi** để nghe và bấm **Tải audio câu này**.
+  Nếu mọi câu đều có audio, có thêm **Tải audio cả phiên (WAV)**. Có thể tải bản
+  thu nháp bằng **Tải bản thu này** trước khi gửi.
+- Audio của các lượt đã gửi khi không bật lưu không thể khôi phục từ transcript.
+  Không cần audio để chấm lại FC/LR/GRA; chính sách không chấm PR vẫn giữ nguyên.
+
+### Vòng lặp giám khảo Speaking
+
+Từ phiên bản prompt `speaking-grader-agent-0.5`, mỗi giám khảo A/B chạy một
+vòng lặp riêng trong `grader_agent.py`: model chọn tool → code thực thi → model
+đọc kết quả → chọn tool tiếp hoặc nộp bản chấm. Giao thức là JSON action có
+schema (`tools` hoặc `final`), sử dụng transport Groq hiện có, chưa dùng LangGraph.
+
+Hai tool chỉ đọc:
+
+- `get_transcript_evidence`: lấy nguyên văn và thông tin chất lượng của các
+  answer ID thuộc attempt hiện tại; không nhận learner ID hay đường dẫn tùy ý.
+- `retrieve_descriptors`: lấy Speaking descriptors FC/LR/GRA đã được RAG xếp
+  hạng, giữ toàn bộ thang band cho mỗi tiêu chí được yêu cầu.
+
+Model có thể yêu cầu cả hai tool trong một bước. Chưa đọc đủ câu trả lời và
+rubric của ba tiêu chí thì code từ chối kết thúc. Mỗi lượt sửa có tối đa 6 bước
+model và 12 tool call; bản chấm không hợp lệ được sửa tối đa 2 lần. Hết giới hạn
+thì chuyển trạng thái cần giáo viên xem; lỗi provider vẫn giữ khả năng thử lại.
+Validator evidence/refs và cách tính điểm tổng giữ nguyên; PR vẫn không chấm band.
+
+Skill được nạp từ `skills/speaking-assessment/SKILL.md`. Mỗi bản chấm có
+`graders[].attempts[].agent_trace`: hash skill, lượt model, token usage nếu
+provider cung cấp, tên tool, ID bằng chứng/chunk, lỗi và thời gian. Trace này
+không ghi transcript hay nội dung rubric; các trường kết quả/export khác vẫn
+theo chính sách dữ liệu hiện có. `/api/exam/capabilities` công bố cấu hình loop.
+
+Loop bật mặc định, không cần biến môi trường mới. Cần khởi động lại server.
+Luồng thành công thông thường dùng ít nhất 2 lời gọi model mỗi giám khảo nên
+tốn thêm token/thời gian so với chấm một lần. Test offline:
+
+```sh
+.venv/bin/python -m pytest backend/tests/speaking/test_grader_agent.py -v
+```
+
+### Bộ sinh dữ liệu giả lập
+
+`backend/ielts_agent/agents/speaking/synth/` hiện thực phần Speaking của
+`generate-format.docx`: ngân hàng đề do LLM sinh (10 bộ đề), 18 phiên benchmark,
+54 bộ placement, judge lọc mẫu và phiếu chấm mù cho giáo viên. Output đã sinh nằm
+trong `synth/out/`; nhật ký gốc `gen_jobs.sqlite3` và các lần chạy cũ
+`archive-v*` không đẩy lên repo, audit trail là `out/gen_jobs.jsonl`. Cách chạy,
+quy tắc chọn đề và các chỗ lệch so với đặc tả xem
+[README của synth](../../backend/ielts_agent/agents/speaking/synth/README.md).
+
 ## Contract dữ liệu theo database-design
 
 Từ 16/10/2026, cả hai nút xuất JSON dùng `schema_version=ielts-speaking-db-1.0`: `tables` chứa các row SESSION/ATTEMPT/ANSWER/SPEAKING_TURN và các bảng chấm điểm đúng tên cột trong `database-design.docx`. Metrics, checkpoint và gợi ý sửa câu nằm riêng trong `extensions`. Đây là thay đổi định dạng export; JSON cũ được giữ nguyên.
@@ -173,7 +245,7 @@ Schema 1.2 bổ sung audio_timing, disfluency_candidates, severity của issue v
 .venv/bin/python -m pytest backend/tests/speaking -q
 ```
 
-113 test dùng dữ liệu benchmark, audio người dùng, SQLite tạm và stub nhà cung cấp; không gọi Groq thật. Gồm 26 test STT/VAD/API, 15 test phiên thi, 11 test pronunciation/RAG, 9 test ngôn ngữ, 10 test database contract/export, 16 test engine câu hỏi và 26 test payload chấm/dẫn chứng/hạn mức token/giáo viên/planning. Các module test chạy phiên thi đặt `SPEAKING_QUESTION_MODEL=""` trong `setUpModule` vì `ielts_agent.agents.speaking.server` nạp `.env` khi import; nếu không, engine câu hỏi sẽ gọi Groq thật trong lúc test. Test ngôn ngữ kiểm tra request không ép tiếng Anh/không gọi translations, local dùng transcription đa ngôn ngữ, Unicode và giữ output Việt/Anh qua cả hai API. Unit tests dùng provider stub; kiểm tra audio thực riêng được ghi trong báo cáo code-switch, không suy ra độ chính xác chung từ một bản thu. Hướng dẫn browser test thi thử tại [demo-uc04.md](demo-uc04.md#kiểm-thử).
+200 test dùng dữ liệu benchmark, audio người dùng, SQLite tạm và stub nhà cung cấp; không gọi Groq thật. Ngoài các nhóm STT/VAD/API, phiên thi, pronunciation/RAG, ngôn ngữ, database contract/export, engine câu hỏi và payload chấm/dẫn chứng/hạn mức token/giáo viên/planning, có 11 test vòng lặp giám khảo, 7 test chấm lại/tải audio và 57 test bộ sinh dữ liệu. Các module test chạy phiên thi đặt `SPEAKING_QUESTION_MODEL=""` trong `setUpModule` vì `ielts_agent.agents.speaking.server` nạp `.env` khi import; nếu không, engine câu hỏi sẽ gọi Groq thật trong lúc test. Test ngôn ngữ kiểm tra request không ép tiếng Anh/không gọi translations, local dùng transcription đa ngôn ngữ, Unicode và giữ output Việt/Anh qua cả hai API. Unit tests dùng provider stub; kiểm tra audio thực riêng được ghi trong báo cáo code-switch, không suy ra độ chính xác chung từ một bản thu. Hướng dẫn browser test thi thử tại [demo-uc04.md](demo-uc04.md#kiểm-thử).
 
 Kiểm tra giao diện với server đang chạy ở cổng 8000:
 
