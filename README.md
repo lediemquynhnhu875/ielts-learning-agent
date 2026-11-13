@@ -1,5 +1,8 @@
 # IELTS Learning Agent — Nhóm 5
 
+**Demo Phase 2:** xem [kịch bản quay, trạng thái luồng thật và lệnh chạy](docs/phase2-demo.md).
+Code đang dùng nằm trong repository `nhom-05`; thư mục `ielts-learning-agent` bên ngoài là bản copy cũ.
+
 Nền hạ tầng hiện tại là một module Python dùng chung cho Study Planner Agent và
 các agent Listening, Reading, Writing, Speaking. Chưa phụ thuộc vào FastAPI hay
 cơ sở dữ liệu, nên có thể tích hợp vào stack API sau này.

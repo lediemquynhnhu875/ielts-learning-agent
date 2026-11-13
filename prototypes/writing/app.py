@@ -151,6 +151,12 @@ def call_model(role, payload):
     body = {'model': model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}], 'temperature': 0, 'max_tokens': 6000, 'response_format': {'type': 'json_object'}}
     if base == 'https://openrouter.ai/api/v1':
         body['provider'] = {'require_parameters': True}
+    if base in ('https://api.deepseek.com', 'https://api.deepseek.com/v1'):
+        thinking = os.environ.get('WRITING_DEEPSEEK_THINKING', '').strip()
+        if thinking:
+            if thinking not in ('enabled', 'disabled'):
+                raise ValueError('WRITING_DEEPSEEK_THINKING phải là enabled hoặc disabled.')
+            body['thinking'] = {'type': thinking}
     req = Request(base + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
     for transport_attempt in range(3):
         try:

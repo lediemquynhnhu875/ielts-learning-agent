@@ -1,0 +1,161 @@
+# Demo Phase 2
+
+Làm việc trong **nhom-05**, nhánh `feat/41-speaking-langgraph`. Không chạy bản copy
+`ielts-learning-agent` bên ngoài repository này. Các kết quả dưới đây được kiểm tra
+trên máy local ngày 13/11/2026; dữ liệu PostgreSQL, audio, SQLite và key không đi theo Git.
+
+## Các màn dùng khi quay
+
+| Địa chỉ | Dữ liệu và luồng |
+|---|---|
+| http://127.0.0.1:3000/exercises | Người học: Reading/Listening lấy API thật; Writing/Speaking là danh mục đề mẫu. |
+| http://127.0.0.1:3000/exercises/23c3f0ef-d8a5-408f-a371-730bc0c19bbb | Reading “Borrowing More Than Books”, 10 câu đã kiểm chứng, làm và chấm thật. |
+| http://127.0.0.1:3000/exercises/bdbc5bd4-7102-4895-bcee-76d06e233e33 | Listening “Community Garden Volunteering Placement”, 8 câu, WAV Azure đã kiểm chứng 8/8 câu bằng Azure STT. |
+| http://127.0.0.1:8010/exam | Speaking thật; giáo viên duyệt và LangGraph ở backend này. |
+| http://127.0.0.1:8765 | Writing Task 2 thật: chọn **Live**, hai giám khảo và moderator. |
+| http://127.0.0.1:3000/writing/wr-001 | Giao diện Writing Next.js: đề mẫu, Task 2 gọi backend live; bài viết phải phù hợp đề trên màn hình. |
+| http://127.0.0.1:8000/docs | API bài, lượt làm, trace; API riêng tư cần Authorize bằng token local. |
+
+Trang chủ, Thống kê (bao gồm Kế hoạch), Duyệt điểm Next.js, Câu bị báo sai,
+Kiểm tra đầu vào, tài khoản và đăng nhập vẫn là **mock**. Đã gắn nhãn dữ liệu giả lập.
+Đọc rõ khi quay: “Phần này minh họa giao diện và luồng dự kiến; dữ liệu chưa kết nối backend.”
+Không lấy màn `/reviews` của Next.js làm bằng chứng người duyệt thật.
+
+## Đối chiếu tiêu chí Phase 2
+
+| Tiêu chí | Bằng chứng cần quay |
+|---|---|
+| RAG có nguồn | Speaking gọi `POST :8010/api/speaking/rubric/search` với `{"query":"fluency coherence hesitation repetition","criterion":"FC","top_k":2}`. Hiện `chunk_id`, `source_url`, `page`, `version` và điểm retrieval; khi chấm hiện descriptor refs và quote transcript. Corpus có nguồn chính thức, thuật toán là BM25 + LSA + RRF + feature rerank. |
+| Lưu state, dừng và chạy tiếp | Làm Reading vài câu, reload để thấy nháp; với Speaking bấm tạm dừng rồi tiếp tục. LangGraph lưu checkpoint SQLite; khi chờ giáo viên, khởi động lại **8010**, mở lại phiên rồi duyệt. Giữ nguyên DB và phiên đang chờ. |
+| Nén context | Trên Speaking hiển thị `context_compression` trong kết quả chấm, gồm tokens trước/sau, budget, steps. Phiên ngắn có thể `applied=false`; không tuyên bố đã nén nếu chưa vượt budget. Test `test_context.py` kiểm tra trường hợp vượt budget. |
+| LangGraph và người duyệt | `grade → teacher_review (interrupt) → publish`; `GET :8010/api/exam/sessions/{session_id}/workflow` hiện thread, next, events và checkpoints. Giáo viên duyệt ở `/exam`, graph resume cùng thread. Chỉ khi lệch điểm/dẫn chứng không đạt mới cần duyệt; không ép điểm AI để tạo ca lệch. |
+| ≥3 use case | Đề xuất trình bày **sinh và kiểm chứng bài (UC04)**, **chấm và phản hồi hai giám khảo**, **giáo viên giải quyết chênh lệch (UC03)**. Đối chiếu mã UC chấm với phân công chính thức của nhóm. Reading và Listening là hai nhánh của UC04, không tự tính là hai UC độc lập. Writing Task 2 live là một luồng chấm thật bổ sung. |
+
+Không cần liên hệ hay xin thêm key để chạy cấu hình local hiện tại. Nếu nhóm phân
+công UC02/UC05 cho thành viên khác, ghép phần quay thật của họ để đáp ứng đúng danh
+sách UC đã đăng ký. Study Planner ở trang Thống kê hiện chưa phải agent chạy thật.
+
+## Chuẩn bị và chạy
+
+Từ thư mục `nhom-05`, dùng Python 3.11+ và môi trường đã cài package.
+Trên máy hiện tại, thay `python` bằng `../.venv/bin/python`; các lệnh backend cần
+`PYTHONPATH=backend` nếu chưa cài editable package.
+
+```bash
+docker compose up -d --wait
+python -m pip install -e '.[dev,speaking]'
+python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Terminal khác, vẫn ở `nhom-05`:
+
+```bash
+python -m uvicorn ielts_agent.agents.speaking.server:app --host 127.0.0.1 --port 8010
+```
+
+Writing và frontend, mỗi lệnh chạy trong terminal riêng:
+
+```bash
+python prototypes/writing/app.py
+```
+
+```bash
+cd frontend
+npm run dev -- --hostname 127.0.0.1 --port 3000
+```
+
+`nhom-05/.env` local đã cấu hình DeepSeek, Azure, Groq, `API_TOKEN`, ngân sách
+generator 32768 / solver 16384 và timeout 240 giây. `frontend/.env.local` dùng cùng
+`API_TOKEN` phía server; khi đổi token cần khởi động lại cả backend và Next.js.
+Không quay terminal có nội dung `.env` hoặc hộp Authorize hiện token.
+
+Writing đọc `prototypes/writing/.env`: A=`deepseek-flash`, B=`deepseek-v4-pro`,
+moderator=`deepseek-flash`; các vai trò dùng `WRITING_*_BASE_URL=https://api.deepseek.com`
+và key local. `WRITING_DEEPSEEK_THINKING=disabled` tránh dùng hết ngân sách JSON vào
+thinking. Tham khảo [hướng dẫn DeepSeek](https://api-docs.deepseek.com/guides/thinking_mode/).
+Vẫn có thể dùng [OpenRouter](../prototypes/writing/OPENROUTER.md) theo cấu hình cũ.
+
+Rubric Writing local được nhập từ trang 7–9 của
+[Writing Band Descriptors chính thức](https://ielts.org/cdn/ielts-guides/ielts-writing-band-descriptors.pdf),
+đã kiểm tra hình ảnh ba bảng Task 2. PDF và rubric không commit. Khi cài trên máy
+khác, làm lại bước import theo README Writing. Speaking cũng cần ingest rubric
+trên máy mới: `python -m ielts_agent.agents.speaking.ingest_rubric`.
+
+Kiểm tra trước khi quay (chỉ đọc, không tốn lượt chấm AI):
+
+```bash
+python scripts/check_phase2.py
+```
+
+Script kiểm tra kho bài, WAV, cấu hình Speaking/Writing và proxy Next.js. PASS
+không thay thế việc thử micro hoặc chấm AI live trước buổi quay.
+
+## Kịch bản 8–10 phút
+
+1. **30 giây:** giới thiệu ba luồng và nhãn mock. Tránh dành nhiều thời gian cho dashboard.
+2. **2 phút:** Kho đề → Reading đã tạo → nhập vài đáp án → reload → nộp → xem đúng/sai,
+   đáp án và evidence. Bài ngắn hiển thị raw score, không tự quy band IELTS.
+3. **1 phút:** Listening → nghe WAV → làm/nộp; giải thích audio đã qua TTS → STT → kiểm chứng
+   theo câu. Khi thi thử audio chỉ phát một lần; dùng chế độ Luyện nếu cần tua khi quay.
+4. **2 phút:** Speaking `/exam` → trả lời micro, tạm dừng/tiếp tục → chấm → xem hai giám khảo,
+   dẫn chứng và nguồn rubric. Có thể dùng phiên thật đã làm sẵn để tránh quay toàn bộ bài dài.
+5. **2 phút:** với ca thật đang chờ giáo viên, mở workflow → dừng/khởi động lại 8010 → mở lại
+   phiên → duyệt/điều chỉnh → cho thấy cùng thread đi tới publish. Không reset SQLite/localStorage.
+   Nếu không có ca lệch, quay bài test interrupt/restart/resume như bằng chứng kỹ thuật và ghi rõ
+   grader trong test là stub; không trình bày test đó là chấm AI thật.
+6. **1–2 phút:** Writing chọn Live, dùng bài phù hợp đề → xem kết quả A/B, moderator và sửa lỗi.
+   Luồng live đã thử bằng bài sinh giả lập về làm việc tại nhà, 329 từ, trả `final` trong lần kiểm tra.
+   Điểm đó là kết quả AI của bài thử, chưa có nhãn giáo viên để đánh giá độ chính xác.
+
+## Bộ dữ liệu sinh và PostgreSQL
+
+Đã sao chép dữ liệu từ `../data` vào `nhom-05/data` local (Git ignore).
+Đây là dữ liệu sinh có lỗi được chủ động cài vào, không phải bài chuẩn hoặc nhãn
+gold của giáo viên, không đưa vào bảng bài đã verified.
+
+```bash
+python scripts/import_synthetic.py --check
+python scripts/import_synthetic.py
+```
+
+Có thể dùng `--data-dir ../data` để đọc trực tiếp thư mục ban đầu. Importer hỗ trợ
+JSON array và JSONL, kiểm khóa và quan hệ trước khi nhập, chạy trong một transaction
+và dùng schema riêng **synthetic_demo**. Chạy lại cập nhật cột chuẩn hóa lẫn raw,
+không tạo bản ghi trùng. Không xóa các bản ghi cũ nếu lần nhập mới không chứa chúng.
+
+| Bảng trong synthetic_demo | Số hàng đã nhập |
+|---|---:|
+| learners | 200 |
+| grid_cells | 93 |
+| gen_jobs (lần thử cuối của mỗi job) | 93 |
+| gen_job_attempts (toàn bộ lịch sử retry) | 168 |
+| answers | 87 |
+
+Schema gốc ngoài repo vẫn giữ nguyên. Bản dùng cho importer nằm ở
+`scripts/synthetic/schema.sql`, cập nhật upsert và chọn retry cuối. Không dùng
+ví dụ `\copy` text của schema gốc với JSON có ký tự escape; importer dùng Jsonb
+parameter để bảo toàn nội dung. Chưa nối dataset này vào các trang mock hay Planning.
+
+## Kiểm thử và bằng chứng local
+
+```bash
+python -m pytest backend/tests -q
+python -m pytest backend/tests/speaking/test_workflow.py backend/tests/speaking/test_context.py -v
+python -m unittest discover -s prototypes/writing -p 'test_*.py' -q
+cd frontend
+npm test
+npm run lint
+npm run build
+```
+
+Trong lần chuẩn bị: backend 880 passed, 67 skipped, 15 subtests passed; frontend
+268 test passed, Writing 29 test passed, lint và production build qua. Các test skip cần DB test riêng hoặc
+fixture audio, không được tính là đã chạy. Import PostgreSQL đã chạy hai lần có cùng
+số hàng. Smoke test Reading/Listening dùng key chuẩn đạt 10/10 và 8/8, xác minh lưu
+nháp/mở lại/nộp/chấm; không phải benchmark chất lượng sinh hay khả năng người học.
+
+`.cache/demo` chứa JSON local của bài sinh, kết quả audio, lượt smoke test và Writing
+live; file có hậu tố `private` chứa token lượt làm. Không commit hoặc chia sẻ nguyên
+thư mục này. Corpus, session SQLite và audio cũng chỉ lưu local. Kiểm thử giao diện
+đã dùng build và HTTP; phiên công cụ này không có trình điều khiển browser để kiểm tra
+micro hay thao tác hình ảnh, nên cần thử micro trước buổi quay.
