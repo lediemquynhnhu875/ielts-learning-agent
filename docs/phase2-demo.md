@@ -25,7 +25,7 @@ Kế hoạch tuần, thẻ ôn, tỉ lệ đúng Reading/Listening ở Thống k
 chỉ giữ trong trình duyệt. Câu bị báo sai, đăng nhập và đăng ký vẫn là **mock**.
 Quyết định Duyệt/Sửa/Từ chối trên `/reviews/{id}` chưa ghi vào DB (chưa có đăng nhập
 giáo viên để kiểm quyền); không lấy thao tác này làm bằng chứng người duyệt thật.
-Màn `/reviews` chỉ hiện khi `mockSession = mockTeacher` trong `frontend/src/mock-data/session.ts`.
+Đổi giữa người học và giáo viên bằng nút **Xem với vai trò** ở cuối thanh bên (lưu trong cookie `demo-role`, không cần sửa code); `/reviews`, `/learners`, `/answers` chỉ hiện ở vai Giáo viên.
 
 **Giao diện demo chính là UI/UX trong `nhom-05/frontend`**, bắt đầu tại
 http://127.0.0.1:3000/exercises. Speaking đã tích hợp trực tiếp trong UI này,

@@ -121,7 +121,7 @@ Token nằm trong `src/app/globals.css` (khối `@theme`) và dùng được nh�
 
 | File | Nội dung |
 |---|---|
-| `session.ts` | Người dùng đang đăng nhập. Đổi `mockSession` giữa `mockTeacher`, `mockLearner` hoặc `null` để xem giao diện quản trị, người học (form Tạo bài, Thi thử, làm bài) hoặc khi chưa đăng nhập. |
+| `session.ts` | Hai người dùng mẫu (`mockLearner`, `mockTeacher`) và nhãn vai trò. Vai trò đang xem lấy từ cookie `demo-role` qua `getSession()` (`src/lib/session`); đổi bằng nút "Xem với vai trò" ở thanh bên. Cookie giá trị `guest` cho giao diện khi chưa đăng nhập. |
 | `reading-listening.ts` | Bài Reading/Listening mẫu theo hình dạng `GET /api/exercises/{id}` và trace UC-04 (id `rl-…`, không phải UUID). |
 | `writing.ts` | Đề Writing; thời gian, số từ, tiêu chí theo UC-02. Đề Task 2 `wr-001` lấy từ đề tài, `wr-003`…`wr-005` viết tạm; đề Task 1, số liệu biểu đồ và kết quả mẫu Task 1 viết tạm cho giao diện. |
 | `speaking.ts` | Bộ đề Speaking: `sp-001` lấy từ `docs/speaking/examples/database-export-text.json`; `sp-002`…`sp-006` viết tạm, mỗi bộ ứng với một cue card của agent Speaking (`cueCardId`). |

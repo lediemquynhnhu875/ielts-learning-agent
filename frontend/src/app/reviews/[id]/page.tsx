@@ -1,3 +1,4 @@
+import { WithSession } from "@/components/with-session";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TeacherOnly } from "@/components/teacher-only";
@@ -5,11 +6,13 @@ import { toReviewCase } from "@/features/demo/labels";
 import { loadDemoAnswer } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { ReviewSession } from "@/features/reviews/review-session";
-import { mockSession } from "@/mock-data/session";
 
 /** Màn duyệt điểm (UC03) cho một bài Writing sinh. `params` đọc trong Suspense như các trang [id] khác. */
-export default function Page({ params }: PageProps<"/reviews/[id]">) {
-  if (mockSession?.role !== "teacher") return <TeacherOnly title="Duyệt điểm" />;
+export default function Page(props: PageProps<"/reviews/[id]">) {
+  return <WithSession>{(user) => (user?.role !== "teacher" ? <TeacherOnly title="Duyệt điểm" /> : <PageBody {...props} />)}</WithSession>;
+}
+
+function PageBody({ params }: PageProps<"/reviews/[id]">) {
   return (
     <Suspense fallback={<DemoSkeleton label="Đang tải ca chấm" />}>
       <Review params={params} />

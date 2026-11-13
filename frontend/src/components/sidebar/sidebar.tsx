@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState, useSyncExternalStore } from "react";
-import { BookIcon, LoginIcon } from "@/components/icons";
-import { roleLabel, type SessionUser } from "@/mock-data/session";
+import { useRouter } from "next/navigation";
+import { Suspense, useState, useSyncExternalStore, useTransition } from "react";
+import { setDemoRole } from "@/app/actions/session";
+import { BookIcon, LoginIcon, UsersIcon } from "@/components/icons";
+import { roleLabel, type Role, type SessionUser } from "@/mock-data/session";
 import { visibleNavItems } from "./nav-items";
 import { Fade } from "./fade";
 import { NavLinks, NavList } from "./nav-list";
@@ -11,6 +13,8 @@ import { NavLinks, NavList } from "./nav-list";
 type SidebarProps = {
   user: SessionUser | null;
   reportCount: number;
+  /** Đang đọc vai trò từ cookie: giữ chỗ vùng người dùng, chưa hiện nút đăng nhập. */
+  pending?: boolean;
 };
 
 const SMALL_SCREEN = "(max-width: 767px)";
@@ -30,7 +34,7 @@ function useSmallScreen() {
   );
 }
 
-export function Sidebar({ user, reportCount }: SidebarProps) {
+export function Sidebar({ user, reportCount, pending = false }: SidebarProps) {
   const smallScreen = useSmallScreen();
   // null: theo kích thước màn hình; true/false: người dùng đã bấm logo.
   const [manual, setManual] = useState<boolean | null>(null);
@@ -77,10 +81,71 @@ export function Sidebar({ user, reportCount }: SidebarProps) {
         </Suspense>
       </div>
 
-      <div className="relative mt-auto w-full">
-        {user ? <UserCard user={user} collapsed={collapsed} /> : <AuthButtons collapsed={collapsed} />}
+      <div className="relative mt-auto flex w-full flex-col gap-2">
+        {pending ? (
+          <div aria-hidden="true" className="h-[104px]" />
+        ) : (
+          <>
+            <RoleSwitch role={user?.role ?? null} collapsed={collapsed} />
+            {user ? <UserCard user={user} collapsed={collapsed} /> : <AuthButtons collapsed={collapsed} />}
+          </>
+        )}
       </div>
     </aside>
+  );
+}
+
+const ROLES: Role[] = ["learner", "teacher"];
+
+/**
+ * Chuyển vai trò demo (chưa có đăng nhập thật): ghi cookie qua server action rồi tải lại dữ liệu trang.
+ * Thanh bên thu gọn: một nút đổi sang vai trò còn lại.
+ */
+function RoleSwitch({ role, collapsed }: { role: Role | null; collapsed: boolean }) {
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  const choose = (next: Role) =>
+    startTransition(async () => {
+      await setDemoRole(next);
+      router.refresh();
+    });
+
+  if (collapsed) {
+    const next: Role = role === "teacher" ? "learner" : "teacher";
+    return (
+      <button
+        type="button"
+        onClick={() => choose(next)}
+        disabled={busy}
+        aria-label={`Chuyển sang ${roleLabel[next]}`}
+        title={`Chuyển sang ${roleLabel[next]}`}
+        className="mx-auto grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-60"
+      >
+        <UsersIcon size={18} />
+      </button>
+    );
+  }
+  return (
+    <div>
+      <span className="mb-1 block px-2 text-[11px] font-semibold uppercase tracking-wide text-cream/60">Xem với vai trò</span>
+      <div role="radiogroup" aria-label="Vai trò demo" aria-busy={busy} className="grid grid-cols-2 gap-1 rounded-full bg-white/10 p-1">
+        {ROLES.map((r) => (
+          <button
+            key={r}
+            type="button"
+            role="radio"
+            aria-checked={role === r}
+            disabled={busy}
+            onClick={() => role !== r && choose(r)}
+            className={`rounded-full py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-cream disabled:cursor-wait ${
+              role === r ? "bg-cream text-navy-deep" : "text-cream/80 hover:bg-white/10"
+            }`}
+          >
+            {roleLabel[r]}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

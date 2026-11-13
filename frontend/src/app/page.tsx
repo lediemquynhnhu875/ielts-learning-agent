@@ -1,16 +1,21 @@
+import { WithSession } from "@/components/with-session";
 import { Suspense } from "react";
 import { loadDemoLearner, loadReviewQueue } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { GuestHome } from "@/features/home/guest-home";
 import { LearnerHome } from "@/features/home/learner-home";
 import { TeacherHome } from "@/features/home/teacher-home";
-import { mockSession, type SessionUser } from "@/mock-data/session";
+import type { SessionUser } from "@/mock-data/session";
 
 export default function Page() {
-  if (!mockSession) return <GuestHome />;
+  return <WithSession>{(user) => <PageBody user={user} />}</WithSession>;
+}
+
+function PageBody({ user }: { user: SessionUser | null }) {
+  if (!user) return <GuestHome />;
   return (
     <Suspense fallback={<DemoSkeleton label="Đang tải trang chủ" />}>
-      {mockSession.role === "teacher" ? <Teacher user={mockSession} /> : <Learner user={mockSession} />}
+      {user.role === "teacher" ? <Teacher user={user} /> : <Learner user={user} />}
     </Suspense>
   );
 }

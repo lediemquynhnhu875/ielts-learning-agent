@@ -1,13 +1,18 @@
+import { WithSession } from "@/components/with-session";
 import { Suspense } from "react";
 import { PillLink, PageHeader } from "@/components/ui";
 import { loadDemoLearnerStats, loadDemoStats } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { LearnerStats } from "@/features/learner/learner-stats";
 import { TeacherStats } from "@/features/reviews/teacher-stats";
-import { mockSession } from "@/mock-data/session";
+import type { SessionUser } from "@/mock-data/session";
 
 export default function Page() {
-  if (!mockSession)
+  return <WithSession>{(user) => <PageBody user={user} />}</WithSession>;
+}
+
+function PageBody({ user }: { user: SessionUser | null }) {
+  if (!user)
     return (
       <PageHeader
         title="Thống kê"
@@ -16,7 +21,7 @@ export default function Page() {
       />
     );
   return (
-    <Suspense fallback={<DemoSkeleton label="Đang tải thống kê" />}>{mockSession.role === "teacher" ? <Teacher /> : <Learner />}</Suspense>
+    <Suspense fallback={<DemoSkeleton label="Đang tải thống kê" />}>{user.role === "teacher" ? <Teacher /> : <Learner />}</Suspense>
   );
 }
 

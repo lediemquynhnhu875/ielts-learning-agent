@@ -36,7 +36,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         setNotice(
           register
             ? "Đã kiểm tra thông tin. Hệ thống chưa có tài khoản thật nên chưa tạo được; sau khi có, bạn sẽ vào thẳng bài kiểm tra đầu vào."
-            : "Hệ thống chưa có đăng nhập thật. Để xem giao diện người học hay giáo viên, đổi mockSession trong src/mock-data/session.ts.",
+            : "Hệ thống chưa có đăng nhập thật. Để xem giao diện người học hay giáo viên, dùng nút \"Xem với vai trò\" ở thanh bên.",
         );
       }}
     >

@@ -1,14 +1,17 @@
+import { WithSession } from "@/components/with-session";
 import { Suspense } from "react";
 import { TeacherOnly } from "@/components/teacher-only";
 import { PageHeader, Panel } from "@/components/ui";
 import { loadReviewQueue } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton, SyntheticSource } from "@/features/demo/states";
 import { ReviewQueue } from "@/features/reviews/review-queue";
-import { mockSession } from "@/mock-data/session";
 
 /** Hàng đợi duyệt điểm (UC03, ui-rules #6), đọc từ PostgreSQL (synthetic_demo). */
 export default function Page() {
-  if (mockSession?.role !== "teacher") return <TeacherOnly title="Duyệt điểm" />;
+  return <WithSession>{(user) => (user?.role !== "teacher" ? <TeacherOnly title="Duyệt điểm" /> : <PageBody />)}</WithSession>;
+}
+
+function PageBody() {
   return (
     <Suspense fallback={<DemoSkeleton label="Đang tải hàng đợi" />}>
       <Queue />

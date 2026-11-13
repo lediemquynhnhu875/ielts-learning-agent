@@ -4,7 +4,6 @@ import { ChevronLeftIcon } from "@/components/icons";
 import { BandValue, EstimateNote, Panel, SkillTile } from "@/components/ui";
 import type { DemoAnswer, DemoError, DemoGeneration } from "@/lib/api/demo";
 import { formatBand } from "@/lib/format";
-import { mockSession } from "@/mock-data/session";
 import { answerTitle, errorLabel, learnerLabel } from "./labels";
 import { SyntheticSource } from "./states";
 
@@ -24,12 +23,11 @@ function groupByCriterion(errors: DemoError[]) {
  * Một bài làm đã ghi vào hồ sơ (UC07: mọi điểm yếu truy được về bài làm cụ thể). Lỗi đã cài được tô trong bài;
  * cờ "chưa kiểm chứng" (không có câu trích) hiện riêng, không tính là điểm yếu.
  */
-export function AnswerView({ answer }: { answer: DemoAnswer }) {
+export function AnswerView({ answer, teacher = false }: { answer: DemoAnswer; teacher?: boolean }) {
   const verified = answer.errors.filter((e) => e.verified);
   const unverified = answer.errors.filter((e) => !e.verified);
   const snippets = verified.map((e) => e.snippet).filter(Boolean);
   const errorsOf = (partId: string) => verified.filter((e) => e.part_id === partId).map((e) => e.snippet);
-  const teacher = mockSession?.role === "teacher";
   const back = teacher ? { href: "/answers", label: "Về danh sách bài làm" } : { href: "/stats", label: "Về trang Tiến độ" };
 
   return (

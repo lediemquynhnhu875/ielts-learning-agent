@@ -1,14 +1,17 @@
+import { WithSession } from "@/components/with-session";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TeacherOnly } from "@/components/teacher-only";
 import { loadDemoLearnerStats } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { LearnerStats } from "@/features/learner/learner-stats";
-import { mockSession } from "@/mock-data/session";
 
 /** Hồ sơ một học viên (giáo viên xem): cùng màn Tiến độ của người học, bỏ kế hoạch mẫu. */
-export default function Page({ params }: PageProps<"/learners/[id]">) {
-  if (mockSession?.role !== "teacher") return <TeacherOnly title="Học viên" />;
+export default function Page(props: PageProps<"/learners/[id]">) {
+  return <WithSession>{(user) => (user?.role !== "teacher" ? <TeacherOnly title="Học viên" /> : <PageBody {...props} />)}</WithSession>;
+}
+
+function PageBody({ params }: PageProps<"/learners/[id]">) {
   return (
     <Suspense fallback={<DemoSkeleton label="Đang tải hồ sơ" />}>
       <Learner params={params} />

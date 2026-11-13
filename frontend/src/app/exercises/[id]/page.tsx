@@ -13,7 +13,7 @@ import { ApiError } from "@/lib/api/errors";
 import { isUuid } from "@/lib/backend/proxy-rules";
 import { createServerFetch } from "@/lib/backend/server-fetch";
 import { readingListeningExercises } from "@/mock-data/reading-listening";
-import { mockSession } from "@/mock-data/session";
+import { getSession } from "@/lib/session/server";
 import { speakingExercises } from "@/mock-data/speaking";
 import { writingExercises } from "@/mock-data/writing";
 
@@ -31,12 +31,11 @@ export default function Page({ params }: PageProps<"/exercises/[id]">) {
   );
 }
 
-// Trang chi tiết có đáp án, bằng chứng, kết quả kiểm chứng: chỉ dành cho quản trị.
-// Người học mở bài backend (UUID) thì vào màn làm bài chế độ Luyện.
-const isTeacher = mockSession?.role === "teacher";
-
 async function Detail({ params }: { params: Params }) {
   const { id } = await params;
+  // Trang chi tiết có đáp án, bằng chứng, kết quả kiểm chứng: chỉ dành cho quản trị.
+  // Người học mở bài backend (UUID) thì vào màn làm bài chế độ Luyện.
+  const isTeacher = (await getSession())?.role === "teacher";
   // Bài từ backend có id UUID; Writing/Speaking và bài mẫu cũ vẫn đọc mock (backend chưa có endpoint).
   if (isUuid(id)) return isTeacher ? <ApiDetail id={id} /> : <LearnerPractice id={id} />;
 

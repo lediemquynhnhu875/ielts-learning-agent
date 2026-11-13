@@ -1,3 +1,4 @@
+import { WithSession } from "@/components/with-session";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRightIcon } from "@/components/icons";
@@ -8,14 +9,16 @@ import { loadDemoLearner } from "@/features/demo/load";
 import { DemoDataError, SyntheticSource } from "@/features/demo/states";
 import { formatDate } from "@/lib/format";
 import { placementSections } from "@/mock-data/learner";
-import { mockSession } from "@/mock-data/session";
 
 /**
  * Kiểm tra đầu vào 4 kỹ năng (UC01): giới thiệu cấu trúc và thời gian từng phần, rồi vào từng phần.
  * Bài rút gọn chưa có luồng riêng ở backend: mỗi phần mở màn làm bài sẵn có của kỹ năng đó.
  */
 export default function Page() {
-  if (mockSession?.role !== "learner") return <LearnerOnly />;
+  return <WithSession>{(user) => (user?.role !== "learner" ? <LearnerOnly /> : <PageBody />)}</WithSession>;
+}
+
+function PageBody() {
   const total = placementSections.reduce((sum, s) => sum + s.minutes, 0);
   return (
     <div className="flex flex-col gap-5">

@@ -23,10 +23,7 @@ export function LearnerList({ items }: { items: DemoLearnerSummary[] }) {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter(
-      (l) =>
-        (filter === "all" ||
-          (filter === "answers" ? l.answer_count > 0 : l.review_count > 0)) &&
-        (!q || l.learner_id.toLowerCase().includes(q)),
+      (l) => (filter === "all" || (filter === "answers" ? l.answer_count > 0 : l.review_count > 0)) && (!q || l.learner_id.toLowerCase().includes(q)),
     );
   }, [items, filter, query]);
 
@@ -39,11 +36,7 @@ export function LearnerList({ items }: { items: DemoLearnerSummary[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <div
-          role="group"
-          aria-label="Lọc học viên"
-          className="flex flex-wrap gap-1 rounded-full bg-navy/10 p-1"
-        >
+        <div role="group" aria-label="Lọc học viên" className="flex flex-wrap gap-1 rounded-full bg-navy/10 p-1">
           {tabs.map(([key, label]) => (
             <button
               key={key}
@@ -81,10 +74,7 @@ export function LearnerList({ items }: { items: DemoLearnerSummary[] }) {
               <th className="py-2 font-semibold">Học viên</th>
               <th className="py-2 text-right font-semibold">Tổng</th>
               {SKILLS.map((s) => (
-                <th
-                  key={s}
-                  className="py-2 text-right font-semibold capitalize"
-                >
+                <th key={s} className="py-2 text-right font-semibold capitalize">
                   {s}
                 </th>
               ))}
@@ -96,38 +86,22 @@ export function LearnerList({ items }: { items: DemoLearnerSummary[] }) {
           </thead>
           <tbody>
             {shown.slice(0, limit).map((l) => (
-              <tr
-                key={l.learner_id}
-                className="border-t border-navy/10 hover:bg-white/50"
-              >
+              <tr key={l.learner_id} className="border-t border-navy/10 hover:bg-white/50">
                 <td className="py-2">
-                  <Link
-                    href={`/learners/${l.learner_id}`}
-                    className="font-semibold text-navy hover:underline"
-                  >
+                  <Link href={`/learners/${l.learner_id}`} className="font-semibold text-navy hover:underline">
                     {l.learner_id}
                   </Link>
                 </td>
-                <td className="py-2 text-right font-bold tabular-nums">
-                  {formatBand(l.overall_band)}
-                </td>
+                <td className="py-2 text-right font-bold tabular-nums">{formatBand(l.overall_band)}</td>
                 {SKILLS.map((s) => (
                   <td key={s} className="py-2 text-right tabular-nums">
                     {formatBand(l.bands[s] ?? null)}
                   </td>
                 ))}
-                <td className="py-2 text-right tabular-nums">
-                  {formatBand(l.target_band)}
-                </td>
-                <td className="py-2 text-right tabular-nums">
-                  {l.exam_date ? formatDate(l.exam_date) : "—"}
-                </td>
-                <td className="py-2 text-right tabular-nums">
-                  {l.answer_count || "—"}
-                </td>
-                <td
-                  className={`py-2 text-right tabular-nums ${l.review_count ? "font-semibold text-status-rejected-text" : ""}`}
-                >
+                <td className="py-2 text-right tabular-nums">{formatBand(l.target_band)}</td>
+                <td className="py-2 text-right tabular-nums">{l.exam_date ? formatDate(l.exam_date) : "—"}</td>
+                <td className="py-2 text-right tabular-nums">{l.answer_count || "—"}</td>
+                <td className={`py-2 text-right tabular-nums ${l.review_count ? "font-semibold text-status-rejected-text" : ""}`}>
                   {l.review_count || "—"}
                 </td>
               </tr>

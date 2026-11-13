@@ -1,12 +1,17 @@
+import { WithSession } from "@/components/with-session";
 import { Suspense } from "react";
 import { PageHeader, Panel, PillLink } from "@/components/ui";
 import { LearnerSettings } from "@/features/account/learner-settings";
 import { loadDemoLearner } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
-import { mockSession, roleLabel } from "@/mock-data/session";
+import { roleLabel, type SessionUser } from "@/mock-data/session";
 
 export default function Page() {
-  if (!mockSession)
+  return <WithSession>{(user) => <PageBody user={user} />}</WithSession>;
+}
+
+function PageBody({ user }: { user: SessionUser | null }) {
+  if (!user)
     return (
       <PageHeader
         title="Cài đặt"
@@ -16,8 +21,8 @@ export default function Page() {
     );
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Cài đặt" subtitle={`${mockSession.name} · ${roleLabel[mockSession.role]}`} />
-      {mockSession.role === "learner" ? (
+      <PageHeader title="Cài đặt" subtitle={`${user.name} · ${roleLabel[user.role]}`} />
+      {user.role === "learner" ? (
         <Suspense fallback={<DemoSkeleton label="Đang tải hồ sơ" />}>
           <Learner />
         </Suspense>

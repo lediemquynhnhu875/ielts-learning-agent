@@ -1,7 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { Sidebar } from "@/components/sidebar/sidebar";
 import { DemoNotice } from "@/components/demo-notice";
-import { mockReportCount, mockSession } from "@/mock-data/session";
+import { getSession } from "@/lib/session/server";
+import { mockReportCount } from "@/mock-data/session";
 
 /** Khung trang: nền, mảng màu mờ và thanh bên. Mảng màu nằm dưới vùng nội dung, không đặt sau thanh bên. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -14,9 +15,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="absolute -bottom-16 right-32 size-[380px] rounded-full bg-orange-light opacity-55 blur-[60px]" />
       </div>
       <div className="relative flex gap-3 p-3 md:gap-7 md:p-6">
-        <Sidebar user={mockSession} reportCount={mockReportCount} />
+        <Suspense fallback={<Sidebar user={null} reportCount={mockReportCount} pending />}>
+          <SessionSidebar />
+        </Suspense>
         <main className="min-w-0 flex-1 py-1"><Suspense fallback={null}><DemoNotice /></Suspense>{children}</main>
       </div>
     </div>
   );
+}
+
+/** Thanh bên theo vai trò trong cookie (nút "Xem với vai trò" đổi cookie này). */
+async function SessionSidebar() {
+  return <Sidebar user={await getSession()} reportCount={mockReportCount} />;
 }

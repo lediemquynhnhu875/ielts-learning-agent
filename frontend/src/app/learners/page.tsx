@@ -1,14 +1,17 @@
+import { WithSession } from "@/components/with-session";
 import { Suspense } from "react";
 import { TeacherOnly } from "@/components/teacher-only";
 import { PageHeader, Panel } from "@/components/ui";
 import { LearnerList } from "@/features/demo/learner-list";
 import { loadAllLearners } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton, SyntheticSource } from "@/features/demo/states";
-import { mockSession } from "@/mock-data/session";
 
 /** Danh sách học viên giả lập (synthetic_demo.learners) cho giáo viên. */
 export default function Page() {
-  if (mockSession?.role !== "teacher") return <TeacherOnly title="Học viên" />;
+  return <WithSession>{(user) => (user?.role !== "teacher" ? <TeacherOnly title="Học viên" /> : <PageBody />)}</WithSession>;
+}
+
+function PageBody() {
   return (
     <Suspense fallback={<DemoSkeleton label="Đang tải học viên" />}>
       <Learners />
