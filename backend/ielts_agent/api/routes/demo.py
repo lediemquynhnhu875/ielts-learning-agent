@@ -50,9 +50,15 @@ def create_demo_router(store) -> APIRouter:
 
     @router.get("/learners")
     def list_learners(response: Response, limit: Annotated[int, Query(ge=1, le=200)] = 50,
-                      offset: Annotated[int, Query(ge=0)] = 0):
+                      offset: Annotated[int, Query(ge=0)] = 0, with_answers: bool | None = None,
+                      q: Annotated[str | None, Query(pattern=r"^[A-Za-z0-9_-]{1,40}$")] = None):
         private(response)
-        return call(store.list_learners, limit, offset)
+        return call(store.list_learners, limit, offset, with_answers=with_answers, q=q)
+
+    @router.get("/stats")
+    def stats(response: Response):
+        private(response)
+        return call(store.stats)
 
     @router.get("/learners/{learner_id}")
     def get_learner(learner_id: LearnerId, response: Response):

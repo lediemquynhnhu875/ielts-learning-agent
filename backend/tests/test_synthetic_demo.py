@@ -102,7 +102,7 @@ class FakeStore:
         if not self.available:
             raise SyntheticDataUnavailable("missing")
 
-    def list_learners(self, limit, offset):
+    def list_learners(self, limit, offset, **filters):
         self._check(); self.calls.append(("learners", limit, offset))
         return {"total": 1, "items": [{"learner_id": "L-0001"}]}
 
@@ -192,3 +192,52 @@ def test_profile_update_rejects_invalid_values(patch):
     body = {"target_band": 7.0, "exam_date": None, "hours_per_week": 6.0, "rest_weekdays": [0], **patch}
     with client_for(ProfileStore()) as client:
         assert client.patch("/api/demo/learners/L-0001/profile", json=body, headers=AUTH).status_code == 422
+
+
+def test_rejection_messages_group_into_categories():
+    from ielts_agent.infrastructure.db.synthetic import rejection_reason
+    assert rejection_reason("text has 313 words, above the limit of 228 (target 183); shorten") == "too_long"
+    assert rejection_reason("text has 120 words, minimum is 150; write longer (target 183)") == "too_short"
+    assert rejection_reason("planned errors missing: WRI.GRA.SV_AGREEMENT x1 (found 0)") == "missing_planned_errors"
+    assert rejection_reason("average sentence length is 20.7 words; required range is 8-16") == "sentence_length"
+    assert rejection_reason("answer p1-2 contains Vietnamese characters") == "vietnamese_text"
+    assert rejection_reason("something new") == "other"
+
+
+def test_generation_stats_counts_first_pass_and_cost():
+    from ielts_agent.infrastructure.db.synthetic import generation_stats
+    jobs = [{"job_id": "a", "attempt": 1, "status": "ok"}, {"job_id": "b", "attempt": 3, "status": "ok"},
+            {"job_id": "c", "attempt": 5, "status": "invalid"}]
+    attempts = [{"status": "ok", "latency_s": 10, "tokens_in": 100, "tokens_out": 20, "model": "m"},
+                {"status": "invalid", "latency_s": 30, "tokens_in": 100, "tokens_out": 20, "model": "m",
+                 "errors": ["long-word ratio is 30%; limit is 20%"]}]
+    stats = generation_stats(jobs, attempts)
+    assert stats["first_pass_rate"] == round(1 / 3, 4) and stats["jobs_ok"] == 2 and stats["jobs_invalid"] == 1
+    assert stats["avg_latency_s"] == 20.0 and stats["tokens_in"] == 200 and stats["models"] == ["m"]
+    assert stats["rejections"] == [{"reason": "long_words", "count": 1}]
+    assert stats["attempts_per_job"] == [{"attempts": 1, "jobs": 1}, {"attempts": 3, "jobs": 1}, {"attempts": 5, "jobs": 1}]
+
+
+def test_disagreement_counts_criteria_differing_by_one_band():
+    from ielts_agent.infrastructure.db.synthetic import disagreement_stats
+    rows = [writing_row(1), writing_row(2, task_type="task1")]
+    by_code = {s["criterion"]: s for s in disagreement_stats(rows)}
+    assert by_code["LR"] == {"skill": "writing", "criterion": "LR", "cases": 2, "disputed": 2, "rate": 1.0}
+    assert by_code["CC"]["disputed"] == 0 and by_code["TR"]["cases"] == 2  # Task 1 TA counts under TR
+
+
+def test_stats_route_and_learner_filters():
+    class StatsStore(FakeStore):
+        def stats(self):
+            return {"learners": {"total": 1}}
+
+        def list_learners(self, limit, offset, **filters):
+            self.calls.append(("learners", limit, offset, filters))
+            return {"total": 0, "items": []}
+
+    store = StatsStore()
+    with client_for(store) as client:
+        assert client.get("/api/demo/stats", headers=AUTH).json() == {"learners": {"total": 1}}
+        assert client.get("/api/demo/learners?with_answers=true&q=L-01", headers=AUTH).status_code == 200
+        assert client.get("/api/demo/learners?q=a%20b", headers=AUTH).status_code == 422
+    assert store.calls == [("learners", 50, 0, {"with_answers": True, "q": "L-01"})]

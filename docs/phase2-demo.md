@@ -153,7 +153,13 @@ Schema gốc ngoài repo vẫn giữ nguyên. Bản dùng cho importer nằm ở
 ví dụ `\copy` text của schema gốc với JSON có ký tự escape; importer dùng Jsonb
 parameter để bảo toàn nội dung.
 
-Backend 8000 đọc dataset qua các endpoint chỉ đọc, cần cùng `API_TOKEN`:
+Giáo viên xem **toàn bộ** dataset: `/learners` (200 học viên, lọc có bài làm/chờ duyệt, bấm vào xem hồ sơ),
+`/answers` (87 bài Writing/Speaking), `/stats` (tỉ lệ lệch band theo tiêu chí trên 69 bài Writing, học viên
+theo band, pipeline sinh: job đạt, tỉ lệ đạt lần đầu, số lượt, độ trễ, token, lý do validator loại),
+và mục "Nguồn sinh" ở `/history/{id}` (ô kịch bản, kế hoạch cài lỗi, từng lượt chạy). Như vậy mọi bảng
+`learners`, `answers`, `grid_cells`, `gen_jobs`, `gen_job_attempts` đều có trên giao diện.
+
+Backend 8000 đọc dataset qua các endpoint, cần cùng `API_TOKEN` (thêm `GET /api/demo/stats`):
 `GET /api/demo/learners`, `/api/demo/learners/{learner_id}` (hồ sơ, bài làm, `error_summary`),
 `/api/demo/answers?skill=&learner_id=&review=` và `/api/demo/answers/{answer_id}` (bài, lỗi, band
 theo tiêu chí của kịch bản và model độc lập). `review=true` lấy bài có

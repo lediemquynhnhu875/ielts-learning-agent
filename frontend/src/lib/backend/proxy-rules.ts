@@ -78,6 +78,7 @@ function resolveDemo(method: string, segments: string[]): BackendRoute | null {
     return route("exercises", `/api/demo/learners/${id}/profile`, "json");
   }
   if (method !== "GET" || sub !== undefined) return null;
+  if (resource === "stats") return id === undefined ? route("exercises", "/api/demo/stats", "none") : null;
   if (resource === "learners") {
     if (id === undefined) return route("exercises", "/api/demo/learners", "none");
     return LEARNER_ID.test(id) ? route("exercises", `/api/demo/learners/${id}`, "none") : null;

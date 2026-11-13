@@ -123,17 +123,3 @@ export const reviewCases: ReviewCase[] = [
     ],
   },
 ];
-
-/** Số liệu chấm cho thống kê của giáo viên: tỉ lệ lệch theo tiêu chí (UC03 hậu điều kiện). */
-export const disagreementStats: { skill: "writing" | "speaking"; criterion: string; rate: number; cases: number }[] = [
-  { skill: "writing", criterion: "TR", rate: 0.18, cases: 34 },
-  { skill: "writing", criterion: "CC", rate: 0.06, cases: 34 },
-  { skill: "writing", criterion: "LR", rate: 0.12, cases: 34 },
-  { skill: "writing", criterion: "GRA", rate: 0.09, cases: 34 },
-  { skill: "speaking", criterion: "FC", rate: 0.07, cases: 27 },
-  { skill: "speaking", criterion: "LR", rate: 0.11, cases: 27 },
-  { skill: "speaking", criterion: "GRA", rate: 0.22, cases: 27 },
-];
-
-/** Tỉ lệ câu Reading/Listening qua kiểm chứng ngay lần đầu (UC05, tiêu chí chấp nhận). */
-export const firstPassRate = { reading: 0.84, listening: 0.78, generated: 212 };

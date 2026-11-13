@@ -181,8 +181,93 @@ def learner_view(row: dict) -> dict:
     }
 
 
+def attempt_view(raw: dict) -> dict:
+    """One generation attempt: validator verdict, cost and the reasons it was rejected."""
+    return {
+        "attempt": raw.get("attempt"),
+        "status": raw.get("status"),
+        "model": raw.get("model"),
+        "latency_s": _number(raw.get("latency_s")),
+        "tokens_in": raw.get("tokens_in"),
+        "tokens_out": raw.get("tokens_out"),
+        "errors": [str(e) for e in raw.get("errors") or []],
+    }
+
+
+def generation_view(answer: dict, cell: dict | None, attempts: list[dict]) -> dict:
+    cell = cell or {}
+    return {
+        "job_id": answer.get("job_id"),
+        "cell_id": answer.get("cell_id"),
+        "intended_band": _number(cell.get("intended_band")),
+        "learner_profile_mode": cell.get("learner_profile_mode"),
+        "persona": cell.get("persona") or answer.get("learner_profile") or {},
+        "plan": answer.get("plan") or cell.get("plan") or {},
+        "target_words": cell.get("target_words"),
+        "attempts": [attempt_view(a) for a in attempts],
+    }
+
+
+def disagreement_stats(rows: list[dict]) -> list[dict]:
+    """Per Writing criterion: share of answers whose script band and model band differ by one band or more."""
+    totals: Counter = Counter()
+    split: Counter = Counter()
+    for row in rows:
+        for criterion in answer_detail(row)["criteria"]:
+            if criterion["profile_band"] is None or criterion["model_band"] is None:
+                continue
+            key = "TR" if criterion["code"] == "TA" else criterion["code"]
+            totals[key] += 1
+            split[key] += criterion["disputed"]
+    return [{"skill": "writing", "criterion": code, "cases": totals[code], "disputed": split[code],
+             "rate": round(split[code] / totals[code], 4) if totals[code] else 0.0}
+            for code in ("TR", "CC", "LR", "GRA") if totals[code]]
+
+
+_REJECTION_RULES = [
+    ("too_long", ("above the limit",)),
+    ("too_short", ("minimum is", "target about")),
+    ("missing_planned_errors", ("planned errors missing", "planned structural weakness")),
+    ("sentence_length", ("average sentence length", "maximum sentence length")),
+    ("long_words", ("long-word ratio",)),
+    ("vietnamese_text", ("Vietnamese characters",)),
+    ("off_task", ("talks about the writing instructions", "mentions band/IELTS")),
+]
+
+
+def rejection_reason(message: str) -> str:
+    """Group a validator message into a stable category code (``other`` when unknown)."""
+    return next((code for code, needles in _REJECTION_RULES if any(n in message for n in needles)), "other")
+
+
+def generation_stats(jobs: list[dict], attempts: list[dict]) -> dict:
+    """Generation pipeline: how often the validator accepted an answer on the first try, retries and cost."""
+    final_ok = [j for j in jobs if j.get("status") == "ok"]
+    first_ok = [j for j in final_ok if j.get("attempt") == 1]
+    by_attempts = Counter(j.get("attempt") for j in jobs)
+    latencies = [_number(a.get("latency_s")) for a in attempts if _number(a.get("latency_s")) is not None]
+    reasons: Counter = Counter()
+    for attempt in attempts:
+        for error in attempt.get("errors") or []:
+            reasons[rejection_reason(str(error))] += 1
+    return {
+        "jobs": len(jobs),
+        "jobs_ok": len(final_ok),
+        "jobs_invalid": len(jobs) - len(final_ok),
+        "attempts": len(attempts),
+        "attempts_ok": sum(1 for a in attempts if a.get("status") == "ok"),
+        "first_pass_rate": round(len(first_ok) / len(jobs), 4) if jobs else 0.0,
+        "attempts_per_job": [{"attempts": k, "jobs": by_attempts[k]} for k in sorted(k for k in by_attempts if k is not None)],
+        "avg_latency_s": round(sum(latencies) / len(latencies), 1) if latencies else None,
+        "tokens_in": sum(a.get("tokens_in") or 0 for a in attempts),
+        "tokens_out": sum(a.get("tokens_out") or 0 for a in attempts),
+        "models": sorted({a.get("model") for a in attempts if a.get("model")}),
+        "rejections": [{"reason": r, "count": c} for r, c in reasons.most_common()],
+    }
+
+
 _ANSWER_COLUMNS = """answer_id, skill, task_type, task_subtype, task_id, learner_id, target_band, split, model,
-    metrics, errors, profile_dimensions, learner_profile, answer_text, raw"""
+    metrics, errors, profile_dimensions, learner_profile, answer_text, raw, job_id, cell_id, plan"""
 
 
 class SyntheticStore:
@@ -196,16 +281,19 @@ class SyntheticStore:
         except (psycopg.errors.UndefinedTable, BankNotInitializedError):
             raise SyntheticDataUnavailable("synthetic_demo has not been imported") from None
 
-    def list_learners(self, limit: int, offset: int) -> dict:
+    def list_learners(self, limit: int, offset: int, *, with_answers: bool | None = None, q: str | None = None) -> dict:
+        having = {True: "HAVING count(a.answer_id) > 0", False: "HAVING count(a.answer_id) = 0", None: ""}[with_answers]
         rows = self._query(
-            """SELECT l.*, count(a.answer_id) AS answer_count,
+            f"""SELECT l.*, count(a.answer_id) AS answer_count,
                       count(a.answer_id) FILTER (WHERE a.metrics->'band_validation'->>'status' = 'drift_exceeded_review') AS review_count,
                       count(*) OVER () AS total
                FROM synthetic_demo.learners l
                LEFT JOIN synthetic_demo.answers a ON a.learner_id = l.learner_id
+               WHERE (%s::text IS NULL OR l.learner_id ILIKE '%%' || %s || '%%')
                GROUP BY l.learner_id
+               {having}
                ORDER BY count(a.answer_id) DESC, l.learner_id
-               LIMIT %s OFFSET %s""", (limit, offset))
+               LIMIT %s OFFSET %s""", (q, q, limit, offset))
         return {"total": rows[0]["total"] if rows else 0,
                 "items": [{**learner_view(r), "answer_count": r["answer_count"], "review_count": r["review_count"]}
                           for r in rows]}
@@ -251,4 +339,38 @@ class SyntheticStore:
 
     def get_answer(self, answer_id: int) -> dict | None:
         rows = self._query(f"SELECT {_ANSWER_COLUMNS} FROM synthetic_demo.answers WHERE answer_id = %s", (answer_id,))
-        return answer_detail(rows[0]) if rows else None
+        if not rows:
+            return None
+        answer = rows[0]
+        cells = self._query("SELECT * FROM synthetic_demo.grid_cells WHERE cell_id = %s", (answer.get("cell_id"),))
+        attempts = self._query("SELECT raw FROM synthetic_demo.gen_job_attempts WHERE job_id = %s ORDER BY attempt",
+                               (answer.get("job_id"),))
+        return {**answer_detail(answer),
+                "generation": generation_view(answer, cells[0] if cells else None, [a["raw"] for a in attempts])}
+
+    def stats(self) -> dict:
+        """Dataset overview for the teacher: learners, answers, criterion disagreement and generation cost."""
+        learners = self._query(
+            """SELECT overall_band, count(*) AS n,
+                      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM synthetic_demo.answers a WHERE a.learner_id = l.learner_id)) AS with_answers
+               FROM synthetic_demo.learners l GROUP BY overall_band ORDER BY overall_band""")
+        answers = self._query(f"SELECT {_ANSWER_COLUMNS} FROM synthetic_demo.answers ORDER BY answer_id")
+        jobs = self._query("SELECT job_id, attempt, status FROM synthetic_demo.gen_jobs")
+        attempts = [row["raw"] for row in self._query("SELECT raw FROM synthetic_demo.gen_job_attempts")]
+        summaries = [summarize_answer(a) for a in answers]
+        return {
+            "learners": {
+                "total": sum(r["n"] for r in learners),
+                "with_answers": sum(r["with_answers"] for r in learners),
+                "by_overall_band": [{"band": _number(r["overall_band"]), "learners": r["n"]} for r in learners],
+            },
+            "answers": {
+                "total": len(summaries),
+                "writing": sum(1 for a in summaries if a["skill"] == "writing"),
+                "speaking": sum(1 for a in summaries if a["skill"] == "speaking"),
+                "review": sum(1 for a in summaries if a["review_required"]),
+                "errors": sum(a["error_count"] for a in summaries),
+            },
+            "disagreement": disagreement_stats([a for a in answers if a.get("skill") == "writing"]),
+            "generation": generation_stats(jobs, attempts),
+        }

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { PillLink, PageHeader } from "@/components/ui";
-import { loadDemoLearnerStats, loadReviewQueue } from "@/features/demo/load";
+import { loadDemoLearnerStats, loadDemoStats } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { LearnerStats } from "@/features/learner/learner-stats";
 import { TeacherStats } from "@/features/reviews/teacher-stats";
@@ -26,6 +26,6 @@ async function Learner() {
 }
 
 async function Teacher() {
-  const result = await loadReviewQueue();
-  return <TeacherStats queueCount={"error" in result ? null : result.data.total} />;
+  const result = await loadDemoStats();
+  return "error" in result ? <DemoDataError message={result.error} status={result.status} /> : <TeacherStats stats={result.data} />;
 }

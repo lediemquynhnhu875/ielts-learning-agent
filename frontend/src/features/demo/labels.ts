@@ -126,3 +126,15 @@ export function weakestDimension(dimensions: Record<string, number | null>): str
   const [key] = scored.reduce((low, cur) => (cur[1] < low[1] ? cur : low));
   return DIMENSION_LABELS[key] ?? key;
 }
+
+/** Nhóm lý do validator loại một lượt sinh (mã do backend phân loại). */
+export const REJECTION_LABELS: Record<string, string> = {
+  too_long: "Bài dài quá giới hạn từ",
+  too_short: "Bài ngắn hơn mức tối thiểu",
+  missing_planned_errors: "Thiếu lỗi theo kế hoạch cài",
+  sentence_length: "Độ dài câu ngoài khoảng cho phép",
+  long_words: "Tỉ lệ từ dài quá cao",
+  vietnamese_text: "Có ký tự tiếng Việt",
+  off_task: "Nói về đề bài hoặc nhắc tới band/AI",
+  other: "Lý do khác",
+};

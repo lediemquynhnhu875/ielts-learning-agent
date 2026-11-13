@@ -45,7 +45,30 @@ export type DemoCriterion = {
 
 export type DemoError = { code: string; snippet: string; part_id: string | null; verified: boolean; criterion: string | null };
 
+export type DemoAttempt = {
+  attempt: number | null;
+  status: string | null;
+  model: string | null;
+  latency_s: number | null;
+  tokens_in: number | null;
+  tokens_out: number | null;
+  errors: string[];
+};
+
+/** Nguồn sinh của một bài: ô kịch bản (grid_cells) và các lượt chạy (gen_job_attempts). */
+export type DemoGeneration = {
+  job_id: string | null;
+  cell_id: string | null;
+  intended_band: number | null;
+  learner_profile_mode: string | null;
+  persona: Record<string, unknown>;
+  plan: Record<string, unknown>;
+  target_words: number | null;
+  attempts: DemoAttempt[];
+};
+
 export type DemoAnswer = DemoAnswerSummary & {
+  generation?: DemoGeneration;
   text: string;
   parts: { id: string; text: string }[];
   errors: DemoError[];
@@ -97,8 +120,37 @@ export type DemoAnswerFilter = {
   offset?: number;
 };
 
-export function listDemoLearners({ limit = 50, offset = 0 }: { limit?: number; offset?: number }, fetchImpl: typeof fetch = fetch) {
-  return request<Page<DemoLearnerSummary>>(`/demo/learners?limit=${limit}&offset=${offset}`, { method: "GET" }, fetchImpl);
+export function listDemoLearners(
+  { limit = 50, offset = 0, withAnswers }: { limit?: number; offset?: number; withAnswers?: boolean },
+  fetchImpl: typeof fetch = fetch,
+) {
+  const search = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (withAnswers !== undefined) search.set("with_answers", String(withAnswers));
+  return request<Page<DemoLearnerSummary>>(`/demo/learners?${search}`, { method: "GET" }, fetchImpl);
+}
+
+export type DemoStats = {
+  learners: { total: number; with_answers: number; by_overall_band: { band: number | null; learners: number }[] };
+  answers: { total: number; writing: number; speaking: number; review: number; errors: number };
+  disagreement: { skill: "writing"; criterion: string; cases: number; disputed: number; rate: number }[];
+  generation: {
+    jobs: number;
+    jobs_ok: number;
+    jobs_invalid: number;
+    attempts: number;
+    attempts_ok: number;
+    first_pass_rate: number;
+    attempts_per_job: { attempts: number; jobs: number }[];
+    avg_latency_s: number | null;
+    tokens_in: number;
+    tokens_out: number;
+    models: string[];
+    rejections: { reason: string; count: number }[];
+  };
+};
+
+export function getDemoStats(fetchImpl: typeof fetch = fetch) {
+  return request<DemoStats>("/demo/stats", { method: "GET" }, fetchImpl);
 }
 
 export function getDemoLearner(id: string, fetchImpl: typeof fetch = fetch) {

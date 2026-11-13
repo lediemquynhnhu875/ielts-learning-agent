@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Highlighted } from "@/components/highlighted";
 import { ChevronLeftIcon } from "@/components/icons";
 import { BandValue, EstimateNote, Panel, SkillTile } from "@/components/ui";
-import type { DemoAnswer, DemoError } from "@/lib/api/demo";
+import type { DemoAnswer, DemoError, DemoGeneration } from "@/lib/api/demo";
 import { formatBand } from "@/lib/format";
+import { mockSession } from "@/mock-data/session";
 import { answerTitle, errorLabel, learnerLabel } from "./labels";
 import { SyntheticSource } from "./states";
 
@@ -28,11 +29,13 @@ export function AnswerView({ answer }: { answer: DemoAnswer }) {
   const unverified = answer.errors.filter((e) => !e.verified);
   const snippets = verified.map((e) => e.snippet).filter(Boolean);
   const errorsOf = (partId: string) => verified.filter((e) => e.part_id === partId).map((e) => e.snippet);
+  const teacher = mockSession?.role === "teacher";
+  const back = teacher ? { href: "/answers", label: "Về danh sách bài làm" } : { href: "/stats", label: "Về trang Tiến độ" };
 
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center gap-4 px-1">
-        <Link href="/stats" aria-label="Về trang Tiến độ" className="glass grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-navy">
+        <Link href={back.href} aria-label={back.label} className="glass grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-navy">
           <ChevronLeftIcon size={18} />
         </Link>
         <SkillTile skill={answer.skill} size={44} />
@@ -128,6 +131,8 @@ export function AnswerView({ answer }: { answer: DemoAnswer }) {
               </p>
             )}
           </Panel>
+
+          {answer.generation && <GenerationPanel generation={answer.generation} />}
         </div>
       </div>
     </div>
@@ -140,5 +145,64 @@ function BandBox({ label, band, reason }: { label: string; band: number | null; 
       <span className="text-xs font-semibold text-muted">{label}</span>
       <BandValue band={band} reason={reason} className="text-2xl leading-none" />
     </div>
+  );
+}
+
+/** Nguồn sinh: ô kịch bản và các lượt chạy, lượt bị loại kèm lý do của validator. */
+function GenerationPanel({ generation }: { generation: DemoGeneration }) {
+  const planned = (generation.plan as { language?: Record<string, number> }).language ?? {};
+  return (
+    <Panel title="Nguồn sinh">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <div>
+          <dt className="text-xs text-muted">Ô kịch bản</dt>
+          <dd className="font-semibold">{generation.cell_id ?? "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Band nhắm tới</dt>
+          <dd className="font-semibold tabular-nums">{formatBand(generation.intended_band)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Chế độ hồ sơ</dt>
+          <dd className="font-semibold">{generation.learner_profile_mode ?? "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Số từ mục tiêu</dt>
+          <dd className="font-semibold tabular-nums">{generation.target_words ?? "—"}</dd>
+        </div>
+      </dl>
+      {Object.keys(planned).length > 0 && (
+        <p className="mt-3 text-sm">
+          <span className="text-muted">Kế hoạch cài lỗi: </span>
+          {Object.entries(planned)
+            .map(([code, n]) => `${errorLabel(code)} ×${n}`)
+            .join(", ")}
+        </p>
+      )}
+      <h3 className="mb-1.5 mt-4 text-sm font-bold">Lượt chạy ({generation.attempts.length})</h3>
+      <ol className="flex flex-col gap-2">
+        {generation.attempts.map((a) => (
+          <li key={a.attempt ?? 0} className="rounded-[14px] bg-white/60 px-3 py-2 text-sm">
+            <div className="flex flex-wrap items-center gap-x-3">
+              <b>Lượt {a.attempt}</b>
+              <span className={a.status === "ok" ? "font-semibold text-status-correct-text" : "font-semibold text-status-rejected-text"}>
+                {a.status === "ok" ? "Hợp lệ" : "Bị loại"}
+              </span>
+              <span className="text-xs text-muted tabular-nums">
+                {a.latency_s ?? "—"} giây · {a.tokens_in ?? 0}/{a.tokens_out ?? 0} token
+              </span>
+            </div>
+            {a.errors.length > 0 && (
+              <ul className="mt-1 list-disc pl-5 text-xs text-muted">
+                {a.errors.map((e, i) => (
+                  <li key={i}>{e}</li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+      {generation.attempts[0]?.model && <p className="mt-2 text-xs text-muted">Model sinh: {generation.attempts[0].model}</p>}
+    </Panel>
   );
 }

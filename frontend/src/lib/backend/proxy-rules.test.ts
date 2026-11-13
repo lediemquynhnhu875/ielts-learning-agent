@@ -191,6 +191,9 @@ describe("resolveBackendRoute · dữ liệu sinh giả lập (demo)", () => {
     expect(path("GET", ["demo", "learners", "L-0027"])).toBe("/api/demo/learners/L-0027");
     expect(path("GET", ["demo", "answers"])).toBe("/api/demo/answers");
     expect(path("GET", ["demo", "answers", "54"])).toBe("/api/demo/answers/54");
+    expect(path("GET", ["demo", "stats"])).toBe("/api/demo/stats");
+    expect(resolveBackendRoute("GET", ["demo", "stats", "x"])).toBeNull();
+    expect(resolveBackendRoute("POST", ["demo", "stats"])).toBeNull();
   });
 
   it("cho phép PATCH mục tiêu và lịch học của một người học, body JSON", () => {

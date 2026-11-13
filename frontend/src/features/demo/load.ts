@@ -1,5 +1,16 @@
 import { connection } from "next/server";
-import { getDemoAnswer, getDemoLearner, listDemoAnswers, listDemoLearners, type DemoAnswer, type DemoAnswerSummary, type DemoLearner } from "@/lib/api/demo";
+import {
+  getDemoAnswer,
+  getDemoLearner,
+  getDemoStats,
+  listDemoAnswers,
+  listDemoLearners,
+  type DemoAnswer,
+  type DemoAnswerSummary,
+  type DemoLearner,
+  type DemoLearnerSummary,
+  type DemoStats,
+} from "@/lib/api/demo";
 import { ApiError } from "@/lib/api/errors";
 import { createServerFetch } from "@/lib/backend/server-fetch";
 
@@ -31,10 +42,13 @@ export function loadDemoLearner(): Promise<Loaded<DemoLearner>> {
   return load(async (f) => getDemoLearner(await demoLearnerId(f), f));
 }
 
-/** Hồ sơ kèm chi tiết bài Writing gần nhất (để hiện điểm theo tiêu chí). */
-export function loadDemoLearnerStats(): Promise<Loaded<{ learner: DemoLearner; latestWriting: DemoAnswer | null }>> {
+/**
+ * Hồ sơ kèm chi tiết bài Writing gần nhất (để hiện điểm theo tiêu chí).
+ * Không truyền `id`: người học đang demo; giáo viên truyền id học viên.
+ */
+export function loadDemoLearnerStats(id?: string): Promise<Loaded<{ learner: DemoLearner; latestWriting: DemoAnswer | null }>> {
   return load(async (f) => {
-    const learner = await getDemoLearner(await demoLearnerId(f), f);
+    const learner = await getDemoLearner(id ?? (await demoLearnerId(f)), f);
     const last = learner.answers.filter((a) => a.skill === "writing").at(-1);
     return { learner, latestWriting: last ? await getDemoAnswer(last.answer_id, f) : null };
   });
@@ -47,4 +61,18 @@ export function loadReviewQueue(): Promise<Loaded<{ total: number; items: DemoAn
 
 export function loadDemoAnswer(id: number): Promise<Loaded<DemoAnswer>> {
   return load((f) => getDemoAnswer(id, f));
+}
+
+/** Toàn bộ học viên (200), giáo viên lọc ở trình duyệt. */
+export function loadAllLearners(): Promise<Loaded<{ total: number; items: DemoLearnerSummary[] }>> {
+  return load((f) => listDemoLearners({ limit: 200 }, f));
+}
+
+/** Toàn bộ bài làm sinh (87), giáo viên lọc ở trình duyệt. */
+export function loadAllAnswers(): Promise<Loaded<{ total: number; items: DemoAnswerSummary[] }>> {
+  return load((f) => listDemoAnswers({ limit: 200 }, f));
+}
+
+export function loadDemoStats(): Promise<Loaded<DemoStats>> {
+  return load((f) => getDemoStats(f));
 }
