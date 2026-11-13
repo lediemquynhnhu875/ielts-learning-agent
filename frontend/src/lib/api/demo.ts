@@ -131,7 +131,7 @@ export function listDemoLearners(
 
 export type DemoStats = {
   learners: { total: number; with_answers: number; by_overall_band: { band: number | null; learners: number }[] };
-  answers: { total: number; writing: number; speaking: number; review: number; errors: number };
+  answers: { total: number; writing: number; speaking: number; review: number; review_drift_threshold: number | null; errors: number };
   disagreement: { skill: "writing"; criterion: string; cases: number; disputed: number; rate: number }[];
   generation: {
     jobs: number;

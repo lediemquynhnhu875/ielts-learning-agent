@@ -1,7 +1,8 @@
 import { WithSession } from "@/components/with-session";
 import { Suspense } from "react";
-import { PageHeader, Panel, PillLink } from "@/components/ui";
+import { PageHeader, PillLink } from "@/components/ui";
 import { LearnerSettings } from "@/features/account/learner-settings";
+import { TeacherSettings } from "@/features/account/teacher-settings";
 import { loadDemoLearner } from "@/features/demo/load";
 import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { roleLabel, type SessionUser } from "@/mock-data/session";
@@ -27,12 +28,9 @@ function PageBody({ user }: { user: SessionUser | null }) {
           <Learner />
         </Suspense>
       ) : (
-        <Panel title="Tài khoản giáo viên">
-          <p className="text-sm text-muted">
-            Ngưỡng chuyển ca lên giáo viên: hai giám khảo lệch từ 1,0 band ở một tiêu chí, hoặc dẫn chứng chưa qua kiểm tra.
-            Ngưỡng do backend cấu hình; giao diện chỉ hiển thị.
-          </p>
-        </Panel>
+        <Suspense fallback={<DemoSkeleton label="Đang tải cấu hình" />}>
+          <TeacherSettings />
+        </Suspense>
       )}
     </div>
   );

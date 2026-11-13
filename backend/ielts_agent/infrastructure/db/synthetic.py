@@ -369,6 +369,9 @@ class SyntheticStore:
                 "writing": sum(1 for a in summaries if a["skill"] == "writing"),
                 "speaking": sum(1 for a in summaries if a["skill"] == "speaking"),
                 "review": sum(1 for a in summaries if a["review_required"]),
+                # Ngưỡng lệch band model so với kịch bản mà bộ sinh dùng để đánh dấu cần giáo viên duyệt.
+                "review_drift_threshold": max((d for a in answers
+                                               if (d := _number(_validation(a).get("max_band_drift"))) is not None), default=None),
                 "errors": sum(a["error_count"] for a in summaries),
             },
             "disagreement": disagreement_stats([a for a in answers if a.get("skill") == "writing"]),
