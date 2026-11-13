@@ -1,5 +1,4 @@
 import { notFound, redirect } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { SampleOnly } from "@/components/learner-only";
 import { SpeakingStart } from "@/features/learner/speaking-start";
@@ -12,7 +11,7 @@ import { loadPlayable } from "@/features/reading-listening/load-playable";
 import { TestSession } from "@/features/reading-listening/test-session";
 import { ApiError } from "@/lib/api/errors";
 import { isUuid } from "@/lib/backend/proxy-rules";
-import { backendConfig, createServerFetch } from "@/lib/backend/server-fetch";
+import { createServerFetch } from "@/lib/backend/server-fetch";
 import { readingListeningExercises } from "@/mock-data/reading-listening";
 import { mockSession } from "@/mock-data/session";
 import { speakingExercises } from "@/mock-data/speaking";
@@ -47,12 +46,10 @@ async function Detail({ params }: { params: Params }) {
   if (!readingListening && !writing && !speaking) notFound();
   if (!isTeacher && writing) redirect(`/writing/${writing.id}`);
   if (!isTeacher && readingListening) return <SampleOnly title={readingListening.title} />;
-  // Speaking: màn bắt đầu, phòng thi chạy ở agent Speaking. Chỉ bộ đề đã xác nhận đến tay người học.
+  // Speaking: phiên thật nằm trong UI Next.js; backend gọi qua proxy phía server.
   if (!isTeacher) {
     if (speaking!.status !== "verified") notFound();
-    // Đọc SPEAKING_BACKEND_URL lúc có request, không đóng băng lúc build.
-    await connection();
-    return <SpeakingStart exercise={speaking!} examUrl={backendConfig().speakingUrl} />;
+    return <SpeakingStart exercise={speaking!} />;
   }
 
   if (readingListening) return <ReadingListeningDetail exercise={readingListening} />;

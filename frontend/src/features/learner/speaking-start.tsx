@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon, MicIcon } from "@/components/icons";
 import { EstimateNote, Panel, SkillTile, pillClass } from "@/components/ui";
 import { formatBand } from "@/lib/format";
-import { storageGet } from "@/lib/storage";
+import { storageGet, storageSet } from "@/lib/storage";
+import { getSpeaking, startSpeaking, type SpeakingSnapshot } from "@/lib/api/speaking";
 import { mockProfile, type LearnerProfile } from "@/mock-data/learner";
 import type { SpeakingExercise } from "@/mock-data/speaking";
+import { SpeakingRoom } from "./speaking-room";
 
 type Mode = "voice" | "text";
 
@@ -18,13 +20,38 @@ const parts = [
 ];
 
 /**
- * Màn bắt đầu Speaking của người học (UC04). Phòng thi chạy ở agent Speaking (`/exam`), mở sẵn
- * đúng cue card của thẻ (ui-rules #10). Thi thử chỉ ghi âm; gõ chữ là phiên luyện tập, band "tạm tính" (ui-rules #5).
+ * Màn bắt đầu và phòng Speaking trong UI Next.js, gọi agent qua proxy.
+ * Giữ cue card của thẻ; thi thử chỉ ghi âm, gõ chữ là phiên luyện tập.
  */
-export function SpeakingStart({ exercise, examUrl }: { exercise: SpeakingExercise; examUrl: string }) {
+export function SpeakingStart({ exercise }: { exercise: SpeakingExercise }) {
+  const [snapshot, setSnapshot] = useState<SpeakingSnapshot | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const locked = useRef(false);
+  const sessionKey = `speaking-session:${exercise.id}`;
   const [mode, setMode] = useState<Mode>("voice");
   const [saveAudio, setSaveAudio] = useState(mockProfile.saveAudio);
   const [mic, setMic] = useState<"unknown" | "checking" | "ok" | "denied" | "missing">("unknown");
+
+  useEffect(() => {
+    let cancelled = false;
+    const saved = storageGet(sessionKey);
+    const restore = async () => {
+      try {
+        if (saved) {
+          const result = await getSpeaking(saved);
+          if (result.session.topic_id !== exercise.cueCardId) throw new Error("Phiên đã lưu không thuộc chủ đề này.");
+          if (!cancelled) setSnapshot(result);
+        }
+      } catch (error) {
+        if (!cancelled) setError(error instanceof Error ? error.message : "Chưa mở lại được phiên đã lưu.");
+      } finally {
+        if (!cancelled) setBusy(false);
+      }
+    };
+    void restore();
+    return () => { cancelled = true; };
+  }, [sessionKey, exercise.cueCardId]);
 
   useEffect(() => {
     try {
@@ -48,9 +75,21 @@ export function SpeakingStart({ exercise, examUrl }: { exercise: SpeakingExercis
     }
   };
 
-  const params = new URLSearchParams({ topic: exercise.cueCardId, mode });
-  if (mode === "voice" && saveAudio) params.set("save_audio", "1");
-  const href = `${examUrl.replace(/\/$/, "")}/exam?${params}`;
+  function update(next: SpeakingSnapshot) {
+    storageSet(sessionKey, next.session.id);
+    setSnapshot(next);
+  }
+
+  async function enter() {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true); setError("");
+    try { update(await startSpeaking(exercise.cueCardId, mode, saveAudio)); }
+    catch (error) { setError(error instanceof Error ? error.message : "Không bắt đầu được phiên Speaking."); }
+    finally { locked.current = false; setBusy(false); }
+  }
+
+  if (snapshot) return <SpeakingRoom key={`${snapshot.session.id}:${snapshot.session.current_question?.question_id ?? "finished"}`} exercise={exercise} snapshot={snapshot} onUpdate={update} onNew={() => { storageSet(sessionKey, ""); setSnapshot(null); }} />;
   const micLine = {
     unknown: "Chưa kiểm tra micro.",
     checking: "Đang xin quyền micro…",
@@ -100,7 +139,7 @@ export function SpeakingStart({ exercise, examUrl }: { exercise: SpeakingExercis
               <div className="flex flex-col gap-2">
                 {(
                   [
-                    ["voice", "Thi thử · ghi âm", "Chấm đủ 4 tiêu chí, có chỉ số tốc độ nói và khoảng ngừng."],
+                    ["voice", "Thi thử ghi âm", "Hai giám khảo chấm từ câu trả lời. Góp ý phát âm cần đồng ý gửi audio tới Azure."],
                     ["text", "Luyện gõ chữ", "Không phải thi thử. Không chấm Pronunciation, band ghi \"tạm tính\"."],
                   ] as const
                 ).map(([value, label, line]) => (
@@ -140,10 +179,16 @@ export function SpeakingStart({ exercise, examUrl }: { exercise: SpeakingExercis
               </>
             )}
 
-            <a href={href} target="_blank" rel="noreferrer" className={pillClass("orange")}>
-              Vào phòng thi
-            </a>
-            <p className="text-xs text-muted">Phòng thi mở ở tab mới, chạy trên agent Speaking.</p>
+            <button type="button" disabled={busy} onClick={() => void enter()} className={pillClass("orange")}>
+              {busy ? "Đang mở phiên…" : "Bắt đầu Speaking"}
+            </button>
+            {error && <p role="alert" className="text-sm text-status-rejected-text">{error}</p>}
+            {error && storageGet(sessionKey) && <button type="button" className={pillClass("glass")} disabled={busy} onClick={() => {
+              const saved = storageGet(sessionKey); if (!saved) return;
+              setBusy(true); setError("");
+              void getSpeaking(saved).then(update).catch((error: Error) => setError(error.message)).finally(() => setBusy(false));
+            }}>Mở lại phiên đã lưu</button>}
+            <p className="text-xs text-muted">Tiến độ được lưu để tiếp tục ngay trên giao diện này.</p>
             <EstimateNote />
           </div>
         </Panel>

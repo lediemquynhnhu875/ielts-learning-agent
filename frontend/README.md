@@ -77,7 +77,7 @@ src/
 | Route | Nội dung |
 |---|---|
 | `/exercises` | Kho đề. Quản trị: card có trạng thái, thẻ Câu bị báo sai và Trạng thái kho. Người học: bài Reading/Listening đã kiểm chứng từ `GET /api/exercises` (phân trang "Xem thêm"), bài Writing/Speaking mẫu, form Tạo bài mới (Reading/Listening). |
-| `/exercises/[id]` | Chi tiết bài cho quản trị: Reading/Listening (bài đọc, câu hỏi, đáp án, bằng chứng, 5 chặng kiểm chứng UC-04, độ giống), Writing (đề, thời gian, số từ, tiêu chí chấm), Speaking (Part 1–3). Người học: bài Reading/Listening UUID vào màn làm bài chế độ Luyện; bài mẫu hiện "Bài mẫu, chưa làm được"; Writing chuyển sang `/writing/[id]`; Speaking còn trang tạm "Làm bài". |
+| `/exercises/[id]` | Chi tiết bài cho quản trị: Reading/Listening (bài đọc, câu hỏi, đáp án, bằng chứng, 5 chặng kiểm chứng UC-04, độ giống), Writing (đề, thời gian, số từ, tiêu chí chấm), Speaking (Part 1–3). Người học: bài Reading/Listening UUID vào màn làm bài chế độ Luyện; bài mẫu hiện "Bài mẫu, chưa làm được"; Writing chuyển sang `/writing/[id]`; Speaking mở phòng làm bài Next.js: bắt đầu ghi âm hoặc luyện chữ, lưu/tiếp tục, chấm và xem kết quả A/B cùng dẫn chứng. Không chuyển tab sang trang standalone. |
 | `/mock` | Thi thử, chỉ người học (mục "Thi thử" ở thanh bên): danh sách bài Reading/Listening từ `GET /api/exercises`, cùng nguồn với Kho đề. Giáo viên và người chưa đăng nhập thấy "Trang này dành cho người học". |
 | `/mock/[id]` | Màn làm bài chế độ Thi, chỉ người học. Cùng màn với chế độ Luyện, khác ở Listening: audio phát một lần, không tua, hết bài thì khoá, tải lại lúc đang nghe dở thì tính là đã nghe; lúc làm bài không có script. Luyện cho tua, nghe lại, đếm số lần và có nút "Xem script". Bài chưa có audio thì cả hai chế độ có nút "Xem script" kèm băng báo. |
 | `/writing/[id]` | Màn viết Writing (Task 2 chấm qua backend, Task 1 kết quả mẫu): đồng hồ, đếm từ, tự lưu nháp, đang chấm, kết quả có dẫn chứng tô sáng, chấm lỗi. Thẻ Writing của người học mở thẳng trang này. |
@@ -89,7 +89,7 @@ Màn làm bài Reading/Listening: mở màn là vào làm (mở lại lượt ch
 | `/settings` | Người học: band mục tiêu, ngày thi (cảnh báo mục tiêu khó đạt, UC06 3a), thời lượng mỗi ngày, ngày nghỉ, mặc định lưu audio Speaking, xóa dữ liệu trong trình duyệt. |
 | `/login`, `/register` | Form có kiểm tra dữ liệu; chưa nối backend (chưa có tài khoản). Đăng ký hỏi band mục tiêu và ngày thi, có thể bỏ qua. |
 | `/placement` | Kiểm tra đầu vào (UC01): cấu trúc, thời gian từng phần, kết quả lần trước; mỗi phần mở màn làm bài sẵn có của kỹ năng đó. |
-| `/exercises/[id]` (Speaking, người học) | Màn bắt đầu: cấu trúc 3 phần, chọn Thi thử (ghi âm) hoặc Luyện gõ chữ, kiểm tra micro, lưu audio; "Vào phòng thi" mở `/exam?topic=<cue card>&mode=…` của agent Speaking ở tab mới. |
+| `/exercises/[id]` (Speaking, người học) | Màn bắt đầu và phiên Speaking ngay trong UI Next.js: ghi âm/chọn file hoặc Luyện gõ chữ, Part 1–3, ghi chú Part 2, tạm dừng/tiếp tục, mở lại phiên và xem kết quả A/B cùng evidence. |
 | `/reviews`, `/reviews/[id]` | Giáo viên (UC03, ui-rules #6): hàng đợi duyệt điểm và màn duyệt (bài làm tô dẫn chứng, hai bản chấm ẩn model, Duyệt / Sửa điểm / Từ chối có hộp thoại xác nhận). |
 | `/reports` | Giáo viên: câu bị báo sai, Giữ câu / Loại câu, có Hoàn tác. |
 
@@ -133,3 +133,9 @@ Token nằm trong `src/app/globals.css` (khối `@theme`) và dùng được nh�
 ## Bảo mật
 
 API key OpenAI/DeepSeek chỉ ở backend; `API_TOKEN` chỉ ở server của Next.js. Endpoint đáp án và trace hiện phục vụ việc quản trị/đánh giá; khi xây dựng luồng người học, cần thiết kế phân quyền và thời điểm hiển thị đáp án trong phạm vi tính năng đó.
+
+## Speaking trong UI nhóm
+
+Từ Kho đề chọn Speaking đã phát hành (ví dụ `/exercises/sp-002`). Toàn bộ phiên nằm trong AppShell Next.js; agent ở cổng 8010 chỉ nhận API qua `/api/backend/speaking/...`. Luyện chữ dùng `kind=practice`; thi thử chỉ ghi âm. Part 2 có thời gian chuẩn bị và ghi chú local. Phiên được lưu theo thẻ đề trong localStorage và mở lại bằng API sau reload. Transcript chỉ hiện khi phiên đã kết thúc. Kết quả hiển thị band A/B và dẫn chứng có thể bấm để tô sáng theo Unicode code points. Người học không có nút force regrade.
+
+Ghi âm dùng MediaRecorder, giải phóng track micro và object URL khi rời màn; cho nghe thử trước khi gửi, hoặc chọn audio tối đa 24 MB. Góp ý phát âm Azure cần đồng ý riêng. Màn `/reviews` vẫn mock; proxy chưa mở API duyệt giáo viên.

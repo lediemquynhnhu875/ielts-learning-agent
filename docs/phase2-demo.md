@@ -11,8 +11,8 @@ trên máy local ngày 13/11/2026; dữ liệu PostgreSQL, audio, SQLite và key
 | http://127.0.0.1:3000/exercises | Người học: Reading/Listening lấy API thật; Writing/Speaking là danh mục đề mẫu. |
 | http://127.0.0.1:3000/exercises/23c3f0ef-d8a5-408f-a371-730bc0c19bbb | Reading “Borrowing More Than Books”, 10 câu đã kiểm chứng, làm và chấm thật. |
 | http://127.0.0.1:3000/exercises/bdbc5bd4-7102-4895-bcee-76d06e233e33 | Listening “Community Garden Volunteering Placement”, 8 câu, WAV Azure đã kiểm chứng 8/8 câu bằng Azure STT. |
-| http://127.0.0.1:8010/exam | Speaking thật; giáo viên duyệt và LangGraph ở backend này. |
-| http://127.0.0.1:8765 | Writing Task 2 thật: chọn **Live**, hai giám khảo và moderator. |
+| http://127.0.0.1:3000/exercises/sp-002 | Speaking trên UI Next.js của nhóm: bắt đầu, ghi âm/chọn file hoặc luyện chữ, Part 1–3, lưu và tiếp tục, chấm và xem điểm A/B. Backend 8010 chỉ xử lý API phía sau. |
+| http://127.0.0.1:8765 | Backend Writing chạy phía sau UI; không dùng giao diện prototype làm màn demo chính. |
 | http://127.0.0.1:3000/writing/wr-001 | Giao diện Writing Next.js: đề mẫu, Task 2 gọi backend live; bài viết phải phù hợp đề trên màn hình. |
 | http://127.0.0.1:8000/docs | API bài, lượt làm, trace; API riêng tư cần Authorize bằng token local. |
 
@@ -21,14 +21,20 @@ Kiểm tra đầu vào, tài khoản và đăng nhập vẫn là **mock**. Đã 
 Đọc rõ khi quay: “Phần này minh họa giao diện và luồng dự kiến; dữ liệu chưa kết nối backend.”
 Không lấy màn `/reviews` của Next.js làm bằng chứng người duyệt thật.
 
+**Giao diện demo chính là UI/UX trong `nhom-05/frontend`**, bắt đầu tại
+http://127.0.0.1:3000/exercises. Speaking đã tích hợp trực tiếp trong UI này,
+không mở `/exam` hay tab khác. Thiết kế giữ thanh bên navy, thẻ kính và nút viên
+thuốc của nhóm. Chọn một đề Speaking đã phát hành như `sp-002`; `sp-001` còn ở
+trạng thái dự phòng nên người học không truy cập được.
+
 ## Đối chiếu tiêu chí Phase 2
 
 | Tiêu chí | Bằng chứng cần quay |
 |---|---|
 | RAG có nguồn | Speaking gọi `POST :8010/api/speaking/rubric/search` với `{"query":"fluency coherence hesitation repetition","criterion":"FC","top_k":2}`. Hiện `chunk_id`, `source_url`, `page`, `version` và điểm retrieval; khi chấm hiện descriptor refs và quote transcript. Corpus có nguồn chính thức, thuật toán là BM25 + LSA + RRF + feature rerank. |
-| Lưu state, dừng và chạy tiếp | Làm Reading vài câu, reload để thấy nháp; với Speaking bấm tạm dừng rồi tiếp tục. LangGraph lưu checkpoint SQLite; khi chờ giáo viên, khởi động lại **8010**, mở lại phiên rồi duyệt. Giữ nguyên DB và phiên đang chờ. |
+| Lưu state, dừng và chạy tiếp | Làm Reading vài câu, reload để thấy nháp; với Speaking ngay trên Next.js bấm tạm dừng rồi tiếp tục, reload vẫn mở lại phiên theo thẻ đề. LangGraph lưu checkpoint SQLite; khi chờ giáo viên, khởi động lại **8010**, mở lại phiên rồi duyệt. Giữ nguyên DB và phiên đang chờ. |
 | Nén context | Trên Speaking hiển thị `context_compression` trong kết quả chấm, gồm tokens trước/sau, budget, steps. Phiên ngắn có thể `applied=false`; không tuyên bố đã nén nếu chưa vượt budget. Test `test_context.py` kiểm tra trường hợp vượt budget. |
-| LangGraph và người duyệt | `grade → teacher_review (interrupt) → publish`; `GET :8010/api/exam/sessions/{session_id}/workflow` hiện thread, next, events và checkpoints. Giáo viên duyệt ở `/exam`, graph resume cùng thread. Chỉ khi lệch điểm/dẫn chứng không đạt mới cần duyệt; không ép điểm AI để tạo ca lệch. |
+| LangGraph và người duyệt | `grade → teacher_review (interrupt) → publish`; `GET :8010/api/exam/sessions/{session_id}/workflow` hiện thread, next, events và checkpoints. API giáo viên có thể resume cùng thread; màn `/reviews` Next.js hiện vẫn mock và chưa phải bằng chứng duyệt thật. Chỉ khi lệch điểm/dẫn chứng không đạt mới cần duyệt; không ép điểm AI để tạo ca lệch. |
 | ≥3 use case | Đề xuất trình bày **sinh và kiểm chứng bài (UC04)**, **chấm và phản hồi hai giám khảo**, **giáo viên giải quyết chênh lệch (UC03)**. Đối chiếu mã UC chấm với phân công chính thức của nhóm. Reading và Listening là hai nhánh của UC04, không tự tính là hai UC độc lập. Writing Task 2 live là một luồng chấm thật bổ sung. |
 
 Không cần liên hệ hay xin thêm key để chạy cấu hình local hiện tại. Nếu nhóm phân
@@ -69,7 +75,7 @@ generator 32768 / solver 16384 và timeout 240 giây. `frontend/.env.local` dùn
 `API_TOKEN` phía server; khi đổi token cần khởi động lại cả backend và Next.js.
 Không quay terminal có nội dung `.env` hoặc hộp Authorize hiện token.
 
-Writing đọc `prototypes/writing/.env`: A=`deepseek-flash`, B=`deepseek-v4-pro`,
+UI Writing dùng `WRITING_MODE=live` trong `frontend/.env.local`. Backend Writing đọc `prototypes/writing/.env`: A=`deepseek-flash`, B=`deepseek-v4-pro`,
 moderator=`deepseek-flash`; các vai trò dùng `WRITING_*_BASE_URL=https://api.deepseek.com`
 và key local. `WRITING_DEEPSEEK_THINKING=disabled` tránh dùng hết ngân sách JSON vào
 thinking. Tham khảo [hướng dẫn DeepSeek](https://api-docs.deepseek.com/guides/thinking_mode/).
@@ -97,13 +103,16 @@ không thay thế việc thử micro hoặc chấm AI live trước buổi quay.
    đáp án và evidence. Bài ngắn hiển thị raw score, không tự quy band IELTS.
 3. **1 phút:** Listening → nghe WAV → làm/nộp; giải thích audio đã qua TTS → STT → kiểm chứng
    theo câu. Khi thi thử audio chỉ phát một lần; dùng chế độ Luyện nếu cần tua khi quay.
-4. **2 phút:** Speaking `/exam` → trả lời micro, tạm dừng/tiếp tục → chấm → xem hai giám khảo,
-   dẫn chứng và nguồn rubric. Có thể dùng phiên thật đã làm sẵn để tránh quay toàn bộ bài dài.
-5. **2 phút:** với ca thật đang chờ giáo viên, mở workflow → dừng/khởi động lại 8010 → mở lại
-   phiên → duyệt/điều chỉnh → cho thấy cùng thread đi tới publish. Không reset SQLite/localStorage.
-   Nếu không có ca lệch, quay bài test interrupt/restart/resume như bằng chứng kỹ thuật và ghi rõ
-   grader trong test là stub; không trình bày test đó là chấm AI thật.
-6. **1–2 phút:** Writing chọn Live, dùng bài phù hợp đề → xem kết quả A/B, moderator và sửa lỗi.
+4. **2 phút:** từ Kho đề ở cổng 3000 chọn Speaking đã phát hành → Bắt đầu Speaking → trả lời
+   micro (hoặc Luyện gõ chữ, ghi rõ điểm tạm tính) → tạm dừng/reload/tiếp tục → chấm → xem A/B
+   và bấm dẫn chứng để tô sáng trong transcript. Part 2 có ghi chú và thời gian chuẩn bị.
+   Cùng một giao diện Next.js suốt phiên; không mở trang Speaking standalone.
+5. **2 phút:** minh họa màn Duyệt điểm của nhóm và nói rõ còn mock. Khi chứng minh kỹ thuật
+   LangGraph, dùng workflow API/test interrupt–restart–resume; ghi rõ grader trong test là stub.
+   Không nói thao tác duyệt mock đã cập nhật điểm thật. Bản tích hợp Speaking lần này gồm luồng
+   người học; chưa mở quyền duyệt giáo viên qua proxy khi chưa có đăng nhập thật.
+6. **1–2 phút:** từ Kho đề mở Writing Task 2, dùng bài phù hợp đề → xem kết quả A/B, moderator
+   và sửa lỗi ngay trong UI Next.js (server đã đặt chế độ Live).
    Luồng live đã thử bằng bài sinh giả lập về làm việc tại nhà, 329 từ, trả `final` trong lần kiểm tra.
    Điểm đó là kết quả AI của bài thử, chưa có nhãn giáo viên để đánh giá độ chính xác.
 
@@ -149,13 +158,14 @@ npm run build
 ```
 
 Trong lần chuẩn bị: backend 880 passed, 67 skipped, 15 subtests passed; frontend
-268 test passed, Writing 29 test passed, lint và production build qua. Các test skip cần DB test riêng hoặc
+275 test passed, Writing 29 test passed, lint và production build qua. Các test skip cần DB test riêng hoặc
 fixture audio, không được tính là đã chạy. Import PostgreSQL đã chạy hai lần có cùng
 số hàng. Smoke test Reading/Listening dùng key chuẩn đạt 10/10 và 8/8, xác minh lưu
 nháp/mở lại/nộp/chấm; không phải benchmark chất lượng sinh hay khả năng người học.
 
 `.cache/demo` chứa JSON local của bài sinh, kết quả audio, lượt smoke test và Writing
 live; file có hậu tố `private` chứa token lượt làm. Không commit hoặc chia sẻ nguyên
-thư mục này. Corpus, session SQLite và audio cũng chỉ lưu local. Kiểm thử giao diện
-đã dùng build và HTTP; phiên công cụ này không có trình điều khiển browser để kiểm tra
-micro hay thao tác hình ảnh, nên cần thử micro trước buổi quay.
+thư mục này. Corpus, session SQLite và audio cũng chỉ lưu local. Kiểm thử giao diện dùng Playwright local: bắt đầu/gửi câu trả lời/tạm dừng/reload/tiếp tục
+qua API thật; ghi âm/dừng/nghe thử bằng thiết bị micro giả lập (không gửi audio giả tới provider);
+điểm A/B và tô sáng evidence dùng replay bản ghi đã có trong browser context riêng.
+Đã kiểm tra ảnh desktop/mobile. Cần thử micro thật trước buổi quay.

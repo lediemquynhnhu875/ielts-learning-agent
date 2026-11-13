@@ -11,7 +11,7 @@ export function DemoNotice() {
     <aside className="mb-5 rounded-2xl border border-orange/40 bg-orange-light/70 px-4 py-3 text-sm text-navy-deep" aria-label="Nguồn dữ liệu demo">
       <strong>Dữ liệu giả lập.</strong> Trang này minh họa giao diện; thống kê, kế hoạch và thao tác duyệt chưa kết nối API thật.
       {pathname.startsWith("/reviews") && (
-        <> Luồng giáo viên duyệt Speaking thật nằm tại <a className="font-semibold underline" href="http://127.0.0.1:8010/exam" target="_blank" rel="noreferrer">Speaking Exam (cổng 8010)</a>.</>
+        <> Thao tác duyệt trên màn hình này chưa cập nhật điểm của phiên làm bài thật.</>
       )}
     </aside>
   );
