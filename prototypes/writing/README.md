@@ -48,6 +48,9 @@ thức này cần adapter riêng. Feedback dùng model A. Chưa chạy kiểm ch
 
 - Giao diện nhập đề/bài, đếm từ, xem điểm tiêu chí và evidence, tải JSON/trace.
 - Hai giám khảo độc lập; tối đa 1 lượt đầu + 2 lần sửa đầu ra không hợp lệ.
+- Local metadata-filtered RAG: trước khi chấm, lấy rubric chunks đúng Task và đủ bốn criterion; ghi chunk IDs/version vào trace; thiếu rubric phù hợp thì dừng, không fallback sang Task khác.
+- Bài mẫu gợi ý Task 2 theo yêu cầu: endpoint riêng truy xuất cùng rubric qua RAG, sinh câu trả lời mới theo band mục tiêu, kiểm 250–320 từ và alignment TR/CC/LR/GRA với chunk IDs; tối đa 3 lần sinh/sửa.
+- Bài mẫu và trace được lưu trong runs, không ghi vào bảng errors/hồ sơ người học; UI ghi rõ đây là ví dụ AI tham khảo, không phải đáp án chính thức.
 - Kiểm đủ tiêu chí, band, quote, vị trí và mã rubric đúng tiêu chí.
 - Đối chiếu khi một tiêu chí lệch >=1.0; lệch >=1.5 có điểm tạm cần người xem.
 - Feedback tối đa hai câu, kiểm quote trước khi lưu lỗi vào SQLite local.
@@ -72,11 +75,16 @@ thức này cần adapter riêng. Feedback dùng model A. Chưa chạy kiểm ch
 ## Kiểm thử
 
 ```powershell
-python -m unittest -v test_app
+python -m unittest -v test_app test_openrouter
 ```
 
-16 ca chức năng, không phải benchmark độ chính xác band. Không cần dataset lớn
-để chạy. Các ca có provider dùng mock và không chứng minh chất lượng model thật.
+Unit tests kiểm demo, validator, retry loop, RAG metadata-filter và adapter
+OpenRouter bằng mock; không gọi model thật và không phải benchmark độ chính xác band.
+
+RAG cho chấm bài và sinh bài mẫu hiện dùng lọc metadata cục bộ (`task_type` + `criterion`) trên rubric.json;
+chưa dùng embeddings/vector database. Rubric hiện có là Task 2; Task 1 sẽ dừng với
+`retrieval_failed` thay vì dùng nhầm descriptor. Trace ghi method, version, query
+hash và selected chunk IDs, không ghi nguyên câu hỏi vào event retrieval.
 
 ## Chưa hoàn thiện
 

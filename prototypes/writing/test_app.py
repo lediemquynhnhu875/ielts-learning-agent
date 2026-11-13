@@ -74,5 +74,73 @@ class WritingEval(unittest.TestCase):
         with patch.object(app, 'call_model', side_effect=fake):
             for role in ('A','B'): app.run_judge(role, dict(self.data,mode='live'), self.rubric)
         self.assertTrue(all('assessments' not in payload and 'previous_output' not in payload for _,payload in seen))
+    def test_17_rag_retrieves_matching_task_and_all_criteria(self):
+        chunks = {}
+        for task_type in ('task1', 'task2'):
+            for criterion in app.CRITERIA:
+                chunk_id = f'{task_type.upper()}-{criterion}'
+                chunks[chunk_id] = {'task_type': task_type, 'criterion': criterion, 'text': f'{task_type} descriptor {criterion}'}
+        rubric_path = Path(self.tmp.name) / 'rubric.json'
+        rubric_path.write_text(json.dumps({'source_url':'https://example.test/rubric','version':'test-v1','chunks':chunks}), encoding='utf-8')
+        trace = []
+        selected = app.get_writing_rubric('live', task_type='task2', prompt_text='Question', trace=trace)
+        self.assertEqual(set(selected), {f'TASK2-{criterion}' for criterion in app.CRITERIA})
+        self.assertEqual(trace[0]['step'], 'rag:retrieve_writing_rubric')
+        self.assertEqual(trace[0]['task_type'], 'task2')
+        self.assertEqual({row['criterion'] for row in trace[0]['selected_chunks']}, set(app.CRITERIA))
+    def test_18_rag_fails_closed_for_wrong_task(self):
+        chunks = {f'TASK2-{criterion}': {'task_type':'task2','criterion':criterion,'text':f'Task 2 descriptor {criterion}'} for criterion in app.CRITERIA}
+        rubric_path = Path(self.tmp.name) / 'rubric.json'
+        rubric_path.write_text(json.dumps({'source_url':'https://example.test/rubric','version':'task2-only','chunks':chunks}), encoding='utf-8')
+        trace = []
+        with self.assertRaisesRegex(ValueError, 'retrieval_failed'):
+            app.get_writing_rubric('live', task_type='task1', trace=trace)
+        self.assertEqual(trace[0]['status'], 'failed')
+        self.assertEqual(set(trace[0]['missing_criteria']), set(app.CRITERIA))
+    def test_19_rag_trace_does_not_store_prompt_text(self):
+        chunks = {f'TASK2-{criterion}': {'task_type':'task2','criterion':criterion,'text':f'Task 2 descriptor {criterion}'} for criterion in app.CRITERIA}
+        rubric_path = Path(self.tmp.name) / 'rubric.json'
+        rubric_path.write_text(json.dumps({'source_url':'https://example.test/rubric','version':'task2-only','chunks':chunks}), encoding='utf-8')
+        trace = []
+        app.get_writing_rubric('live', task_type='task2', prompt_text='private prompt phrase', trace=trace)
+        self.assertNotIn('private prompt phrase', json.dumps(trace))
+        self.assertTrue(trace[0]['query_hash'])
+    def sample_fixture(self):
+        chunks = {f'TASK2-{criterion}': {'task_type':'task2','criterion':criterion,'text':f'Task 2 descriptor {criterion}'} for criterion in app.CRITERIA}
+        (Path(self.tmp.name) / 'rubric.json').write_text(json.dumps({'source_url':'https://example.test/rubric','version':'test-v1','chunks':chunks}), encoding='utf-8')
+        answer = ' '.join(['A clear argument with relevant reasons and examples supports the central position.'] * 24)
+        alignment = [{'criterion':c,'descriptor_refs':[f'TASK2-{c}'],'note':'Liên hệ phù hợp với descriptor đã truy xuất.'} for c in app.CRITERIA]
+        return answer, alignment
+    def test_20_sample_answer_validator(self):
+        answer, alignment = self.sample_fixture()
+        self.assertEqual(app.validate_suggested_answer({'answer':answer,'rubric_alignment':alignment}, app.get_writing_rubric('live')), [])
+        alignment[0]['descriptor_refs'] = ['TASK2-LR']
+        self.assertTrue(app.validate_suggested_answer({'answer':answer,'rubric_alignment':alignment}, app.get_writing_rubric('live')))
+    def test_21_sample_answer_generation_rag_loop_and_isolated_memory(self):
+        answer, alignment = self.sample_fixture()
+        with patch.object(app, 'call_model', return_value={'answer':answer,'rubric_alignment':alignment}) as model:
+            result = app.generate_suggested_answer({'prompt_text':'Discuss the benefits of public transport.','target_band':7.0})
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(result['trace'][0]['step'], 'rag:retrieve_writing_rubric')
+        self.assertEqual(model.call_count, 1)
+        with app.connect() as con:
+            self.assertEqual(con.execute('SELECT count(*) FROM errors').fetchone()[0], 0)
+            self.assertEqual(con.execute('SELECT count(*) FROM runs').fetchone()[0], 1)
+        self.assertEqual(result['trace'][-1]['status'], 'success')
+    def test_22_sample_answer_repair_loop_bounded(self):
+        answer, alignment = self.sample_fixture()
+        too_short = {'answer':'Too short.', 'rubric_alignment':alignment}
+        with patch.object(app, 'call_model', side_effect=[too_short, {'answer':answer,'rubric_alignment':alignment}]) as model:
+            result = app.generate_suggested_answer({'prompt_text':'Discuss the benefits of public transport.'})
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(model.call_count, 2)
+        self.assertTrue(any(row['step'] == 'repair_sample_answer' for row in result['trace']))
+    def test_23_sample_answer_retries_truncated_model_output(self):
+        answer, alignment = self.sample_fixture()
+        with patch.object(app, 'call_model', side_effect=[app.ModelOutputError('JSON bị cắt'), {'answer':answer,'rubric_alignment':alignment}]) as model:
+            result = app.generate_suggested_answer({'prompt_text':'Discuss the benefits of public transport.'})
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(model.call_count, 2)
+        self.assertTrue(any('JSON bị cắt' in error for row in result['trace'] for error in row.get('errors', [])))
 
 if __name__ == '__main__': unittest.main(verbosity=2)
