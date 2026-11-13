@@ -1,5 +1,8 @@
+import { Suspense } from "react";
 import { PageHeader, Panel, PillLink } from "@/components/ui";
 import { LearnerSettings } from "@/features/account/learner-settings";
+import { loadDemoLearner } from "@/features/demo/load";
+import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { mockSession, roleLabel } from "@/mock-data/session";
 
 export default function Page() {
@@ -15,7 +18,9 @@ export default function Page() {
     <div className="flex flex-col gap-5">
       <PageHeader title="Cài đặt" subtitle={`${mockSession.name} · ${roleLabel[mockSession.role]}`} />
       {mockSession.role === "learner" ? (
-        <LearnerSettings />
+        <Suspense fallback={<DemoSkeleton label="Đang tải hồ sơ" />}>
+          <Learner />
+        </Suspense>
       ) : (
         <Panel title="Tài khoản giáo viên">
           <p className="text-sm text-muted">
@@ -26,4 +31,10 @@ export default function Page() {
       )}
     </div>
   );
+}
+
+/** Cùng hồ sơ PostgreSQL với trang chủ và Thống kê. */
+async function Learner() {
+  const result = await loadDemoLearner();
+  return "error" in result ? <DemoDataError message={result.error} status={result.status} /> : <LearnerSettings learner={result.data} />;
 }

@@ -5,7 +5,7 @@
  *   kèm lượt người nói và audio đã kiểm chứng của bài Listening (docs/listening-speaker-turns.md, docs/listening-azure-speech.md).
  * - `speaking/...`: agent Speaking, cổng 8010 (`/api/exam/...`).
  * - `writing/...`: prototype Writing, cổng 8765.
- * - `demo/...`: dữ liệu sinh giả lập trong schema `synthetic_demo` (chỉ GET), cũng ở cổng 8000.
+ * - `demo/...`: dữ liệu sinh giả lập trong schema `synthetic_demo` (GET, và PATCH hồ sơ từ Cài đặt), cũng ở cổng 8000.
  * Mọi đường dẫn khác bị từ chối. `id` phải là UUID (backend cũng khai báo kiểu UUID), chặn chèn đường dẫn.
  *
  * Không mở: `teacher-review` của Speaking (backend không kiểm quyền) và các endpoint không có màn nhận
@@ -67,10 +67,17 @@ function resolveExercises(method: string, segments: string[]): BackendRoute | nu
 const LEARNER_ID = /^[A-Za-z0-9_-]{1,40}$/;
 const ANSWER_ID = /^[1-9][0-9]{0,9}$/;
 
-/** `segments` đã bỏ tiền tố `demo`. Chỉ đọc: hồ sơ người học và bài làm sinh giả lập. */
+/**
+ * `segments` đã bỏ tiền tố `demo`. Đọc hồ sơ người học và bài làm sinh giả lập;
+ * ghi duy nhất mục tiêu và lịch học từ màn Cài đặt (PATCH learners/{id}/profile).
+ */
 function resolveDemo(method: string, segments: string[]): BackendRoute | null {
-  const [resource, id, ...rest] = segments;
-  if (method !== "GET" || rest.length > 0) return null;
+  const [resource, id, sub, ...rest] = segments;
+  if (rest.length > 0) return null;
+  if (method === "PATCH" && resource === "learners" && id !== undefined && LEARNER_ID.test(id) && sub === "profile") {
+    return route("exercises", `/api/demo/learners/${id}/profile`, "json");
+  }
+  if (method !== "GET" || sub !== undefined) return null;
   if (resource === "learners") {
     if (id === undefined) return route("exercises", "/api/demo/learners", "none");
     return LEARNER_ID.test(id) ? route("exercises", `/api/demo/learners/${id}`, "none") : null;

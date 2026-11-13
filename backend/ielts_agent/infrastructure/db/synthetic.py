@@ -145,6 +145,20 @@ def summarize_errors(rows: list[dict]) -> list[dict]:
             for code, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))]
 
 
+# Weekday indexes 0 = Sunday ... 6 = Saturday. The dataset stores only how many rest days a learner
+# takes; until the learner picks days in Settings, rest falls on the weekend first.
+_DEFAULT_REST_ORDER = [0, 6, 5, 4, 3, 2, 1]
+
+
+def rest_weekdays(row: dict) -> list[int]:
+    chosen = (row.get("raw") or {}).get("rest_weekdays")
+    if isinstance(chosen, list) and all(isinstance(day, int) and 0 <= day <= 6 for day in chosen):
+        return sorted(set(chosen))
+    count = row.get("rest_days")
+    count = count if isinstance(count, int) and 0 <= count <= 6 else 0
+    return sorted(_DEFAULT_REST_ORDER[:count])
+
+
 def learner_view(row: dict) -> dict:
     bands = {skill: _number(band) for skill, band in (row.get("bands") or {}).items()}
     return {
@@ -158,6 +172,7 @@ def learner_view(row: dict) -> dict:
         "target_band": _number(row.get("target_band")),
         "hours_per_week": _number(row.get("hours_per_week")),
         "rest_days": row.get("rest_days"),
+        "rest_weekdays": rest_weekdays(row),
         "exam_date": _iso(row.get("exam_date")),
         "joined_at": _iso(row.get("joined_at")),
         "placement_at": _iso(row.get("placement_at")),
@@ -203,6 +218,22 @@ class SyntheticStore:
                               (learner_id,))
         return {**learner_view(rows[0]), "answers": [summarize_answer(a) for a in answers],
                 "error_summary": summarize_errors(answers)}
+
+    def update_profile(self, learner_id: str, *, target_band: float, exam_date, hours_per_week: float,
+                       rest_weekdays: list[int]) -> dict | None:
+        """Settings write-back: goal, exam date and schedule. ``rest_days`` keeps the dataset's count."""
+        days = sorted(set(rest_weekdays))
+        try:
+            with self.bank._connection() as connection:
+                row = connection.execute(
+                    """UPDATE synthetic_demo.learners
+                       SET target_band = %s, exam_date = %s, hours_per_week = %s, rest_days = %s,
+                           raw = jsonb_set(raw, '{rest_weekdays}', to_jsonb(%s::int[]))
+                       WHERE learner_id = %s RETURNING learner_id""",
+                    (target_band, exam_date, hours_per_week, len(days), days, learner_id)).fetchone()
+        except (psycopg.errors.UndefinedTable, BankNotInitializedError):
+            raise SyntheticDataUnavailable("synthetic_demo has not been imported") from None
+        return self.get_learner(learner_id) if row else None
 
     def list_answers(self, *, skill: str | None, learner_id: str | None, review: bool | None, limit: int, offset: int) -> dict:
         where, params = [], []

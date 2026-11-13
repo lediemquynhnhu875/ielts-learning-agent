@@ -111,3 +111,18 @@ export function toReviewCase(answer: DemoAnswer): ReviewCase {
     })),
   };
 }
+
+const DIMENSION_LABELS: Record<string, string> = {
+  task_response: "Task Response",
+  coherence: "Coherence and Cohesion",
+  lexical_resource: "Lexical Resource",
+  grammar: "Grammatical Range and Accuracy",
+};
+
+/** Tiêu chí Writing thấp nhất trong hồ sơ (UC01 bước 7); hòa thì lấy theo thứ tự backend trả. */
+export function weakestDimension(dimensions: Record<string, number | null>): string | null {
+  const scored = Object.entries(dimensions).filter((entry): entry is [string, number] => entry[1] !== null);
+  if (!scored.length) return null;
+  const [key] = scored.reduce((low, cur) => (cur[1] < low[1] ? cur : low));
+  return DIMENSION_LABELS[key] ?? key;
+}

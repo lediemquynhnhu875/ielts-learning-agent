@@ -1,9 +1,13 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ChevronRightIcon } from "@/components/icons";
 import { LearnerOnly } from "@/components/learner-only";
 import { BandValue, EstimateNote, PageHeader, Panel, PillLink, SkillTile } from "@/components/ui";
+import { weakestDimension } from "@/features/demo/labels";
+import { loadDemoLearner } from "@/features/demo/load";
+import { DemoDataError, SyntheticSource } from "@/features/demo/states";
 import { formatDate } from "@/lib/format";
-import { mockPlacement, placementSections } from "@/mock-data/learner";
+import { placementSections } from "@/mock-data/learner";
 import { mockSession } from "@/mock-data/session";
 
 /**
@@ -20,23 +24,9 @@ export default function Page() {
         subtitle={`Bài rút gọn 4 kỹ năng, khoảng ${total} phút. Thoát giữa chừng vẫn lưu tiến độ; phần đã xong vẫn được chấm.`}
       />
 
-      {mockPlacement.status === "done" && (
-        <Panel title={`Kết quả lần trước · ${formatDate(mockPlacement.takenAt!)}`}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {placementSections.map((s) => (
-              <div key={s.skill} className="glass-card flex items-center gap-3 rounded-[18px] px-4 py-3">
-                <SkillTile skill={s.skill} size={32} />
-                <span className="flex-1 font-semibold">{s.title}</span>
-                <BandValue band={mockPlacement.bands[s.skill]} className="text-xl" />
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-muted">
-            Tiêu chí yếu nhất: <b className="text-navy-deep">{mockPlacement.weakestCriterion}</b>. Kế hoạch học đầu tiên được lập từ kết quả này.
-          </p>
-          <EstimateNote className="mt-1" />
-        </Panel>
-      )}
+      <Suspense fallback={null}>
+        <LastResult />
+      </Suspense>
 
       <Panel title="Các phần">
         <ol className="flex flex-col gap-2">
@@ -68,5 +58,36 @@ export default function Page() {
         </div>
       </Panel>
     </div>
+  );
+}
+
+/** Kết quả lần trước: cùng hồ sơ PostgreSQL với trang chủ (ngày làm, band từng kỹ năng, tiêu chí yếu nhất). */
+async function LastResult() {
+  const result = await loadDemoLearner();
+  if ("error" in result) return <DemoDataError message={result.error} status={result.status} />;
+  const learner = result.data;
+  if (!learner.placement_at) return null;
+  const weakest = weakestDimension(learner.profile_dimensions);
+  return (
+    <Panel title={`Kết quả lần trước · ${formatDate(learner.placement_at)}`}>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {placementSections.map((s) => (
+          <div key={s.skill} className="glass-card flex items-center gap-3 rounded-[18px] px-4 py-3">
+            <SkillTile skill={s.skill} size={32} />
+            <span className="flex-1 font-semibold">{s.title}</span>
+            <BandValue band={learner.bands[s.skill] ?? null} className="text-xl" />
+          </div>
+        ))}
+      </div>
+      {weakest && (
+        <p className="mt-3 text-sm text-muted">
+          Tiêu chí Writing yếu nhất: <b className="text-navy-deep">{weakest}</b>. Kế hoạch học đầu tiên được lập từ kết quả này.
+        </p>
+      )}
+      <div className="mt-1 flex flex-col gap-0.5">
+        <EstimateNote />
+        <SyntheticSource learnerId={learner.learner_id} />
+      </div>
+    </Panel>
   );
 }

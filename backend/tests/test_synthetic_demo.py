@@ -158,3 +158,37 @@ def test_missing_synthetic_schema_returns_503():
     with client_for(FakeStore(available=False)) as client:
         response = client.get("/api/demo/learners", headers=AUTH)
     assert response.status_code == 503 and "import_synthetic" in response.json()["detail"]
+
+
+def test_rest_weekdays_default_to_weekend_then_follow_saved_choice():
+    from ielts_agent.infrastructure.db.synthetic import rest_weekdays
+    assert rest_weekdays({"rest_days": 2, "raw": {}}) == [0, 6]
+    assert rest_weekdays({"rest_days": 1, "raw": {}}) == [0]
+    assert rest_weekdays({"rest_days": None, "raw": {}}) == []
+    assert rest_weekdays({"rest_days": 2, "raw": {"rest_weekdays": [3, 1]}}) == [1, 3]
+
+
+class ProfileStore(FakeStore):
+    def update_profile(self, learner_id, **fields):
+        self.calls.append(("profile", learner_id, fields))
+        return {"learner_id": learner_id, **fields} if learner_id == "L-0001" else None
+
+
+def test_profile_update_writes_goal_and_schedule():
+    store = ProfileStore()
+    body = {"target_band": 7.5, "exam_date": "2027-02-07", "hours_per_week": 6.0, "rest_weekdays": [0, 3]}
+    with client_for(store) as client:
+        assert client.patch("/api/demo/learners/L-0001/profile", json=body).status_code == 401
+        response = client.patch("/api/demo/learners/L-0001/profile", json=body, headers=AUTH)
+        assert client.patch("/api/demo/learners/L-9999/profile", json=body, headers=AUTH).status_code == 404
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    assert store.calls[0][2]["target_band"] == 7.5 and str(store.calls[0][2]["exam_date"]) == "2027-02-07"
+
+
+@pytest.mark.parametrize("patch", [{"target_band": 7.3}, {"target_band": 10}, {"hours_per_week": 0},
+                                   {"rest_weekdays": [7]}, {"rest_weekdays": [1, 1]},
+                                   {"rest_weekdays": [0, 1, 2, 3, 4, 5, 6]}, {"extra": 1}])
+def test_profile_update_rejects_invalid_values(patch):
+    body = {"target_band": 7.0, "exam_date": None, "hours_per_week": 6.0, "rest_weekdays": [0], **patch}
+    with client_for(ProfileStore()) as client:
+        assert client.patch("/api/demo/learners/L-0001/profile", json=body, headers=AUTH).status_code == 422

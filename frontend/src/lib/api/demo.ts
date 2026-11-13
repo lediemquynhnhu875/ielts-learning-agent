@@ -76,6 +76,8 @@ export type DemoLearner = {
   target_band: number | null;
   hours_per_week: number | null;
   rest_days: number | null;
+  /** Ngày nghỉ trong tuần, 0 = Chủ nhật … 6 = Thứ bảy. */
+  rest_weekdays: number[];
   exam_date: string | null;
   joined_at: string | null;
   placement_at: string | null;
@@ -115,4 +117,20 @@ export function listDemoAnswers(filter: DemoAnswerFilter, fetchImpl: typeof fetc
 
 export function getDemoAnswer(id: number, fetchImpl: typeof fetch = fetch) {
   return request<DemoAnswer>(`/demo/answers/${id}`, { method: "GET" }, fetchImpl);
+}
+
+export type DemoProfileUpdate = {
+  target_band: number;
+  exam_date: string | null;
+  hours_per_week: number;
+  rest_weekdays: number[];
+};
+
+/** Lưu mục tiêu và lịch học từ màn Cài đặt; trả hồ sơ mới. */
+export function updateDemoProfile(id: string, body: DemoProfileUpdate, fetchImpl: typeof fetch = fetch) {
+  return request<DemoLearner>(
+    `/demo/learners/${encodeURIComponent(id)}/profile`,
+    { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+    fetchImpl,
+  );
 }

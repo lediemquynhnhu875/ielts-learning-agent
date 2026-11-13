@@ -16,11 +16,13 @@ trên máy local ngày 13/11/2026; dữ liệu PostgreSQL, audio, SQLite và key
 | http://127.0.0.1:3000/writing/wr-001 | Giao diện Writing Next.js: đề mẫu, Task 2 gọi backend live; bài viết phải phù hợp đề trên màn hình. |
 | http://127.0.0.1:8000/docs | API bài, lượt làm, trace; API riêng tư cần Authorize bằng token local. |
 
-Trang chủ, Thống kê, Duyệt điểm và trang bài làm `/history/{id}` **đọc PostgreSQL**
+Trang chủ, Thống kê, Cài đặt, Kiểm tra đầu vào (kết quả lần trước), Duyệt điểm và trang bài làm `/history/{id}` **đọc PostgreSQL**
 (schema `synthetic_demo`, xem mục dữ liệu sinh bên dưới) qua `GET :8000/api/demo/...`:
 hồ sơ người học giả lập, band, bài làm, lỗi gộp thành điểm yếu và hàng đợi duyệt.
 Kế hoạch tuần, thẻ ôn, tỉ lệ đúng Reading/Listening ở Thống kê vẫn là mẫu và có ghi
-“mẫu giả lập”. Câu bị báo sai, Kiểm tra đầu vào, tài khoản và đăng nhập vẫn là **mock**.
+“mẫu giả lập”. Cài đặt lưu mục tiêu, ngày thi, giờ học mỗi tuần và ngày nghỉ vào cùng hồ sơ
+(`PATCH /api/demo/learners/{id}/profile`), nên trang chủ và Thống kê đổi theo; lựa chọn lưu audio
+chỉ giữ trong trình duyệt. Câu bị báo sai, đăng nhập và đăng ký vẫn là **mock**.
 Quyết định Duyệt/Sửa/Từ chối trên `/reviews/{id}` chưa ghi vào DB (chưa có đăng nhập
 giáo viên để kiểm quyền); không lấy thao tác này làm bằng chứng người duyệt thật.
 Màn `/reviews` chỉ hiện khi `mockSession = mockTeacher` trong `frontend/src/mock-data/session.ts`.
