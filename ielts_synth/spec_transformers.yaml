@@ -21,22 +21,42 @@ paths:
 llm:
   backend: transformers
   taxonomy_mode: cached_prefix  # hoac inline_subset
+  two_step: true                # B1: LLM viet bai sach; B2: inject_errors.py chen loi bang quy tac
   models:
     writing: ["Qwen/Qwen2-7B-Instruct"]
     speaking: ["Qwen/Qwen2-7B-Instruct"]
   max_tokens: 3000
   temperature: 0.7
   top_p: 0.9
-  max_attempts: 3
+  max_attempts: 5
   repair_rounds: 1
+  band_evaluator_model: "Qwen/Qwen2.5-7B-Instruct"  # nap rieng sau khi unload generator
+  evaluator_max_input_tokens: 4096
+  evaluator_max_new_tokens: 512
 
 prompt_versions:
   writing: wr_ans_v1
   speaking: sp_ans_v1
 
 validation:
-  min_adherence: 0.5           # ti le loi ke hoach xuat hien dung (ngoai ra thu lai)
-  max_bad_snippet_rate: 0.3    # ti le snippet khong phai chuoi con cua bai
+  min_adherence: 0.70          # ty le SPAN da xac minh / so SPAN du kien
+  max_len_ratio: 1.25         # bai Writing toi da = target_words x 1.2
+  max_bad_snippet_rate: 0.0    # snippet sai chinh xac: reject
+  style_tolerance: 0.25         # hard style constraints; khong them tolerance ngam dinh
+  accept_best_on_style_fail: true # khong promote bai fail hard validation thanh ok
+  require_band_validation: true    # evaluator chay o phase rieng sau generation
+  max_band_drift: 1.0          # nguong drift de human review/evaluator gate
+  flag_validation_mode: conservative_heuristic
+  soft_style_tolerance: 0.25
+  soft_min_adherence: 0.60
+
+# --------------------------- Grid sinh bai Writing -------------------
+generation_grid:
+  bands: [4.0, 5.0, 6.0, 7.0, 8.0]   # 5 moc band dai dien, tiet kiem tai nguyen
+  learners_per_task_band: 3          # 3 learner rieng cho moi task x band
+  pilot_tasks_per_type: {task1: 1, task2: 1}
+  full_tasks_per_type: {task1: 2, task2: 3}
+  dev_task_fraction: 0.20             # split theo task_id de tranh prompt leakage
 
 # --------------------------- Quan the learner (muc 3.5) ------------
 population:
@@ -89,15 +109,15 @@ writing:
       mid:  [WRI.TR.UNDEVELOPED_IDEA, WRI.CC.MECHANICAL_LINKER, WRI.LEX.MEMORIZED_PHRASES]
       high: [WRI.CC.MECHANICAL_LINKER]
   band_profiles:   # err_lo/err_hi = loi ngon ngu (GRA+LEX) tren 100 tu; flags = so ma cap diem/cau truc
-    - {band: 4.0, err_lo: 14.0, err_hi: 20.0, flags: [2, 3], structure: "very short simple sentences, many broken sentences; errors often block meaning", vocab: "very limited, repeats words, many misspellings", coherence: "few linking words; answer partly off-target or with very few ideas"}
-    - {band: 4.5, err_lo: 10.0, err_hi: 15.0, flags: [2, 3], structure: "mostly simple sentences; complex sentences are almost always wrong", vocab: "limited, frequent word-form mistakes", coherence: "very little linking; ideas are disconnected"}
-    - {band: 5.0, err_lo: 8.0,  err_hi: 12.0, flags: [1, 2], structure: "mostly simple sentences; complex sentences are often wrong", vocab: "repeats words, word-form errors", coherence: "mechanical linking; general ideas; weak conclusion"}
-    - {band: 5.5, err_lo: 6.0,  err_hi: 9.0,  flags: [1, 2], structure: "tries complex sentences but often gets them wrong", vocab: "limited range", coherence: "has paragraphs but ideas are weakly developed"}
-    - {band: 6.0, err_lo: 4.0,  err_hi: 6.0,  flags: [0, 1], structure: "mix of simple and complex sentences; errors seldom block meaning", vocab: "tries some less common words, some wrong collocations", coherence: "answers the task; ideas developed unevenly"}
-    - {band: 6.5, err_lo: 3.0,  err_hi: 4.5,  flags: [0, 1], structure: "fairly steady complex sentences", vocab: "adequate range; occasional word-choice slips", coherence: "clear position; fairly good linking"}
-    - {band: 7.0, err_lo: 1.5,  err_hi: 3.0,  flags: [0, 1], structure: "varied structures; errors are rare", vocab: "less common words with minor errors", coherence: "clear progression; consistent position"}
-    - {band: 7.5, err_lo: 0.8,  err_hi: 1.8,  flags: [0, 0], structure: "flexible and almost always accurate", vocab: "precise and fairly natural", coherence: "fully developed ideas; smooth linking"}
-    - {band: 8.0, err_lo: 0.3,  err_hi: 1.0,  flags: [0, 0], structure: "very flexible; errors very rare", vocab: "precise, natural, rare slips", coherence: "fully developed ideas; natural linking"}
+    - {band: 4.0, err_lo: 14.0, err_hi: 20.0, flags: [2, 3], structure: "very short simple sentences, many broken sentences; errors often block meaning", vocab: "very limited, repeats words, many misspellings", coherence: "few linking words; answer partly off-target or with very few ideas", task_achievement: "addresses only parts of the task; key information or position may be unclear"}
+    - {band: 4.5, err_lo: 10.0, err_hi: 15.0, flags: [2, 3], structure: "mostly simple sentences; complex sentences are almost always wrong", vocab: "limited, frequent word-form mistakes", coherence: "very little linking; ideas are disconnected", task_achievement: "addresses only parts of the task; key information or position may be unclear"}
+    - {band: 5.0, err_lo: 8.0,  err_hi: 12.0, flags: [1, 2], structure: "mostly simple sentences; complex sentences are often wrong", vocab: "repeats words, word-form errors", coherence: "mechanical linking; general ideas; weak conclusion", task_achievement: "addresses the main task but coverage is limited or ideas are weakly supported"}
+    - {band: 5.5, err_lo: 6.0,  err_hi: 9.0,  flags: [1, 2], structure: "tries complex sentences but often gets them wrong", vocab: "limited range", coherence: "has paragraphs but ideas are weakly developed", task_achievement: "addresses the main task but coverage is limited or ideas are weakly supported"}
+    - {band: 6.0, err_lo: 4.0,  err_hi: 6.0,  flags: [0, 1], structure: "mix of simple and complex sentences; errors seldom block meaning", vocab: "tries some less common words, some wrong collocations", coherence: "answers the task; ideas developed unevenly", task_achievement: "addresses the task overall; some key points may be unevenly developed"}
+    - {band: 6.5, err_lo: 3.0,  err_hi: 4.5,  flags: [0, 1], structure: "fairly steady complex sentences", vocab: "adequate range; occasional word-choice slips", coherence: "clear position; fairly good linking", task_achievement: "addresses the task overall; some key points may be unevenly developed"}
+    - {band: 7.0, err_lo: 1.5,  err_hi: 3.0,  flags: [0, 1], structure: "varied structures; errors are rare", vocab: "less common words with minor errors", coherence: "clear progression; consistent position", task_achievement: "covers the main requirements with a clear overview or position and relevant support"}
+    - {band: 7.5, err_lo: 0.8,  err_hi: 1.8,  flags: [0, 0], structure: "flexible and almost always accurate", vocab: "precise and fairly natural", coherence: "fully developed ideas; smooth linking", task_achievement: "covers the main requirements with a clear overview or position and relevant support"}
+    - {band: 8.0, err_lo: 0.3,  err_hi: 1.0,  flags: [0, 0], structure: "very flexible; errors very rare", vocab: "precise, natural, rare slips", coherence: "fully developed ideas; natural linking", task_achievement: "fully addresses the task with a clear overview or position and well-selected, developed support"}
 
 # --------------------------- Speaking ------------------------------
 speaking:
@@ -123,7 +143,7 @@ speaking:
     - {band: 8.0, err_lo: 0.3,  err_hi: 1.0,  flags: [0, 0], p1: [40, 70], p2: [270, 320], p3: [70, 105], wps: 2.60, pause_s: 0.5, stt_conf: 0.93, structure: "very flexible; errors very rare", vocab: "precise, natural, idiomatic", fluency: "effortless, fully developed answers"}
 
 # --------------------------- Luoi -----------------------------------
-pilot:                         # 9 Writing + 4 Speaking (muc 6.4)
+pilot:                         # Writing: 2 prompt x 5 band x 3 learner = 30; Speaking: 4
   writing:
     - {band: 4.0, task: task2}
     - {band: 4.5, task: task1}
@@ -136,7 +156,7 @@ pilot:                         # 9 Writing + 4 Speaking (muc 6.4)
     - {band: 8.0, task: task1}
   speaking: [4.0, 5.5, 6.5, 8.0]
 
-full:                          # 45 Writing + 18 Speaking
+full:                          # Writing: 5 prompt x 5 band x 3 learner = 75; Speaking: 18
   writing_per_band: {task2: 3, task1: 2}
   writing_dev_per_band: [2, 1, 2, 1, 2, 1, 2, 1, 2]   # 15 dev / 30 test
   speaking_per_band: 2

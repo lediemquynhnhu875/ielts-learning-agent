@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Sinh learner + persona + luoi (grid) bang code, KHONG goi LLM.
 
-  python build_grid.py --stage pilot     # 9 Writing + 4 Speaking
-  python build_grid.py --stage full      # 45 Writing + 18 Speaking
+  python build_grid.py --spec spec_transformers.yaml --stage pilot  # 30 Writing + 4 Speaking
+  python build_grid.py --spec spec_transformers.yaml --stage full   # 75 Writing + 18 Speaking
 
 Dau ra (data/): learners.json, grid_<stage>.json
 """
@@ -89,6 +89,11 @@ def build_learners(spec):
             "joined_at": joined.isoformat(timespec="seconds"),
             "placement_at": placement.isoformat(timespec="seconds"),
             "weaknesses": persona["weaknesses"],
+            # Hybrid learner profile: overall skill level plus learner-specific variation.
+            "profile_dimensions": {
+                dim: round_half(clip(lr.gauss(bands["writing"], 0.85), 4.0, 9.0))
+                for dim in ("grammar", "lexical_resource", "coherence", "task_response")
+            },
         })
     return learners
 
@@ -137,49 +142,121 @@ def pick(rng, items, usage, gusage, gkey, exclude):
     return c
 
 
+def persona_from_learner(learner):
+    """Keep a stable identity/profile across all tasks assigned to this learner."""
+    return {
+        "age": learner["age"],
+        "years_english": learner["years_english"],
+        "weaknesses": list(learner["weaknesses"]),
+        "profile_dimensions": dict(learner.get("profile_dimensions", {})),
+    }
+
+
+def select_writing_learners(learners, bands, n_per_band, seed):
+    """Select distinct learners for each anchor band; reuse them across tasks."""
+    rng = rng_for(seed, "writing_learner_assignment")
+    available = list(learners)
+    selected = {}
+    for band in bands:
+        # Prefer learners whose observed Writing skill is closest to the target band.
+        ranked = sorted(
+            available,
+            key=lambda learner: (
+                abs(float(learner["bands"]["writing"]) - float(band)),
+                rng.random(),
+            ),
+        )
+        chosen = ranked[:n_per_band]
+        if len(chosen) < n_per_band:
+            raise ValueError(
+                f"Not enough distinct learners for band {band}: "
+                f"need {n_per_band}, got {len(chosen)}"
+            )
+        selected[float(band)] = chosen
+        chosen_ids = {x["learner_id"] for x in chosen}
+        available = [x for x in available if x["learner_id"] not in chosen_ids]
+    return selected
+
+
+def choose_writing_tasks(spec, stage, t1, t2, seed):
+    """Choose a small base task set, then cross it with all target bands and learners."""
+    cfg = spec.get("generation_grid", {})
+    if stage == "pilot":
+        counts = cfg.get("pilot_tasks_per_type", {"task1": 1, "task2": 1})
+    else:
+        counts = cfg.get("full_tasks_per_type", spec["full"].get("writing_per_band", {"task1": 2, "task2": 3}))
+
+    rng = rng_for(seed, "writing_task_selection", stage)
+    usage, g1, g2 = collections.Counter(), collections.Counter(), collections.Counter()
+    selected, used = [], set()
+    for task_type, items, gusage, gkey in (
+        ("task1", t1, g1, "chart_type"),
+        ("task2", t2, g2, "question_type"),
+    ):
+        count = int(counts.get(task_type, 0))
+        for _ in range(count):
+            candidates = [x for x in items if x["task_id"] not in used]
+            if not candidates:
+                candidates = items
+            if not candidates:
+                raise ValueError(f"No Writing prompts available for {task_type}")
+            chosen = pick(rng, candidates, usage, gusage, gkey, set())
+            used.add(chosen["task_id"])
+            selected.append((task_type, chosen))
+    return selected
+
+
 def writing_cells(spec, stage, hints):
     seed, W = spec["project"]["seed"], spec["writing"]
     wp = read_json(spec["paths"]["writing_prompts"])
     t1 = [x for x in wp["task1"] if x["chart_type"] in W["task1_allowed_types"]]
     t2 = wp["task2"]
-    if stage == "pilot":
-        slots = [(float(e["band"]), e["task"]) for e in spec["pilot"]["writing"]]
-    else:
-        f = spec["full"]["writing_per_band"]
-        bands = [pr["band"] for pr in W["band_profiles"]]
-        slots = [(b, "task2") for b in bands for _ in range(f["task2"])] + \
-                [(b, "task1") for b in bands for _ in range(f["task1"])]
-        slots.sort(key=lambda s: (s[0], s[1]))
-    usage, g1, g2 = collections.Counter(), collections.Counter(), collections.Counter()
-    used_by_band = collections.defaultdict(set)
-    cells = []
-    for n, (band, task) in enumerate(slots, 1):
-        rng = rng_for(seed, "wcell", stage, n)
-        if task == "task1":
-            pr = pick(rng, t1, usage, g1, "chart_type", used_by_band[band])
-            sub = pr["chart_type"]
-        else:
-            pr = pick(rng, t2, usage, g2, "question_type", used_by_band[band])
-            sub = pr["question_type"]
-        used_by_band[band].add(pr["task_id"])
-        persona = sample_persona(rng, spec, band)
-        words = rng.randint(*W["length"][task])
-        cells.append({
-            "cell_id": f"W-{'P' if stage == 'pilot' else 'F'}-{n:03d}", "stage": stage,
-            "skill": "writing", "task_type": task, "task_id": pr["task_id"], "task_subtype": sub,
-            "intended_band": band, "split": "pilot" if stage == "pilot" else "test",
-            "persona": persona, "target_words": words, "min_words": W["min_words"][task],
-            "plan": make_plan(rng, spec, hints, "writing", band, task, words, persona),
-            "seed": seed})
-    if stage == "full":                         # chia dev/test theo tung band (15 dev)
-        rng = rng_for(seed, "wsplit")
-        bands = [pr["band"] for pr in W["band_profiles"]]
-        for b, nd in zip(bands, spec["full"]["writing_dev_per_band"]):
-            idx = [i for i, c in enumerate(cells) if c["intended_band"] == b]
-            for i in rng.sample(idx, nd):
-                cells[i]["split"] = "dev"
-    return cells
 
+    cfg = spec.get("generation_grid", {})
+    bands = [float(b) for b in cfg.get("bands", [4.0, 5.0, 6.0, 7.0, 8.0])]
+    n_per_band = int(cfg.get("learners_per_task_band", 3))
+    learners = read_json(f"{spec['paths']['out_dir']}/learners.json")
+    learner_groups = select_writing_learners(learners, bands, n_per_band, seed)
+    tasks = choose_writing_tasks(spec, stage, t1, t2, seed)
+
+    # In full mode, split by prompt/task_id so the same prompt never leaks across splits.
+    task_split = {pr["task_id"]: "test" for _, pr in tasks}
+    if stage == "full" and len(tasks) > 1:
+        rng_split = rng_for(seed, "writing_task_split")
+        n_dev = max(1, round(len(tasks) * float(cfg.get("dev_task_fraction", 0.2))))
+        dev_ids = {pr["task_id"] for _, pr in rng_split.sample(tasks, min(n_dev, len(tasks)))}
+        task_split.update({tid: ("dev" if tid in dev_ids else "test") for tid in task_split})
+
+    cells = []
+    n = 0
+    for task_type, pr in tasks:
+        subtype = pr["chart_type"] if task_type == "task1" else pr["question_type"]
+        for band in bands:
+            for replica, learner in enumerate(learner_groups[band], 1):
+                n += 1
+                rng = rng_for(seed, "wcell", stage, pr["task_id"], band, learner["learner_id"])
+                persona = persona_from_learner(learner)
+                words = rng.randint(*W["length"][task_type])
+                cells.append({
+                    "cell_id": f"W-{'P' if stage == 'pilot' else 'F'}-{n:04d}",
+                    "stage": stage,
+                    "skill": "writing",
+                    "task_type": task_type,
+                    "task_id": pr["task_id"],
+                    "task_subtype": subtype,
+                    "intended_band": band,
+                    "learner_id": learner["learner_id"],
+                    "learner_band": float(learner["bands"]["writing"]),
+                    "learner_profile_mode": "hybrid",
+                    "replica_index": replica,
+                    "split": "pilot" if stage == "pilot" else task_split[pr["task_id"]],
+                    "persona": persona,
+                    "target_words": words,
+                    "min_words": W["min_words"][task_type],
+                    "plan": make_plan(rng, spec, hints, "writing", band, task_type, words, persona),
+                    "seed": seed,
+                })
+    return cells
 
 def speaking_cells(spec, stage, hints):
     seed, S = spec["project"]["seed"], spec["speaking"]
