@@ -102,27 +102,10 @@ python scripts/check_phase2.py
 Script kiểm tra kho bài, WAV, cấu hình Speaking/Writing và proxy Next.js. PASS
 không thay thế việc thử micro hoặc chấm AI live trước buổi quay.
 
-## Kịch bản 8–10 phút
+## Kịch bản quay
 
-1. **30 giây:** giới thiệu ba luồng và nhãn mock. Tránh dành nhiều thời gian cho dashboard.
-2. **2 phút:** Kho đề → Reading đã tạo → nhập vài đáp án → reload → nộp → xem đúng/sai,
-   đáp án và evidence. Bài ngắn hiển thị raw score, không tự quy band IELTS.
-3. **1 phút:** Listening → nghe WAV → làm/nộp; giải thích audio đã qua TTS → STT → kiểm chứng
-   theo câu. Khi thi thử audio chỉ phát một lần; dùng chế độ Luyện nếu cần tua khi quay.
-4. **2 phút:** từ Kho đề ở cổng 3000 chọn Speaking đã phát hành → Bắt đầu Speaking → trả lời
-   micro (hoặc Luyện gõ chữ, ghi rõ điểm tạm tính) → tạm dừng/reload/tiếp tục → chấm → xem A/B
-   và bấm dẫn chứng để tô sáng trong transcript. Part 2 có ghi chú và thời gian chuẩn bị.
-   Cùng một giao diện Next.js suốt phiên; không mở trang Speaking standalone.
-5. **2 phút:** trang chủ/Thống kê của người học giả lập (điểm yếu gộp từ lỗi, bấm sang bài làm
-   có lỗi tô sáng), rồi đổi sang giáo viên mở Duyệt điểm: hàng đợi bài Writing có band model
-   độc lập lệch kịch bản, đọc từ PostgreSQL; nói rõ quyết định chưa ghi DB. Khi chứng minh kỹ thuật
-   LangGraph, dùng workflow API/test interrupt–restart–resume; ghi rõ grader trong test là stub.
-   Không nói thao tác duyệt mock đã cập nhật điểm thật. Bản tích hợp Speaking lần này gồm luồng
-   người học; chưa mở quyền duyệt giáo viên qua proxy khi chưa có đăng nhập thật.
-6. **1–2 phút:** từ Kho đề mở Writing Task 2, dùng bài phù hợp đề → xem kết quả A/B, moderator
-   và sửa lỗi ngay trong UI Next.js (server đã đặt chế độ Live).
-   Luồng live đã thử bằng bài sinh giả lập về làm việc tại nhà, 329 từ, trả `final` trong lần kiểm tra.
-   Điểm đó là kết quả AI của bài thử, chưa có nhãn giáo viên để đánh giá độ chính xác.
+Kịch bản theo phút, chức năng của người học và giáo viên, đối chiếu tiêu chí:
+[demo-script.md](demo-script.md).
 
 ## Bộ dữ liệu sinh và PostgreSQL
 
