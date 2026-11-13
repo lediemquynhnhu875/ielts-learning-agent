@@ -23,7 +23,7 @@ async function Review({ params }: { params: PageProps<"/reviews/[id]">["params"]
   const result = await loadDemoAnswer(Number(id));
   if ("error" in result) {
     if (result.status === 404) notFound();
-    return <DemoDataError message={result.error} />;
+    return <DemoDataError message={result.error} status={result.status} />;
   }
   if (result.data.skill !== "writing") notFound();
   return <ReviewSession item={toReviewCase(result.data)} />;

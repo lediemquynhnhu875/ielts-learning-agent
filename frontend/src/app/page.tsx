@@ -17,10 +17,10 @@ export default function Page() {
 
 async function Learner({ user }: { user: SessionUser }) {
   const result = await loadDemoLearner();
-  return "error" in result ? <DemoDataError message={result.error} /> : <LearnerHome user={user} learner={result.data} />;
+  return "error" in result ? <DemoDataError message={result.error} status={result.status} /> : <LearnerHome user={user} learner={result.data} />;
 }
 
 async function Teacher({ user }: { user: SessionUser }) {
   const result = await loadReviewQueue();
-  return "error" in result ? <DemoDataError message={result.error} /> : <TeacherHome user={user} queue={result.data} />;
+  return "error" in result ? <DemoDataError message={result.error} status={result.status} /> : <TeacherHome user={user} queue={result.data} />;
 }

@@ -19,7 +19,7 @@ async function Answer({ params }: { params: PageProps<"/history/[id]">["params"]
   const result = await loadDemoAnswer(Number(id));
   if ("error" in result) {
     if (result.status === 404) notFound();
-    return <DemoDataError message={result.error} />;
+    return <DemoDataError message={result.error} status={result.status} />;
   }
   return <AnswerView answer={result.data} />;
 }

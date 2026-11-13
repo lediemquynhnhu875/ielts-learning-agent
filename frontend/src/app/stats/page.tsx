@@ -22,7 +22,7 @@ export default function Page() {
 
 async function Learner() {
   const result = await loadDemoLearnerStats();
-  return "error" in result ? <DemoDataError message={result.error} /> : <LearnerStats {...result.data} />;
+  return "error" in result ? <DemoDataError message={result.error} status={result.status} /> : <LearnerStats {...result.data} />;
 }
 
 async function Teacher() {

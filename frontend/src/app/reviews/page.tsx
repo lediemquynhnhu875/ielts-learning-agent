@@ -18,7 +18,7 @@ export default function Page() {
 
 async function Queue() {
   const result = await loadReviewQueue();
-  if ("error" in result) return <DemoDataError message={result.error} />;
+  if ("error" in result) return <DemoDataError message={result.error} status={result.status} />;
   const { total, items } = result.data;
   return (
     <div className="flex flex-col gap-5">
