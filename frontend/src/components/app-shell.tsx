@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Sidebar } from "@/components/sidebar/sidebar";
+import { DemoNotice } from "@/components/demo-notice";
 import { mockReportCount, mockSession } from "@/mock-data/session";
 
 /** Khung trang: nền, mảng màu mờ và thanh bên. Mảng màu nằm dưới vùng nội dung, không đặt sau thanh bên. */
@@ -14,7 +15,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <div className="relative flex gap-3 p-3 md:gap-7 md:p-6">
         <Sidebar user={mockSession} reportCount={mockReportCount} />
-        <main className="min-w-0 flex-1 py-1">{children}</main>
+        <main className="min-w-0 flex-1 py-1"><Suspense fallback={null}><DemoNotice /></Suspense>{children}</main>
       </div>
     </div>
   );

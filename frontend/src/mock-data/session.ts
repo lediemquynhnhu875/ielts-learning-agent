@@ -22,7 +22,7 @@ export const mockTeacher: SessionUser = { name: "Trần Thu Hà", role: "teacher
 export const mockLearner: SessionUser = { name: "Nguyễn Minh Anh", role: "learner" };
 
 /** Người dùng đang đăng nhập; `null` là chưa đăng nhập. */
-export const mockSession: SessionUser | null = mockTeacher; // đổi sang mockLearner hoặc null để xem các trạng thái khác của thanh bên
+export const mockSession: SessionUser | null = mockLearner; // đổi sang mockTeacher hoặc null để xem các trạng thái khác của thanh bên
 
 /** Số câu bị báo sai đang chờ xử lý (badge ở thanh bên). */
 export const mockReportCount = mockReports.length;

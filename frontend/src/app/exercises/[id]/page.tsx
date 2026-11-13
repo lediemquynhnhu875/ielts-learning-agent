@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SampleOnly } from "@/components/learner-only";
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { SpeakingStart } from "@/features/learner/speaking-start";
 import { DetailError, DetailSkeleton } from "@/features/exercise-detail/detail-states";
 import { loadReadingListeningDetail } from "@/features/exercise-detail/from-api";
 import { ReadingListeningDetail } from "@/features/exercise-detail/reading-listening-detail";
@@ -11,7 +12,7 @@ import { loadPlayable } from "@/features/reading-listening/load-playable";
 import { TestSession } from "@/features/reading-listening/test-session";
 import { ApiError } from "@/lib/api/errors";
 import { isUuid } from "@/lib/backend/proxy-rules";
-import { createServerFetch } from "@/lib/backend/server-fetch";
+import { backendConfig, createServerFetch } from "@/lib/backend/server-fetch";
 import { readingListeningExercises } from "@/mock-data/reading-listening";
 import { mockSession } from "@/mock-data/session";
 import { speakingExercises } from "@/mock-data/speaking";
@@ -46,7 +47,13 @@ async function Detail({ params }: { params: Params }) {
   if (!readingListening && !writing && !speaking) notFound();
   if (!isTeacher && writing) redirect(`/writing/${writing.id}`);
   if (!isTeacher && readingListening) return <SampleOnly title={readingListening.title} />;
-  if (!isTeacher) return <PagePlaceholder title="Làm bài" />;
+  // Speaking: màn bắt đầu, phòng thi chạy ở agent Speaking. Chỉ bộ đề đã xác nhận đến tay người học.
+  if (!isTeacher) {
+    if (speaking!.status !== "verified") notFound();
+    // Đọc SPEAKING_BACKEND_URL lúc có request, không đóng băng lúc build.
+    await connection();
+    return <SpeakingStart exercise={speaking!} examUrl={backendConfig().speakingUrl} />;
+  }
 
   if (readingListening) return <ReadingListeningDetail exercise={readingListening} />;
   if (writing) return <WritingDetail exercise={writing} />;

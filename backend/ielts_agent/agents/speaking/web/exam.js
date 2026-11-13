@@ -411,6 +411,11 @@
     capability = caps; el("exam-capabilities").textContent = caps.limitations;
     setupMode();
     for (const card of cards.cards) { const option = document.createElement("option"); option.value = card.id; option.textContent = card.title; el("exam-topic").append(option); }
+    // Mở từ frontend Next.js: ?topic=<cue card id>&mode=voice|text&save_audio=1 chọn sẵn chủ đề, loại phiên và lưu audio.
+    const link = new URLSearchParams(location.search);
+    if (cards.cards.some((card) => card.id === link.get("topic"))) el("exam-topic").value = link.get("topic");
+    if (["voice", "text"].includes(link.get("mode"))) { el("exam-mode").value = link.get("mode"); setupMode(); }
+    if (link.get("save_audio") === "1") el("save-audio").checked = true;
     const saved = localStorage.getItem("speaking-exam-session");
     if (saved) { try { accept(await api(`/api/exam/sessions/${saved}`)); } catch { error("Không tải được phiên đã lưu. Bạn có thể thử lại bằng cách tải lại trang hoặc bắt đầu phiên mới."); } }
   });
