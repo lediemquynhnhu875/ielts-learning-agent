@@ -5,6 +5,7 @@
  *   kèm lượt người nói và audio đã kiểm chứng của bài Listening (docs/listening-speaker-turns.md, docs/listening-azure-speech.md).
  * - `speaking/...`: agent Speaking, cổng 8010 (`/api/exam/...`).
  * - `writing/...`: prototype Writing, cổng 8765.
+ * - `demo/...`: dữ liệu sinh giả lập trong schema `synthetic_demo` (chỉ GET), cũng ở cổng 8000.
  * Mọi đường dẫn khác bị từ chối. `id` phải là UUID (backend cũng khai báo kiểu UUID), chặn chèn đường dẫn.
  *
  * Không mở: `teacher-review` của Speaking (backend không kiểm quyền) và các endpoint không có màn nhận
@@ -63,6 +64,24 @@ function resolveExercises(method: string, segments: string[]): BackendRoute | nu
   return null;
 }
 
+const LEARNER_ID = /^[A-Za-z0-9_-]{1,40}$/;
+const ANSWER_ID = /^[1-9][0-9]{0,9}$/;
+
+/** `segments` đã bỏ tiền tố `demo`. Chỉ đọc: hồ sơ người học và bài làm sinh giả lập. */
+function resolveDemo(method: string, segments: string[]): BackendRoute | null {
+  const [resource, id, ...rest] = segments;
+  if (method !== "GET" || rest.length > 0) return null;
+  if (resource === "learners") {
+    if (id === undefined) return route("exercises", "/api/demo/learners", "none");
+    return LEARNER_ID.test(id) ? route("exercises", `/api/demo/learners/${id}`, "none") : null;
+  }
+  if (resource === "answers") {
+    if (id === undefined) return route("exercises", "/api/demo/answers", "none");
+    return ANSWER_ID.test(id) ? route("exercises", `/api/demo/answers/${id}`, "none") : null;
+  }
+  return null;
+}
+
 /** `segments` đã bỏ tiền tố `speaking`. */
 function resolveSpeaking(method: string, segments: string[]): BackendRoute | null {
   const [first, id, action, answerId, ...rest] = segments;
@@ -109,5 +128,6 @@ export function resolveBackendRoute(method: string, segments: string[]): Backend
   const [prefix, ...rest] = segments;
   if (prefix === "speaking") return resolveSpeaking(method, rest);
   if (prefix === "writing") return resolveWriting(method, rest);
+  if (prefix === "demo") return resolveDemo(method, rest);
   return resolveExercises(method, segments);
 }

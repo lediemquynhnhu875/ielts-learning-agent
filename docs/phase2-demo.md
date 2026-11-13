@@ -16,10 +16,14 @@ trên máy local ngày 13/11/2026; dữ liệu PostgreSQL, audio, SQLite và key
 | http://127.0.0.1:3000/writing/wr-001 | Giao diện Writing Next.js: đề mẫu, Task 2 gọi backend live; bài viết phải phù hợp đề trên màn hình. |
 | http://127.0.0.1:8000/docs | API bài, lượt làm, trace; API riêng tư cần Authorize bằng token local. |
 
-Trang chủ, Thống kê (bao gồm Kế hoạch), Duyệt điểm Next.js, Câu bị báo sai,
-Kiểm tra đầu vào, tài khoản và đăng nhập vẫn là **mock**. Đã gắn nhãn dữ liệu giả lập.
-Đọc rõ khi quay: “Phần này minh họa giao diện và luồng dự kiến; dữ liệu chưa kết nối backend.”
-Không lấy màn `/reviews` của Next.js làm bằng chứng người duyệt thật.
+Trang chủ, Thống kê, Duyệt điểm và trang bài làm `/history/{id}` **đọc PostgreSQL**
+(schema `synthetic_demo`, xem mục dữ liệu sinh bên dưới) qua `GET :8000/api/demo/...`:
+hồ sơ người học giả lập, band, bài làm, lỗi gộp thành điểm yếu và hàng đợi duyệt.
+Kế hoạch tuần, thẻ ôn, tỉ lệ đúng Reading/Listening ở Thống kê vẫn là mẫu và có ghi
+“mẫu giả lập”. Câu bị báo sai, Kiểm tra đầu vào, tài khoản và đăng nhập vẫn là **mock**.
+Quyết định Duyệt/Sửa/Từ chối trên `/reviews/{id}` chưa ghi vào DB (chưa có đăng nhập
+giáo viên để kiểm quyền); không lấy thao tác này làm bằng chứng người duyệt thật.
+Màn `/reviews` chỉ hiện khi `mockSession = mockTeacher` trong `frontend/src/mock-data/session.ts`.
 
 **Giao diện demo chính là UI/UX trong `nhom-05/frontend`**, bắt đầu tại
 http://127.0.0.1:3000/exercises. Speaking đã tích hợp trực tiếp trong UI này,
@@ -34,7 +38,7 @@ trạng thái dự phòng nên người học không truy cập được.
 | RAG có nguồn | Speaking gọi `POST :8010/api/speaking/rubric/search` với `{"query":"fluency coherence hesitation repetition","criterion":"FC","top_k":2}`. Hiện `chunk_id`, `source_url`, `page`, `version` và điểm retrieval; khi chấm hiện descriptor refs và quote transcript. Corpus có nguồn chính thức, thuật toán là BM25 + LSA + RRF + feature rerank. |
 | Lưu state, dừng và chạy tiếp | Làm Reading vài câu, reload để thấy nháp; với Speaking ngay trên Next.js bấm tạm dừng rồi tiếp tục, reload vẫn mở lại phiên theo thẻ đề. LangGraph lưu checkpoint SQLite; khi chờ giáo viên, khởi động lại **8010**, mở lại phiên rồi duyệt. Giữ nguyên DB và phiên đang chờ. |
 | Nén context | Trên Speaking hiển thị `context_compression` trong kết quả chấm, gồm tokens trước/sau, budget, steps. Phiên ngắn có thể `applied=false`; không tuyên bố đã nén nếu chưa vượt budget. Test `test_context.py` kiểm tra trường hợp vượt budget. |
-| LangGraph và người duyệt | `grade → teacher_review (interrupt) → publish`; `GET :8010/api/exam/sessions/{session_id}/workflow` hiện thread, next, events và checkpoints. API giáo viên có thể resume cùng thread; màn `/reviews` Next.js hiện vẫn mock và chưa phải bằng chứng duyệt thật. Chỉ khi lệch điểm/dẫn chứng không đạt mới cần duyệt; không ép điểm AI để tạo ca lệch. |
+| LangGraph và người duyệt | `grade → teacher_review (interrupt) → publish`; `GET :8010/api/exam/sessions/{session_id}/workflow` hiện thread, next, events và checkpoints. API giáo viên có thể resume cùng thread; màn `/reviews` Next.js đọc hàng đợi thật từ PostgreSQL nhưng quyết định chưa ghi DB, chưa phải bằng chứng duyệt thật. Chỉ khi lệch điểm/dẫn chứng không đạt mới cần duyệt; không ép điểm AI để tạo ca lệch. |
 | ≥3 use case | Đề xuất trình bày **sinh và kiểm chứng bài (UC04)**, **chấm và phản hồi hai giám khảo**, **giáo viên giải quyết chênh lệch (UC03)**. Đối chiếu mã UC chấm với phân công chính thức của nhóm. Reading và Listening là hai nhánh của UC04, không tự tính là hai UC độc lập. Writing Task 2 live là một luồng chấm thật bổ sung. |
 
 Không cần liên hệ hay xin thêm key để chạy cấu hình local hiện tại. Nếu nhóm phân
@@ -107,7 +111,9 @@ không thay thế việc thử micro hoặc chấm AI live trước buổi quay.
    micro (hoặc Luyện gõ chữ, ghi rõ điểm tạm tính) → tạm dừng/reload/tiếp tục → chấm → xem A/B
    và bấm dẫn chứng để tô sáng trong transcript. Part 2 có ghi chú và thời gian chuẩn bị.
    Cùng một giao diện Next.js suốt phiên; không mở trang Speaking standalone.
-5. **2 phút:** minh họa màn Duyệt điểm của nhóm và nói rõ còn mock. Khi chứng minh kỹ thuật
+5. **2 phút:** trang chủ/Thống kê của người học giả lập (điểm yếu gộp từ lỗi, bấm sang bài làm
+   có lỗi tô sáng), rồi đổi sang giáo viên mở Duyệt điểm: hàng đợi bài Writing có band model
+   độc lập lệch kịch bản, đọc từ PostgreSQL; nói rõ quyết định chưa ghi DB. Khi chứng minh kỹ thuật
    LangGraph, dùng workflow API/test interrupt–restart–resume; ghi rõ grader trong test là stub.
    Không nói thao tác duyệt mock đã cập nhật điểm thật. Bản tích hợp Speaking lần này gồm luồng
    người học; chưa mở quyền duyệt giáo viên qua proxy khi chưa có đăng nhập thật.
@@ -143,7 +149,17 @@ không tạo bản ghi trùng. Không xóa các bản ghi cũ nếu lần nhập
 Schema gốc ngoài repo vẫn giữ nguyên. Bản dùng cho importer nằm ở
 `scripts/synthetic/schema.sql`, cập nhật upsert và chọn retry cuối. Không dùng
 ví dụ `\copy` text của schema gốc với JSON có ký tự escape; importer dùng Jsonb
-parameter để bảo toàn nội dung. Chưa nối dataset này vào các trang mock hay Planning.
+parameter để bảo toàn nội dung.
+
+Backend 8000 đọc dataset qua các endpoint chỉ đọc, cần cùng `API_TOKEN`:
+`GET /api/demo/learners`, `/api/demo/learners/{learner_id}` (hồ sơ, bài làm, `error_summary`),
+`/api/demo/answers?skill=&learner_id=&review=` và `/api/demo/answers/{answer_id}` (bài, lỗi, band
+theo tiêu chí của kịch bản và model độc lập). `review=true` lấy bài có
+`band_validation.status = drift_exceeded_review` (26 bài Writing). Trang chủ/Thống kê dùng
+`DEMO_LEARNER_ID` trong `frontend/.env.local` nếu có, mặc định người có nhiều bài nhất.
+Bài Speaking sinh không gắn learner và không có band model, nên không vào hàng đợi duyệt;
+dữ liệu không có mốc thời gian từng bài nên Thống kê không vẽ đường xu hướng band.
+Agent lập kế hoạch chưa đọc dataset này.
 
 ## Kiểm thử và bằng chứng local
 

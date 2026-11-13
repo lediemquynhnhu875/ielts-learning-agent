@@ -1,16 +1,31 @@
+import { Suspense } from "react";
 import { PillLink, PageHeader } from "@/components/ui";
+import { loadDemoLearnerStats, loadReviewQueue } from "@/features/demo/load";
+import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { LearnerStats } from "@/features/learner/learner-stats";
 import { TeacherStats } from "@/features/reviews/teacher-stats";
 import { mockSession } from "@/mock-data/session";
 
 export default function Page() {
-  if (mockSession?.role === "teacher") return <TeacherStats />;
-  if (mockSession) return <LearnerStats />;
+  if (!mockSession)
+    return (
+      <PageHeader
+        title="Thống kê"
+        subtitle="Đăng nhập để xem tiến độ band, điểm yếu và kế hoạch học của bạn."
+        aside={<PillLink href="/login">Đăng nhập</PillLink>}
+      />
+    );
   return (
-    <PageHeader
-      title="Thống kê"
-      subtitle="Đăng nhập để xem tiến độ band, điểm yếu và kế hoạch học của bạn."
-      aside={<PillLink href="/login">Đăng nhập</PillLink>}
-    />
+    <Suspense fallback={<DemoSkeleton label="Đang tải thống kê" />}>{mockSession.role === "teacher" ? <Teacher /> : <Learner />}</Suspense>
   );
+}
+
+async function Learner() {
+  const result = await loadDemoLearnerStats();
+  return "error" in result ? <DemoDataError message={result.error} /> : <LearnerStats {...result.data} />;
+}
+
+async function Teacher() {
+  const result = await loadReviewQueue();
+  return <TeacherStats queueCount={"error" in result ? null : result.data.total} />;
 }

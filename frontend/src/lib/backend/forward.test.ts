@@ -60,6 +60,16 @@ describe("forwardToBackend · UC-04", () => {
     },
   );
 
+  it("chuyển tiếp query của danh sách dữ liệu demo, không chuyển query của bản ghi đơn", async () => {
+    const backend = fakeBackend(new Response("{}"));
+    await run(new Request("http://x/api/backend/demo/answers?skill=writing&review=true"), ["demo", "answers"], backend);
+    await run(new Request("http://x/api/backend/demo/answers/54?x=1"), ["demo", "answers", "54"], backend);
+    expect(backend.calls.map((c) => c.url)).toEqual([
+      "http://127.0.0.1:8000/api/demo/answers?skill=writing&review=true",
+      "http://127.0.0.1:8000/api/demo/answers/54",
+    ]);
+  });
+
   it.each(["", "server-token"])("GET danh sách chỉ dùng token từ cấu hình server: %s", async (token) => {
     const backend = fakeBackend(new Response("{}"));
     const request = new Request("http://x/api/backend/exercises", { headers: { authorization: "Bearer browser-token" } });

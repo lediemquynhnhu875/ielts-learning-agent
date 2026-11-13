@@ -1,16 +1,16 @@
 import { PageHeader, Panel, RatioBar } from "@/components/ui";
 import { statusCounts } from "@/mock-data/exercises";
 import { mockReports } from "@/mock-data/reports";
-import { disagreementStats, firstPassRate, reviewCases } from "@/mock-data/reviews";
+import { disagreementStats, firstPassRate } from "@/mock-data/reviews";
 
 /** Thống kê của giáo viên: tỉ lệ lệch A/B theo tiêu chí (UC03) và tỉ lệ qua kiểm chứng lần đầu (UC05). */
-export function TeacherStats() {
+export function TeacherStats({ queueCount }: { queueCount: number | null }) {
   const counts = statusCounts();
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Thống kê" subtitle="Chất lượng chấm điểm và kho đề, dùng để hiệu chỉnh prompt giám khảo và agent sinh đề." />
       <section className="grid gap-3 sm:grid-cols-4">
-        <Tile value={reviewCases.length} label="Ca chờ duyệt" />
+        <Tile value={queueCount ?? "—"} label="Ca chờ duyệt" />
         <Tile value={mockReports.length} label="Câu bị báo sai" />
         <Tile value={counts.verified} label="Bài đã xác nhận" />
         <Tile value={firstPassRate.generated} label="Câu đã sinh" />
@@ -54,7 +54,7 @@ export function TeacherStats() {
   );
 }
 
-function Tile({ value, label }: { value: number; label: string }) {
+function Tile({ value, label }: { value: number | string; label: string }) {
   return (
     <div className="glass-card rounded-[22px] px-5 py-4">
       <div className="text-[30px] font-extrabold leading-none tabular-nums">{value}</div>

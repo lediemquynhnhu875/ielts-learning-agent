@@ -23,11 +23,16 @@ export type ReviewCase = {
   skill: Extract<Skill, "writing" | "speaking">;
   title: string;
   learner: string;
-  submittedAt: string;
+  /** `null`: nguồn dữ liệu không có thời điểm nộp (dữ liệu sinh). */
+  submittedAt: string | null;
   reason: string;
   /** Câu trả lời / bài viết để giáo viên đối chiếu. */
   response: string;
   criteria: ReviewCriterion[];
+  /** Tên hai nguồn điểm; mặc định "Giám khảo A/B" (tên model ẩn). */
+  labels?: { a: string; b: string; note: string };
+  /** Đoạn tô thêm trong bài ngoài dẫn chứng của tiêu chí (ví dụ lỗi đã cài). */
+  highlights?: string[];
 };
 
 export const reviewCases: ReviewCase[] = [

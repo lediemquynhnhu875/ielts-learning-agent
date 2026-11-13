@@ -23,10 +23,12 @@ from ..agents.uc04.agent import GenerationError, UC04Agent
 from .routes.uc04 import create_router
 from .routes.practice import create_practice_router
 from .routes.listening import create_listening_router
+from .routes.demo import create_demo_router
+from ..infrastructure.db.synthetic import SyntheticStore
 from ..practice.service import PracticeError, PracticeService
 
 
-def create_app(*, settings: Settings | None = None, bank=None, agents=None, attempt_store=None, speech=None, audio_verifier=None, audio_publication=None) -> FastAPI:
+def create_app(*, settings: Settings | None = None, bank=None, agents=None, attempt_store=None, speech=None, audio_verifier=None, audio_publication=None, synthetic_store=None) -> FastAPI:
     settings = settings or Settings.from_env()
     bank = bank if bank is not None else Bank(settings.database_url)
     agents = agents if agents is not None else build_uc04_agents(settings)
@@ -82,6 +84,8 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
     publication = audio_publication if audio_publication is not None else AudioPublicationService(ListeningAudioStore(bank), speech_service, transcriber)
     app.include_router(create_listening_router(bank, speech_service, verifier, publication, authoring_enabled=bool(settings.api_token)),
                        dependencies=[Depends(authenticate)])
+    store = synthetic_store if synthetic_store is not None else SyntheticStore(bank)
+    app.include_router(create_demo_router(store), dependencies=[Depends(authenticate)])
     return app
 
 

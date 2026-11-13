@@ -1,19 +1,17 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TeacherOnly } from "@/components/teacher-only";
+import { toReviewCase } from "@/features/demo/labels";
+import { loadDemoAnswer } from "@/features/demo/load";
+import { DemoDataError, DemoSkeleton } from "@/features/demo/states";
 import { ReviewSession } from "@/features/reviews/review-session";
-import { reviewCases } from "@/mock-data/reviews";
 import { mockSession } from "@/mock-data/session";
 
-export function generateStaticParams() {
-  return reviewCases.map((c) => ({ id: c.id }));
-}
-
-/** Màn duyệt điểm (UC03). `params` đọc trong Suspense như các trang [id] khác. */
+/** Màn duyệt điểm (UC03) cho một bài Writing sinh. `params` đọc trong Suspense như các trang [id] khác. */
 export default function Page({ params }: PageProps<"/reviews/[id]">) {
   if (mockSession?.role !== "teacher") return <TeacherOnly title="Duyệt điểm" />;
   return (
-    <Suspense fallback={<div aria-busy="true" aria-label="Đang tải ca chấm" className="glass h-40 animate-pulse rounded-[32px] motion-reduce:animate-none" />}>
+    <Suspense fallback={<DemoSkeleton label="Đang tải ca chấm" />}>
       <Review params={params} />
     </Suspense>
   );
@@ -21,7 +19,12 @@ export default function Page({ params }: PageProps<"/reviews/[id]">) {
 
 async function Review({ params }: { params: PageProps<"/reviews/[id]">["params"] }) {
   const { id } = await params;
-  const item = reviewCases.find((c) => c.id === id);
-  if (!item) notFound();
-  return <ReviewSession item={item} />;
+  if (!/^[1-9][0-9]{0,9}$/.test(id)) notFound();
+  const result = await loadDemoAnswer(Number(id));
+  if ("error" in result) {
+    if (result.status === 404) notFound();
+    return <DemoDataError message={result.error} />;
+  }
+  if (result.data.skill !== "writing") notFound();
+  return <ReviewSession item={toReviewCase(result.data)} />;
 }

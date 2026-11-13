@@ -184,3 +184,22 @@ describe("resolveBackendRoute · tiền tố lạ", () => {
     expect(path("GET", ["Speaking", "cue-cards"])).toBeNull();
   });
 });
+
+describe("resolveBackendRoute · dữ liệu sinh giả lập (demo)", () => {
+  it("cho phép GET hồ sơ và bài làm, tới backend 8000", () => {
+    expect(resolveBackendRoute("GET", ["demo", "learners"])).toEqual({ target: "exercises", path: "/api/demo/learners", body: "none" });
+    expect(path("GET", ["demo", "learners", "L-0027"])).toBe("/api/demo/learners/L-0027");
+    expect(path("GET", ["demo", "answers"])).toBe("/api/demo/answers");
+    expect(path("GET", ["demo", "answers", "54"])).toBe("/api/demo/answers/54");
+  });
+
+  it("từ chối ghi, id sai dạng và đường dẫn thừa", () => {
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) expect(resolveBackendRoute(method, ["demo", "answers"])).toBeNull();
+    expect(resolveBackendRoute("GET", ["demo", "learners", "../x"])).toBeNull();
+    expect(resolveBackendRoute("GET", ["demo", "answers", "0"])).toBeNull();
+    expect(resolveBackendRoute("GET", ["demo", "answers", "1e3"])).toBeNull();
+    expect(resolveBackendRoute("GET", ["demo", "answers", "1", "x"])).toBeNull();
+    expect(resolveBackendRoute("GET", ["demo", "raw"])).toBeNull();
+    expect(resolveBackendRoute("GET", ["demo"])).toBeNull();
+  });
+});
