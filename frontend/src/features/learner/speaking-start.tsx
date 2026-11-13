@@ -19,16 +19,22 @@ const parts = [
   { part: "Part 3", time: "4–5 phút", line: "Câu hỏi đào sâu nối từ chính câu trả lời của bạn: hỏi lý do, so sánh, giả định, phản biện." },
 ];
 
+const MODES = [
+  ["voice", "Thi thử ghi âm", "Hai giám khảo chấm từ câu trả lời. Góp ý phát âm cần đồng ý gửi audio tới Azure."],
+  ["text", "Luyện gõ chữ", "Không phải thi thử. Không chấm Pronunciation, band ghi \"tạm tính\"."],
+] as const;
+
 /**
  * Màn bắt đầu và phòng Speaking trong UI Next.js, gọi agent qua proxy.
- * Giữ cue card của thẻ; thi thử chỉ ghi âm, gõ chữ là phiên luyện tập.
+ * Giữ cue card của thẻ; thi thử chỉ ghi âm, gõ chữ là phiên luyện tập (ui-rules #5).
+ * `exam`: mở từ trang Thi thử, chỉ có ghi âm và lưu phiên riêng với phiên luyện ở Kho đề.
  */
-export function SpeakingStart({ exercise }: { exercise: SpeakingExercise }) {
+export function SpeakingStart({ exercise, exam = false }: { exercise: SpeakingExercise; exam?: boolean }) {
   const [snapshot, setSnapshot] = useState<SpeakingSnapshot | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const locked = useRef(false);
-  const sessionKey = `speaking-session:${exercise.id}`;
+  const sessionKey = `${exam ? "speaking-mock-session" : "speaking-session"}:${exercise.id}`;
   const [mode, setMode] = useState<Mode>("voice");
   const [saveAudio, setSaveAudio] = useState(mockProfile.saveAudio);
   const [mic, setMic] = useState<"unknown" | "checking" | "ok" | "denied" | "missing">("unknown");
@@ -94,19 +100,25 @@ export function SpeakingStart({ exercise }: { exercise: SpeakingExercise }) {
     unknown: "Chưa kiểm tra micro.",
     checking: "Đang xin quyền micro…",
     ok: "Micro hoạt động.",
-    denied: "Trình duyệt chưa cho dùng micro. Cho phép ở biểu tượng ổ khóa trên thanh địa chỉ, hoặc chọn Luyện gõ chữ.",
-    missing: "Không tìm thấy micro. Có thể chọn Luyện gõ chữ: band ghi \"tạm tính\", không chấm Pronunciation.",
+    denied: exam
+      ? "Trình duyệt chưa cho dùng micro. Cho phép ở biểu tượng ổ khóa trên thanh địa chỉ; thi thử cần micro."
+      : "Trình duyệt chưa cho dùng micro. Cho phép ở biểu tượng ổ khóa trên thanh địa chỉ, hoặc chọn Luyện gõ chữ.",
+    missing: exam
+      ? "Không tìm thấy micro. Thi thử cần micro; không có micro thì luyện gõ chữ ở Kho đề."
+      : "Không tìm thấy micro. Có thể chọn Luyện gõ chữ: band ghi \"tạm tính\", không chấm Pronunciation.",
   }[mic];
 
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center gap-4 px-1">
-        <Link href="/exercises" aria-label="Về Kho đề" className="glass grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-navy">
+        <Link href={exam ? "/mock" : "/exercises"} aria-label={exam ? "Về Thi thử" : "Về Kho đề"} className="glass grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-navy">
           <ChevronLeftIcon size={18} />
         </Link>
         <SkillTile skill="speaking" size={44} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[26px] font-extrabold tracking-tight">Speaking: {exercise.title}</h1>
+          <h1 className="truncate text-[26px] font-extrabold tracking-tight">
+            {exam && "Thi thử · "}Speaking: {exercise.title}
+          </h1>
           <p className="text-sm text-muted">
             Part 1–3 · chủ đề {exercise.topic}
             {exercise.targetBand !== null && <> · band đề {formatBand(exercise.targetBand)}</>}
@@ -137,12 +149,7 @@ export function SpeakingStart({ exercise }: { exercise: SpeakingExercise }) {
             <fieldset>
               <legend className="mb-1.5 text-sm font-semibold">Loại phiên</legend>
               <div className="flex flex-col gap-2">
-                {(
-                  [
-                    ["voice", "Thi thử ghi âm", "Hai giám khảo chấm từ câu trả lời. Góp ý phát âm cần đồng ý gửi audio tới Azure."],
-                    ["text", "Luyện gõ chữ", "Không phải thi thử. Không chấm Pronunciation, band ghi \"tạm tính\"."],
-                  ] as const
-                ).map(([value, label, line]) => (
+                {MODES.filter(([value]) => !exam || value === "voice").map(([value, label, line]) => (
                   <label
                     key={value}
                     className={`flex cursor-pointer items-start gap-3 rounded-[16px] px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:outline-navy ${
