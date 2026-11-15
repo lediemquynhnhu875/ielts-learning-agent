@@ -73,7 +73,7 @@ export async function forwardToBackend(request: Request, segments: string[], con
   const prepared = await prepareBody(request, route, config);
   if (prepared instanceof Response) return prepared;
 
-  const binaryResponse = route.path.includes("/audio/");
+  const binaryResponse = route.path.includes("/audio/") || route.path.endsWith("/audio");
   const headers = new Headers({ accept: binaryResponse ? "*/*" : "application/json" });
   if (prepared.contentType) headers.set("content-type", prepared.contentType);
   if (route.target === "exercises" && config.token) headers.set("authorization", `Bearer ${config.token}`);
@@ -99,6 +99,9 @@ export async function forwardToBackend(request: Request, segments: string[], con
     const responseHeaders = new Headers({ "content-type": upstream.headers.get("content-type") ?? "application/json" });
     const length = upstream.headers.get("content-length");
     if (length) responseHeaders.set("content-length", length);
+    if (binaryResponse) responseHeaders.set("cache-control", "no-store");
+    const retryAfter = upstream.headers.get("retry-after");
+    if (retryAfter) responseHeaders.set("retry-after", retryAfter);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
     const timedOut = error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");

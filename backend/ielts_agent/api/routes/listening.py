@@ -32,7 +32,7 @@ class _ListeningRoute(APIRoute):
 
 
 def create_listening_router(bank, speech: AzureSpeech | None = None, verifier: ListeningAudioVerifier | None = None,
-                            publication=None, *, authoring_enabled: bool = True) -> APIRouter:
+                            publication=None, *, jobs=None, authoring_enabled: bool = True) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["Listening"], route_class=_ListeningRoute)
 
     def authoring():
@@ -145,6 +145,20 @@ def create_listening_router(bank, speech: AzureSpeech | None = None, verifier: L
         try:
             return wav(stored_audio(str(item_id))["audio"])
         except SpeechError as error:
+            if jobs is not None and error.code == "audio_not_verified":
+                try:
+                    status = jobs.enqueue(str(item_id))
+                except SpeechError as enqueue_error:
+                    return failure(enqueue_error)
+                if status == "pending":
+                    return Response(status_code=202, headers={"Cache-Control": "no-store", "Retry-After": "2"})
+                if status == "failed":
+                    return failure(SpeechError(503, "audio_generation_failed", "Audio generation exhausted its retries"))
+                # The worker may have published audio after the first read.
+                try:
+                    return wav(stored_audio(str(item_id))["audio"])
+                except SpeechError as latest_error:
+                    return failure(latest_error)
             return failure(error)
 
     @router.get("/exercises/{item_id}/audio/timings")

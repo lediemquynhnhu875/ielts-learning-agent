@@ -26,6 +26,7 @@ describe("resolveBackendRoute · UC-04", () => {
   it("cho phép đọc bài, đáp án và trace bằng GET với UUID, không có body", () => {
     expect(resolveBackendRoute("GET", ["exercises", ID])).toEqual({ target: "exercises", path: `/api/exercises/${ID}`, body: "none" });
     expect(path("GET", ["exercises", ID, "answers"])).toBe(`/api/exercises/${ID}/answers`);
+    expect(path("GET", ["exercises", ID, "audio"])).toBe(`/api/exercises/${ID}/audio`);
     expect(resolveBackendRoute("GET", ["traces", ID])?.target).toBe("exercises");
     expect(path("GET", ["traces", ID])).toBe(`/api/traces/${ID}`);
   });

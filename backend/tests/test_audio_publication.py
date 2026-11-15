@@ -245,6 +245,19 @@ def test_verified_stored_audio_and_public_timings_do_not_expose_private_answers(
     assert "answer_key" not in timings.text and "verification" not in timings.text and "recognized_excerpt" not in timings.text
 
 
+def test_worker_builds_missing_audio_and_reuses_saved_audio(publication_api):
+    client, bank, service, store, stt = publication_api
+    path = f"/api/exercises/{bank.item_id}/audio"
+    assert store.record is None
+    service.get_or_build(bank.item_id)
+    first = client.get(path, headers=AUTH)
+    assert first.status_code == 200 and first.content == store.record["audio"]
+    stt.recognition.complete = False
+    service.get_or_build(bank.item_id)
+    second = client.get(path, headers=AUTH)
+    assert second.status_code == 200 and second.content == first.content
+
+
 def test_failed_stored_pipeline_returns_no_audio_in_any_delivery_path(publication_api):
     client, bank, _, store, stt = publication_api
     stt.recognition.complete = False

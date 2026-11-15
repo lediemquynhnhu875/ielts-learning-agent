@@ -6,6 +6,7 @@ import hashlib
 import importlib
 import threading
 import traceback
+from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
 import psycopg
@@ -15,8 +16,9 @@ from ielts_agent.api.main import create_app
 from ielts_agent.core.config import Settings
 from ielts_agent.infrastructure.db.bank import Bank, BankNotInitializedError
 from ielts_agent.infrastructure.db import migrations
+from ielts_agent.infrastructure.db.audio_jobs import ListeningAudioJobs
 from tests.test_api import ApiBank
-from tests.test_bank import bank, _draft, _metadata, _request, _trace
+from tests.test_bank import bank, _draft, _listing_item, _metadata, _request, _trace
 from tests.test_pipeline import FakeAgents
 
 
@@ -151,6 +153,23 @@ def test_migration_ledger_and_multiple_initializers_preserve_history(bank):
     assert _ledger(bank) == original
 
 
+def test_listening_job_survives_new_worker_and_is_claimed_only_once(bank):
+    exercise = _listing_item(bank, "habitat", skill="listening")
+    publication = Mock()
+    queue = ListeningAudioJobs(bank, publication)
+    assert queue.enqueue(exercise["id"]) == "pending"
+    assert queue.enqueue(exercise["id"]) == "pending"
+
+    worker = ListeningAudioJobs(Bank(bank.database_url), publication)
+    competing_claims = []
+    publication.get_or_build.side_effect = lambda _: competing_claims.append(queue.run_one())
+    assert worker.run_one()
+    assert competing_claims == [False]
+    assert queue.enqueue(exercise["id"]) == "finished"
+    assert not worker.run_one()
+    publication.get_or_build.assert_called_once_with(exercise["id"])
+
+
 def test_pending_non_idempotent_migration_executes_once(bank, tmp_path, monkeypatch):
     directory = _migration_directory(tmp_path, monkeypatch)
     (directory / "003_once.sql").write_text(
@@ -173,6 +192,7 @@ def test_legacy_001_schema_upgrades_on_startup_without_content_loss(bank):
     # Only this fixture's UUID schema is affected. It now represents a legacy
     # install with 001's tables/data but no practice tables or migration ledger.
     with bank._connection() as connection:
+        connection.execute("DROP TABLE listening_audio_job")
         connection.execute("DROP TABLE listening_audio")
         connection.execute("DROP TABLE practice_answer")
         connection.execute("DROP TABLE practice_attempt")
@@ -181,7 +201,7 @@ def test_legacy_001_schema_upgrades_on_startup_without_content_loss(bank):
         assert client.get("/health").status_code == 200
     assert bank.get_item(exercise["id"]) == exercise
     assert bank.get_answers(exercise["id"]) == answers
-    assert set(_ledger(bank)) == {"001_uc04.sql", "002_practice.sql", "003_listening_audio.sql"}
+    assert set(_ledger(bank)) == {"001_uc04.sql", "002_practice.sql", "003_listening_audio.sql", "004_listening_audio_jobs.sql"}
     with bank._connection() as connection:
         assert connection.execute("SELECT count(*) AS count FROM practice_attempt").fetchone()["count"] == 0
 
@@ -190,7 +210,7 @@ def test_first_startup_creates_tables_in_an_empty_isolated_schema(bank):
     # This bank fixture owns a separate UUID-named schema, never the shared one.
     with bank._connection() as connection:
         connection.execute(
-            """DROP TABLE listening_audio, practice_answer, practice_attempt, validation_result,
+            """DROP TABLE listening_audio_job, listening_audio, practice_answer, practice_attempt, validation_result,
                question, question_group, content_item, uc04_trace, uc04_schema_migration"""
         )
     with TestClient(create_app(settings=Settings(), bank=bank, agents=ClosingAgents())) as client:
@@ -200,7 +220,7 @@ def test_first_startup_creates_tables_in_an_empty_isolated_schema(bank):
         response = client.post(f"/api/exercises/{exercise['id']}/attempts")
         assert response.status_code == 201
         assert response.json()["status"] == "in_progress"
-    assert set(_ledger(bank)) == {"001_uc04.sql", "002_practice.sql", "003_listening_audio.sql"}
+    assert set(_ledger(bank)) == {"001_uc04.sql", "002_practice.sql", "003_listening_audio.sql", "004_listening_audio_jobs.sql"}
 
 
 def test_failed_pending_batch_rolls_back_schema_and_ledger_then_can_retry(bank, tmp_path, monkeypatch):

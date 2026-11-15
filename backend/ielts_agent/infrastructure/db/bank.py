@@ -183,6 +183,8 @@ class Bank:
             self._validation(connection, item_id, None, "solver", {"status": "passed", "retained_questions": number})
             self._validation(connection, item_id, None, "dedup", dedup)
             self._write_trace(connection, saved_trace)
+            if request.skill == "listening":
+                connection.execute("INSERT INTO listening_audio_job (item_id) VALUES (%s)", (item_id,))
             result = self._get_item(connection, item_id)
         trace.clear()
         trace.update(saved_trace)

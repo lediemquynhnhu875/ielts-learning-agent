@@ -55,7 +55,7 @@ function resolveExercises(method: string, segments: string[]): BackendRoute | nu
 
   if (resource === "exercises" && sub === undefined) return route("exercises", `/api/exercises/${id}`, "none");
   if (resource === "exercises" && sub === "answers") return route("exercises", `/api/exercises/${id}/answers`, "none");
-  // Listening: chỉ mở GET (đọc). Các POST tạo/kiểm chứng audio là API biên soạn, cố ý không mở.
+  // Listening: chỉ mở các route GET. Các POST tạo/kiểm chứng audio là API biên soạn, cố ý không mở.
   if (resource === "exercises" && sub === "listening-turns") return route("exercises", `/api/exercises/${id}/listening-turns`, "none");
   if (timings) return route("exercises", `/api/exercises/${id}/audio/timings`, "none");
   if (resource === "exercises" && sub === "audio") return route("exercises", `/api/exercises/${id}/audio`, "none");

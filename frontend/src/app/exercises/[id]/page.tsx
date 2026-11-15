@@ -64,7 +64,7 @@ async function ApiDetail({ id }: { id: string }) {
     return <DetailError message={errorMessage(error)} />;
   }
   if (!detail) notFound();
-  return <ReadingListeningDetail exercise={detail} />;
+  return <ReadingListeningDetail exercise={detail} loadAudio />;
 }
 
 /** Người học: màn làm bài chế độ Luyện; trang server chỉ đọc skill, title, status (không gọi đáp án hay trace). */

@@ -1,10 +1,14 @@
 import type { ReadingListeningExercise } from "@/mock-data/reading-listening";
 import { DetailHeader } from "./detail-header";
+import { ListeningAudio } from "./listening-audio";
 import { PassageAndQuestions } from "./passage-and-questions";
 import { MetadataChips, SimilarityPanel, VerificationPanel } from "./verification-panels";
 
 /** Trang chi tiết bài Reading/Listening cho quản trị (màn 8 trong mock). */
-export function ReadingListeningDetail({ exercise }: { exercise: ReadingListeningExercise }) {
+export function ReadingListeningDetail({ exercise, loadAudio = false }: {
+  exercise: ReadingListeningExercise;
+  loadAudio?: boolean;
+}) {
   const questionCount = exercise.questionGroups.reduce((n, g) => n + g.questions.length, 0) || exercise.verification.solverRetained;
 
   return (
@@ -20,6 +24,9 @@ export function ReadingListeningDetail({ exercise }: { exercise: ReadingListenin
           </>
         }
       />
+      {exercise.skill === "listening" && loadAudio && (
+        <ListeningAudio key={exercise.id} exerciseId={exercise.id} />
+      )}
       <div className="grid grid-cols-1 items-start gap-5 min-[1150px]:grid-cols-[minmax(0,1fr)_340px]">
         <PassageAndQuestions exercise={exercise} />
         <div className="flex flex-col gap-5">
