@@ -91,3 +91,15 @@ Không nhập dữ liệu nhạy cảm khi gửi bài qua provider bên ngoài.
 2. Nhập rubric, cấu hình provider nhóm, chạy 3–5 bài thật.
 3. Ánh xạ schema/taxonomy và thay persistence bằng repository/API chung.
 4. Đánh giá trên dev/test có điểm người chấm, sau đó mới báo MAE/QWK.
+
+## Chấm Writing cho UC-09
+
+Backend thi thử gọi `POST /api/assess` với `mode="live"` cho từng task. Task 1 cần
+`task="task1"` và `visual` gồm `text` mô tả đầy đủ dữ liệu đã xuất bản, cùng `image_url`
+nếu có ảnh. URL ảnh dùng HTTPS hoặc dữ liệu inline PNG, JPEG, WebP. Các model A, B và
+moderator dùng cho Task 1 phải hỗ trợ ảnh đầu vào và JSON đầu ra. Task 2 dùng luồng hiện có.
+
+Nhập thêm `rubric-task1.json` bằng `python import_rubric.py OFFICIAL_PDF --task 1 --pages PAGE_LIST`.
+Thay `PAGE_LIST` bằng các số trang chứa bảng Task Achievement của PDF. Task 2 tiếp tục
+dùng `rubric.json`. Đặt hai file rubric cạnh `app.py`, cấu hình model và chạy dịch vụ
+ở địa chỉ `WRITING_BACKEND_URL` của backend thi thử, mặc định `http://127.0.0.1:8765`.

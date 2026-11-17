@@ -186,7 +186,7 @@ def test_health_is_public_even_with_wrong_credentials(api):
 
 @pytest.mark.parametrize("updates", [
     {"target_band": 6.3}, {"target_band": 9.5}, {"question_count": 7},
-    {"question_count": 14}, {"skill": "writing"}, {"completion_word_limit": 0},
+    {"question_count": 15}, {"skill": "writing"}, {"completion_word_limit": 0},
 ])
 def test_invalid_generation_requests_return_422_without_agent_work(api, updates):
     client, bank, agents = api

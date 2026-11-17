@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import re
 
 from .models import ExerciseDraft, GenerateRequest, Question
+from .listening_turns import part_speaker_count, split_script
 
 
 # Hyphenated words and contractions are one word, as are numeric values such as
@@ -84,8 +85,19 @@ def validate_rules(
     if not lower <= length <= upper:
         report.exercise_errors.append(f"text_word_count:{length};expected:{lower}-{upper}")
     count = len(draft.questions)
-    if not 8 <= count <= 13:
-        report.exercise_errors.append(f"question_count:{count};expected:8-13")
+    maximum = 14 if request.skill == "reading" else 13
+    if not 8 <= count <= maximum:
+        report.exercise_errors.append(f"question_count:{count};expected:8-{maximum}")
+    if request.listening_part is not None:
+        if count != 10:
+            report.exercise_errors.append("listening_part_requires_ten_questions")
+        expected_speakers = part_speaker_count(request.listening_part)
+        try:
+            speakers = len(split_script(draft.text).speakers)
+        except ValueError:
+            speakers = 0
+        if speakers != expected_speakers:
+            report.exercise_errors.append(f"listening_part_requires_speakers:{expected_speakers}")
     if enforce_requested_count and count != request.question_count:
         report.exercise_errors.append(f"requested_question_count:{request.question_count};actual:{count}")
     if len({question.kind for question in draft.questions}) < 3:

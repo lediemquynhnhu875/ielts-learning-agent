@@ -73,13 +73,17 @@ export async function forwardToBackend(request: Request, segments: string[], con
   const prepared = await prepareBody(request, route, config);
   if (prepared instanceof Response) return prepared;
 
-  const binaryResponse = route.path.includes("/audio/") || route.path.endsWith("/audio");
+  const binaryResponse = request.method === "GET" && (route.path.includes("/audio/") || route.path.endsWith("/audio"));
   const headers = new Headers({ accept: binaryResponse ? "*/*" : "application/json" });
   if (prepared.contentType) headers.set("content-type", prepared.contentType);
   if (route.target === "exercises" && config.token) headers.set("authorization", `Bearer ${config.token}`);
   // Token riêng của lượt làm chỉ đi tới endpoint lượt làm, không lộ sang backend hay endpoint khác.
   const attemptToken = request.headers.get("x-attempt-token");
   if (attemptToken && route.path.startsWith("/api/attempts/")) headers.set("x-attempt-token", attemptToken);
+  const mockSessionToken = request.headers.get("x-mock-session-token");
+  if (mockSessionToken && route.path.startsWith("/api/mock-exams/sessions/")) {
+    headers.set("x-mock-session-token", mockSessionToken);
+  }
 
   const fetchImpl = config.fetchImpl ?? fetch;
   try {
@@ -99,7 +103,7 @@ export async function forwardToBackend(request: Request, segments: string[], con
     const responseHeaders = new Headers({ "content-type": upstream.headers.get("content-type") ?? "application/json" });
     const length = upstream.headers.get("content-length");
     if (length) responseHeaders.set("content-length", length);
-    if (binaryResponse) responseHeaders.set("cache-control", "no-store");
+    if (binaryResponse || route.path.startsWith("/api/mock-exams")) responseHeaders.set("cache-control", "no-store");
     const retryAfter = upstream.headers.get("retry-after");
     if (retryAfter) responseHeaders.set("retry-after", retryAfter);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });

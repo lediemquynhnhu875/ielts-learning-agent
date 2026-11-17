@@ -56,24 +56,17 @@ class ListeningAudioStore:
         self.bank = bank
 
     def load_source(self, item_id: str) -> tuple[dict, dict] | None:
+        from .practice import PostgresAttemptStore
+
         with self.bank._connection() as connection:
             connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-            exercise = Bank._get_item(connection, item_id)
-            if exercise is None or exercise.get("skill") != "listening":
-                return None
-            answers = []
-            for row in connection.execute(
-                """SELECT id,number,answer_key,evidence_span FROM question
-                   WHERE item_id=%s ORDER BY number""", (item_id,)
-            ):
-                answers.append({"question_id": str(row["id"]), "number": row["number"],
-                                "answer_key": row["answer_key"]["answer"],
-                                "explanation": row["answer_key"]["explanation"],
-                                "evidence_span": row["evidence_span"]})
-            return exercise, {"item_id": item_id, "answers": answers}
+            source = PostgresAttemptStore._load_source(connection, item_id)
+            return source if source is not None and source[0]["skill"] == "listening" else None
 
     def save(self, item_id: str, source_hash: str, config_hash: str, audio: bytes,
              manifest: dict, verification: dict, status: str) -> dict:
+        from .mock_catalog import assemble_in_transaction
+
         if status not in {"blocked", "verified"}:
             raise ValueError("Audio status must be blocked or verified")
         if not isinstance(audio, bytes) or not 0 < len(audio) <= MAX_AUDIO_BYTES:
@@ -98,6 +91,8 @@ class ListeningAudioStore:
                 (str(uuid4()), item_id, status, source_hash, config_hash, audio_hash,
                  audio, Jsonb(manifest), Jsonb(verification)),
             ).fetchone()
+            if status == "verified":
+                assemble_in_transaction(connection)
             return _record(row, include_audio=False)
 
     def get(self, item_id: str) -> dict | None:

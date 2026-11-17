@@ -7,10 +7,11 @@ from tempfile import TemporaryDirectory
 import unittest
 import os
 from unittest.mock import patch
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from ielts_agent.agents.speaking.assessment import compute_overall, validate_assessment
+from ielts_agent.agents.speaking.assessment import compute_overall, empty_assessment, validate_assessment
 from ielts_agent.agents.speaking.grading import grade_session
 from ielts_agent.agents.speaking.server import app
 from ielts_agent.agents.speaking.sessions import SessionStore, make_session
@@ -78,6 +79,44 @@ class ExamTests(unittest.TestCase):
         self.assertNotIn("plan", state)
         self.assertIsNone(state["assessment"]["overall_band"])
         self.assertEqual(len(data["answers"]), 10)
+
+    def test_linked_uc09_session_is_idempotent_and_requires_trusted_grading(self):
+        service = {"Authorization": "Bearer private-service"}
+        teacher = {"Authorization": "Bearer private-teacher"}
+        with patch.dict(os.environ, {"UC09_SPEAKING_TOKEN": "private-service",
+                                     "UC09_SPEAKING_TEACHER_TOKEN": "private-teacher"}):
+            data = {"mock_session_id": str(uuid4()), "topic_id": "part2-skill"}
+            route = "/api/uc09/sessions"
+            self.assertEqual(self.client.post(route, json=data).status_code, 403)
+            first = self.client.post(route, json=data, headers=service)
+            self.assertEqual(first.status_code, 201, first.text)
+            self.assertEqual(self.client.post(route, json=data, headers=service).json(), first.json())
+            session_id = first.json()["id"]
+            linked = f"{route}/{session_id}"
+            learner = f"/api/exam/sessions/{session_id}"
+            self.assertEqual(self.client.get(linked).status_code, 403)
+            self.assertEqual(self.client.get(linked, headers=service).json(),
+                             {"submitted": False, "band": None, "review_pending": False})
+            saved = self.client.post(learner + "/audio-consent", json={"save_audio": True})
+            self.assertTrue(saved.json()["session"]["save_audio"])
+            with self.store.connection() as db:
+                state = self.store.read(db, session_id)
+                state.update(status="finished", current_question=None)
+                self.store.write(db, state)
+            self.assertEqual(self.client.post(learner + "/assessment").status_code, 403)
+            assessment = empty_assessment(state, "Test grading")
+            results = [{"grader_role": "A", "result": {"criteria": []}}]
+            with patch("ielts_agent.agents.speaking.exam_api.grade_session", side_effect=[
+                {"assessment": assessment, "graders": [], "retryable": True},
+                {"assessment": assessment, "graders": results, "retryable": False},
+            ]):
+                self.assertEqual(self.client.post(linked + "/assessment", headers=service).status_code, 503)
+                self.assertTrue(self.client.post(linked + "/assessment", headers=service).json()["review_pending"])
+            review = {"teacher_id": str(uuid4()), "action": "edit", "bands": {"FC": 7, "LR": 7, "GRA": 7, "PR": 6}}
+            self.assertEqual(self.client.post(learner + "/teacher-review", json=review).status_code, 403)
+            self.assertEqual(self.client.post(learner + "/teacher-review", json=review, headers=teacher).status_code, 200)
+            self.assertEqual(self.client.get(linked, headers=service).json(),
+                             {"submitted": True, "band": 7.0, "review_pending": False})
 
     def test_short_answers_are_prompted_and_bounded(self):
         data = self.new()

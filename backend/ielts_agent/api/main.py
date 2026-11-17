@@ -20,19 +20,26 @@ from ..listening.verification import ListeningAudioVerifier
 from ..listening.publication import AudioPublicationService
 from ..infrastructure.db.listening_audio import ListeningAudioStore
 from ..infrastructure.db.audio_jobs import ListeningAudioJobs
+from ..infrastructure.db.exercise_seed import load_exercise_bank_seeds
+from ..infrastructure.db.mock_catalog import MockCatalog
+from ..infrastructure.db.mock_sessions import PostgresMockSessions
 from ..core.config import Settings
 from ..bootstrap import build_uc04_agents
 from ..agents.uc04.agent import GenerationError, UC04Agent
 from .routes.uc04 import create_router
 from .routes.practice import create_practice_router
 from .routes.listening import create_listening_router
+from .routes.mock_exam import create_mock_router
 from ..practice.service import PracticeError, PracticeService
+from ..practice.mock_exam import MockExamService
+from ..practice.mock_grading import MockGraders
 
 
 logger = logging.getLogger(__name__)
 
 
-def create_app(*, settings: Settings | None = None, bank=None, agents=None, attempt_store=None, speech=None, audio_verifier=None, audio_publication=None) -> FastAPI:
+def create_app(*, settings: Settings | None = None, bank=None, agents=None, attempt_store=None, speech=None,
+               audio_verifier=None, audio_publication=None, mock_exam=None) -> FastAPI:
     settings = settings or Settings.from_env()
     bank = bank if bank is not None else Bank(settings.database_url)
     agents = agents if agents is not None else build_uc04_agents(settings)
@@ -43,6 +50,8 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
     verifier = audio_verifier if audio_verifier is not None else ListeningAudioVerifier(speech_service, transcriber)
     publication = audio_publication if audio_publication is not None else AudioPublicationService(ListeningAudioStore(bank), speech_service, transcriber)
     jobs = ListeningAudioJobs(bank, publication) if isinstance(bank, Bank) else None
+    if mock_exam is None and isinstance(bank, Bank):
+        mock_exam = MockExamService(MockCatalog(bank), PostgresMockSessions(bank), MockGraders())
 
     async def process_audio_jobs():
         while True:
@@ -54,9 +63,19 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
                 await asyncio.sleep(10)
             await asyncio.sleep(2)
 
+    async def process_mock_jobs():
+        while True:
+            try:
+                if await run_in_threadpool(mock_exam.grade_one):
+                    continue
+            except (psycopg.Error, BankNotInitializedError, OSError):
+                logger.exception("Mock exam grading queue is unavailable")
+                await asyncio.sleep(10)
+            await asyncio.sleep(2)
+
     @asynccontextmanager
     async def lifespan(app):
-        worker = None
+        workers = []
         try:
             if settings.database_auto_migrate:
                 try:
@@ -66,13 +85,21 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
                         "Automatic PostgreSQL migration failed. Check database availability and migration files; "
                         "run python -m ielts_agent.infrastructure.db.cli init for details."
                     ) from None
+            if settings.exercise_bank_auto_seed:
+                await run_in_threadpool(load_exercise_bank_seeds, bank)
+            if mock_exam is not None:
+                try:
+                    await run_in_threadpool(mock_exam.catalog.assemble)
+                except (psycopg.Error, BankNotInitializedError, OSError):
+                    logger.exception("Could not assemble mock exams at startup")
+                workers.append(asyncio.create_task(process_mock_jobs()))
             if jobs is not None:
-                worker = asyncio.create_task(process_audio_jobs())
+                workers.append(asyncio.create_task(process_audio_jobs()))
             yield
         finally:
-            if worker is not None:
+            for worker in workers:
                 worker.cancel()
-                await asyncio.gather(worker, return_exceptions=True)
+            await asyncio.gather(*workers, return_exceptions=True)
             if hasattr(agents, "close"):
                 agents.close()
 
@@ -106,6 +133,8 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
     app.include_router(create_listening_router(bank, speech_service, verifier, publication, jobs=jobs,
                                               authoring_enabled=bool(settings.api_token)),
                        dependencies=[Depends(authenticate)])
+    if mock_exam is not None:
+        app.include_router(create_mock_router(mock_exam), dependencies=[Depends(authenticate)])
     return app
 
 

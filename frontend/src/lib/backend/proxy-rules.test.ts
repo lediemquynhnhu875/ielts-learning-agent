@@ -83,6 +83,7 @@ describe("resolveBackendRoute · Speaking", () => {
     ["POST", ["speaking", "sessions"], "/api/exam/sessions", "json"],
     ["GET", ["speaking", "sessions", ID], `/api/exam/sessions/${ID}`, "none"],
     ["POST", ["speaking", "sessions", ID, "actions"], `/api/exam/sessions/${ID}/actions`, "json"],
+    ["POST", ["speaking", "sessions", ID, "audio-consent"], `/api/exam/sessions/${ID}/audio-consent`, "json"],
     ["POST", ["speaking", "sessions", ID, "text"], `/api/exam/sessions/${ID}/text`, "json"],
     ["POST", ["speaking", "sessions", ID, "voice"], `/api/exam/sessions/${ID}/voice`, "multipart"],
     ["GET", ["speaking", "sessions", ID, "audio", ANSWER], `/api/exam/sessions/${ID}/audio/${ANSWER}`, "none"],

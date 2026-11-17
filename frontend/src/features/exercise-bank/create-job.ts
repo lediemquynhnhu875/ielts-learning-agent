@@ -10,6 +10,7 @@ export type CreateRequest = {
   targetBand: number;
   questionCount: number;
   completionWordLimit: number;
+  listeningPart?: number;
 };
 
 export type CreateResult = { ok: true; card: ExerciseCard } | { ok: false; message: string; traceId: string | null };
@@ -21,6 +22,7 @@ export function toGenerateRequest(form: CreateRequest): GenerateRequest {
     target_band: form.targetBand,
     question_count: form.questionCount,
     completion_word_limit: form.completionWordLimit,
+    ...(form.listeningPart === undefined ? {} : { listening_part: form.listeningPart }),
   };
 }
 

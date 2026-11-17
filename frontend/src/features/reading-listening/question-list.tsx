@@ -2,7 +2,7 @@
 
 import { CheckIcon } from "@/components/icons";
 import type { AttemptExercise, AttemptQuestion, AttemptQuestionGroup } from "@/lib/api/attempts";
-import { choicesFor, groupedQuestions, instructionsShown, MAX_ANSWER_CHARS, stripRepeatedLimit } from "./questions";
+import { choicesFor, groupedQuestions, groupsOf, instructionsShown, MAX_ANSWER_CHARS, stripRepeatedLimit } from "./questions";
 
 type QuestionListProps = {
   exercise: AttemptExercise;
@@ -10,6 +10,8 @@ type QuestionListProps = {
   onChange: (questionId: string, value: string) => void;
   /** Đang chấm: khoá mọi ô. */
   disabled: boolean;
+  /** Thi thử đánh số liên tục và giữ thứ tự câu trong audio. */
+  exam?: { numberOffset: number; onFocus: (questionId: string) => void };
 };
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -17,9 +19,10 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 const card = "glass-card relative flex gap-3 rounded-[20px] p-3";
 
 /** Câu hỏi theo nhóm: chọn một (lựa chọn, T/F/NG) hoặc ô nhập chữ. Nhóm không có khung; mỗi câu là một thẻ. */
-export function QuestionList({ exercise, answers, onChange, disabled }: QuestionListProps) {
-  const groups = groupedQuestions(exercise);
+export function QuestionList({ exercise, answers, onChange, disabled, exam }: QuestionListProps) {
+  const groups = exam ? groupsOf(exercise) : groupedQuestions(exercise);
   const shown = instructionsShown(groups);
+  let number = exam?.numberOffset ?? 0;
   return (
     <div className="flex flex-col gap-3">
       {groups.map((group, i) => (
@@ -34,10 +37,11 @@ export function QuestionList({ exercise, answers, onChange, disabled }: Question
             <QuestionItem
               key={question.id}
               group={group}
-              question={question}
+              question={exam ? { ...question, number: ++number } : question}
               value={answers[question.id] ?? ""}
               onChange={(value) => onChange(question.id, value)}
               disabled={disabled}
+              onFocus={exam ? () => exam.onFocus(question.id) : undefined}
             />
           ))}
         </section>
@@ -52,9 +56,10 @@ type QuestionItemProps = {
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
+  onFocus?: () => void;
 };
 
-function QuestionItem({ group, question, value, onChange, disabled }: QuestionItemProps) {
+function QuestionItem({ group, question, value, onChange, disabled, onFocus }: QuestionItemProps) {
   const answered = value.trim() !== "";
   const promptId = `q-${question.id}`;
   const prompt = stripRepeatedLimit(question.prompt, group.instructions);
@@ -74,7 +79,7 @@ function QuestionItem({ group, question, value, onChange, disabled }: QuestionIt
 
   if (group.response_mode === "text") {
     return (
-      <div className={card}>
+      <div className={card} data-question-id={question.id} onFocus={onFocus}>
         {badge}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <label htmlFor={promptId} className="text-[15px] font-medium leading-relaxed">
@@ -100,7 +105,7 @@ function QuestionItem({ group, question, value, onChange, disabled }: QuestionIt
   const choices = choicesFor(group, question);
   const inline = group.response_mode === "classification";
   return (
-    <div className={card}>
+    <div className={card} data-question-id={question.id} onFocus={onFocus}>
       {badge}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <span id={promptId} className="text-[15px] font-medium leading-relaxed">

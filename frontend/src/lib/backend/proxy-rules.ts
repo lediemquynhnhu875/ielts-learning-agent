@@ -1,7 +1,7 @@
 /**
  * Danh sách endpoint backend mà route trung gian `/api/backend/...` được phép chuyển tiếp.
  * Ba backend, mỗi backend một tiền tố:
- * - `exercises`, `traces`, `attempts`: UC-04 (docs/uc04.md, docs/reading-listening-practice.md), cổng 8000;
+ * - `exercises`, `traces`, `attempts`, `mock-exams`: backend chính, cổng 8000;
  *   kèm lượt người nói và audio đã kiểm chứng của bài Listening (docs/listening-speaker-turns.md, docs/listening-azure-speech.md).
  * - `speaking/...`: agent Speaking, cổng 8010 (`/api/exam/...`).
  * - `writing/...`: prototype Writing, cổng 8765.
@@ -63,6 +63,30 @@ function resolveExercises(method: string, segments: string[]): BackendRoute | nu
   return null;
 }
 
+function resolveMockExam(method: string, segments: string[]): BackendRoute | null {
+  const [resource, id, action, part, leaf, ...rest] = segments;
+  if (!resource) return method === "GET" ? route("exercises", "/api/mock-exams", "none") : null;
+  if (isUuid(resource) && id === "sessions" && segments.length === 2) {
+    return method === "POST" ? route("exercises", `/api/mock-exams/${resource}/sessions`, "none") : null;
+  }
+  if (resource !== "sessions" || !id || !isUuid(id) || rest.length > 0) return null;
+  const base = `/api/mock-exams/sessions/${id}`;
+  if (!action) return method === "GET" ? route("exercises", base, "none") : null;
+  if (action === "audio" && part && /^[0-3]$/.test(part)) {
+    if (method === "GET" && leaf === undefined) return route("exercises", `${base}/audio/${part}`, "none");
+    if (method === "POST" && leaf === "complete") return route("exercises", `${base}/audio/${part}/complete`, "none");
+  }
+  if (action === "speaking" && part === "sync" && leaf === undefined && method === "POST") {
+    return route("exercises", `${base}/speaking/sync`, "none");
+  }
+  if (part !== undefined) return null;
+  if (action === "checkpoint" && method === "PATCH") return route("exercises", `${base}/checkpoint`, "json");
+  if (method === "POST" && ["start", "pause", "submit", "assistant"].includes(action)) {
+    return route("exercises", `${base}/${action}`, "json");
+  }
+  return null;
+}
+
 /** `segments` đã bỏ tiền tố `speaking`. */
 function resolveSpeaking(method: string, segments: string[]): BackendRoute | null {
   const [first, id, action, answerId, ...rest] = segments;
@@ -89,7 +113,7 @@ function resolveSpeaking(method: string, segments: string[]): BackendRoute | nul
   if (answerId !== undefined) return null;
 
   if (method === "POST") {
-    if (action === "actions" || action === "text" || action === "assessment") return route("speaking", `${base}/${action}`, "json");
+    if (["actions", "audio-consent", "text", "assessment"].includes(action)) return route("speaking", `${base}/${action}`, "json");
     if (action === "voice") return route("speaking", `${base}/voice`, "multipart");
   }
   if (method === "GET" && action === "export") return route("speaking", `${base}/export`, "none");
@@ -109,5 +133,6 @@ export function resolveBackendRoute(method: string, segments: string[]): Backend
   const [prefix, ...rest] = segments;
   if (prefix === "speaking") return resolveSpeaking(method, rest);
   if (prefix === "writing") return resolveWriting(method, rest);
+  if (prefix === "mock-exams") return resolveMockExam(method, rest);
   return resolveExercises(method, segments);
 }

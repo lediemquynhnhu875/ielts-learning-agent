@@ -86,7 +86,7 @@ def test_generation_feedback_is_stateless_and_metadata_identifies_packaged_skill
     skill = skill_path.read_text(encoding="utf-8")
     assert agent.metadata == {
         "provider": "deepseek", "model": "custom-model",
-        "prompt_version": "reading-item-generation.v1",
+        "prompt_version": "reading-item-generation.v2",
         "skill_hash": hashlib.sha256(skill.encode()).hexdigest(),
     }
     assert first["messages"][0]["content"].startswith(skill)
@@ -134,7 +134,9 @@ def test_missing_key_fails_before_network_request():
 @pytest.mark.parametrize("updates", [
     {"skill": "speaking"}, {"topic": "   "}, {"target_band": 6.2},
     {"target_band": 0}, {"target_band": 9.5},
-    {"question_count": 7}, {"question_count": 14},
+    {"question_count": 7}, {"question_count": 15}, {"listening_part": 1},
+    {"skill": "listening", "question_count": 14},
+    {"skill": "listening", "listening_part": 4, "question_count": 9},
     {"completion_word_limit": 0}, {"completion_word_limit": 6},
     {"unexpected": True},
 ])

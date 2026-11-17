@@ -12,6 +12,7 @@ export type GenerateRequest = {
   target_band: number;
   question_count: number;
   completion_word_limit: number;
+  listening_part?: number;
 };
 
 export type PublicQuestion = {

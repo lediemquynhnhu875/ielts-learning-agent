@@ -192,6 +192,7 @@ def test_legacy_001_schema_upgrades_on_startup_without_content_loss(bank):
     # Only this fixture's UUID schema is affected. It now represents a legacy
     # install with 001's tables/data but no practice tables or migration ledger.
     with bank._connection() as connection:
+        connection.execute("DROP TABLE uc09_grading_job, uc09_session, mock_exam_component, mock_exam_set")
         connection.execute("DROP TABLE listening_audio_job")
         connection.execute("DROP TABLE listening_audio")
         connection.execute("DROP TABLE practice_answer")
@@ -201,7 +202,7 @@ def test_legacy_001_schema_upgrades_on_startup_without_content_loss(bank):
         assert client.get("/health").status_code == 200
     assert bank.get_item(exercise["id"]) == exercise
     assert bank.get_answers(exercise["id"]) == answers
-    assert set(_ledger(bank)) == {"001_uc04.sql", "002_practice.sql", "003_listening_audio.sql", "004_listening_audio_jobs.sql"}
+    assert set(_ledger(bank)) == {file.name for file in migrations.MIGRATIONS_DIRECTORY.glob("[0-9]*.sql")}
     with bank._connection() as connection:
         assert connection.execute("SELECT count(*) AS count FROM practice_attempt").fetchone()["count"] == 0
 
@@ -210,7 +211,8 @@ def test_first_startup_creates_tables_in_an_empty_isolated_schema(bank):
     # This bank fixture owns a separate UUID-named schema, never the shared one.
     with bank._connection() as connection:
         connection.execute(
-            """DROP TABLE listening_audio_job, listening_audio, practice_answer, practice_attempt, validation_result,
+            """DROP TABLE uc09_grading_job, uc09_session, mock_exam_component, mock_exam_set,
+               listening_audio_job, listening_audio, practice_answer, practice_attempt, validation_result,
                question, question_group, content_item, uc04_trace, uc04_schema_migration"""
         )
     with TestClient(create_app(settings=Settings(), bank=bank, agents=ClosingAgents())) as client:
@@ -220,7 +222,7 @@ def test_first_startup_creates_tables_in_an_empty_isolated_schema(bank):
         response = client.post(f"/api/exercises/{exercise['id']}/attempts")
         assert response.status_code == 201
         assert response.json()["status"] == "in_progress"
-    assert set(_ledger(bank)) == {"001_uc04.sql", "002_practice.sql", "003_listening_audio.sql", "004_listening_audio_jobs.sql"}
+    assert set(_ledger(bank)) == {file.name for file in migrations.MIGRATIONS_DIRECTORY.glob("[0-9]*.sql")}
 
 
 def test_failed_pending_batch_rolls_back_schema_and_ledger_then_can_retry(bank, tmp_path, monkeypatch):

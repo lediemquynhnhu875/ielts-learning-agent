@@ -52,6 +52,10 @@ class ScriptTurns(BaseModel):
     turns: list[SpeakerTurn]
 
 
+def part_speaker_count(part: int) -> int:
+    return 2 if part in {1, 3} else 1
+
+
 def split_script(script: str) -> ScriptTurns:
     """Split explicit labels, preserving exact speech slices and turn boundaries.
 
