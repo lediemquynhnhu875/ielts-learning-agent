@@ -52,8 +52,8 @@ def world():
         for code in (KEY, "WRT.GRA.ARTICLE"):
             c.execute("INSERT INTO taxonomy_error (code, label, description) VALUES (%s, 'l', 'd')", (code,))
         for aid, lid in ((a1, l1), (a2, l2)):
-            c.execute("""INSERT INTO attempt (id, learner_id, skill, mode, submitted_at)
-                         VALUES (%s, %s, 'Writing', 'text', now())""", (aid, lid))
+            c.execute("""INSERT INTO attempt (id, learner_id, skill, mode, text_or_transcript, submitted_at)
+                         VALUES (%s, %s, 'Writing', 'text', 'q', now())""", (aid, lid))
     return SimpleNamespace_(l1=l1, l2=l2, a1=a1, a2=a2)
 
 

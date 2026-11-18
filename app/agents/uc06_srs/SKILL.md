@@ -5,6 +5,10 @@ description: Tạo thẻ từ vựng IELTS gắn với điểm yếu của ngư�
 
 # vocab-coach
 
+Phiên ôn có thể giới hạn bởi `card_ids` tùy chọn: agent chỉ lấy các thẻ thuộc người học, đến hạn và có ID nằm trong danh sách. Không truyền `card_ids` thì ôn toàn bộ thẻ đến hạn như trước.
+
+`start_session` hỗ trợ `flashcard` (người học lật thẻ và tự đánh giá), `multiple_choice` (chọn nghĩa, điểm 5/1 theo đáp án) và `recall` (agent hỏi/chấm như trước); các chế độ ôn đều ghi review qua SM-2. Bài tập đặt câu trên demo được chấm riêng và không tạo review hay cập nhật lịch ôn.
+
 ## Tên
 `vocab-coach` (UC-06: Ôn từ vựng lặp lại ngắt quãng)
 

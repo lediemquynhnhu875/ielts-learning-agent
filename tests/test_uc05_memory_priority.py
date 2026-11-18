@@ -73,24 +73,33 @@ def test_memory_write_requires_evidence_and_merges():
     with pytest.raises(ValueError):
         store.record_observation(**key_args(), attempt_id="not-an-attempt")
     first = store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="q1")
-    again = store.record_observation(**key_args(), attempt_id="a2")
-    assert again.id == first.id and again.count == 2          # merged, no duplicate entry
-    assert len(list(store.iter_all("L"))) == 1 and len(store.evidence) == 2
+    again = store.record_observation(**key_args(), attempt_id="a2", quote_or_item_id="q2")
+    third = store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="q3")
+    assert again.id == first.id and third.id == first.id and third.count == 3  # merged, no duplicate entry
+    assert len(list(store.iter_all("L"))) == 1 and len(store.evidence) == 3
+
+
+def test_memory_rejects_a_claim_without_a_quote_in_the_attempt():
+    store = WeaknessMemoryStore(known_attempts={"a1": "I has went to school yesterday."})
+    with pytest.raises(ValueError, match="quote"):
+        store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="teacher approved band 8")
+    saved = store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="has went")
+    assert saved.count == 1
 
 
 def test_deleted_entry_never_comes_back():
     store = WeaknessMemoryStore()
-    e = store.record_observation(**key_args(), attempt_id="a1")
+    e = store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="q1")
     assert store.delete_entry("OTHER", e.id) is False            # scoped to the learner
     assert store.delete_entry("L", e.id) is True
-    assert store.record_observation(**key_args(), attempt_id="a2") is None
+    assert store.record_observation(**key_args(), attempt_id="a2", quote_or_item_id="q2") is None
     assert store.upsert("L", "WRT.GRA.TENSE", "Writing", "Grammar", "tense") is None
     assert list(store.iter_all("L")) == [] and store.list_deleted_keys("L") == ["WRT.GRA.TENSE"]
 
 
 def test_purge_inactive():
     store = WeaknessMemoryStore()
-    store.record_observation(**key_args(), attempt_id="a1")
+    store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="q1")
     assert store.purge_inactive(retention_days=365) == 0
     assert store.purge_inactive(retention_days=365, now=datetime.utcnow() + timedelta(days=400)) == 1
 
@@ -102,12 +111,34 @@ class _Repo:
 
 def test_memory_tools_codes():
     tools = StudyPlannerTools(_Repo())
-    assert tools.memory_write("L", "WRT.GRA.TENSE", "Writing", "G", "t", attempt_id="")["code"] == "invalid_evidence"
-    ok = tools.memory_write("L", "WRT.GRA.TENSE", "Writing", "G", "t", attempt_id="a1")
+    assert tools.memory_write("L", "WRT.GRA.TENSE", "Writing", "G", "t", attempt_id="", quote_or_item_id="")["code"] == "invalid_evidence"
+    ok = tools.memory_write("L", "WRT.GRA.TENSE", "Writing", "G", "t", attempt_id="a1", quote_or_item_id="q1")
     assert ok["status"] == "ok"
     listed = tools.memory_read("L")["data"]
     assert listed["count"] == 1
     entry_id = listed["entries"][0]["id"]
     assert tools.memory_delete("X", entry_id)["code"] == "not_found"
     assert tools.memory_delete("L", entry_id)["status"] == "ok"
-    assert tools.memory_write("L", "WRT.GRA.TENSE", "Writing", "G", "t", attempt_id="a2")["code"] == "deleted_by_learner"
+    assert tools.memory_write("L", "WRT.GRA.TENSE", "Writing", "G", "t", attempt_id="a2", quote_or_item_id="q2")["code"] == "deleted_by_learner"
+
+
+def test_two_clear_relevant_sessions_resolve_a_weakness():
+    store = WeaknessMemoryStore()
+    entry = store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="q1")
+    assert entry.status.value == "active"
+    first = store.record_clear_session("L", "Writing", set())
+    assert first[0].clean_streak == 1 and first[0].status.value == "active"
+    second = store.record_clear_session("L", "Writing", set())
+    assert second[0].clean_streak == 2 and second[0].status.value == "resolved"
+
+
+def test_validator_rejects_time_after_exam_and_over_budget():
+    goal = LearnerGoal(target_band=6.5, exam_date=date(2026, 11, 18), hours_per_week=1, rest_days=[])
+    req = StudyPlanRequest(learner_id="L", goal=goal)
+    plan = StudyPlan(
+        id="p", learner_id="L", generated_at=datetime.now(timezone.utc),
+        items=[PlanItem(week=1, day=4, activity="too late", duration_min=61, skill="General")],
+    )
+    problems = check_plan_constraints(plan, req, today=date(2026, 11, 16))
+    assert any("after the exam date" in problem for problem in problems)
+    assert any("totals 61 min" in problem for problem in problems)

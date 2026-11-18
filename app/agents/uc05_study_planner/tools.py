@@ -207,12 +207,13 @@ class StudyPlannerTools:
         return {"status": "ok", "data": {"count": len(entries), "entries": [
             {"id": e.id, "key": e.weakness_key, "skill": e.skill, "weakness": e.weakness,
              "count": e.count, "mastery": round(e.mastery, 2), "status": e.status.value,
+             "clean_streak": e.clean_streak,
              "first_seen": e.first_seen.isoformat(), "last_seen": e.last_seen.isoformat()}
             for e in entries]}}
 
     def memory_write(
         self, learner_id: str, weakness_key: str, skill: str, category: str, weakness: str,
-        *, attempt_id: str, quote_or_item_id: str | None = None,
+        *, attempt_id: str, quote_or_item_id: str,
     ) -> ToolResult:
         """Record one observation. Evidence (a real attempt of this learner) is mandatory."""
         try:
@@ -227,6 +228,19 @@ class StudyPlannerTools:
                     "message": f"'{weakness_key}' was deleted by the learner and is not re-recorded"}
         return {"status": "ok", "data": {"id": entry.id, "key": entry.weakness_key,
                                          "count": entry.count, "status": entry.status.value}}
+
+    def memory_record_clear_session(
+        self, learner_id: str, skill: str, observed_keys: set[str],
+    ) -> ToolResult:
+        """Apply the two-clean-sessions resolution policy to verified results."""
+        record = getattr(self._repo.memory, "record_clear_session", None)
+        if record is None:
+            return {"status": "error", "code": "unsupported", "message": "Memory store cannot record clear sessions"}
+        entries = record(learner_id, skill, observed_keys)
+        return {"status": "ok", "data": {"updated": [
+            {"id": e.id, "key": e.weakness_key, "clean_streak": e.clean_streak, "status": e.status.value}
+            for e in entries
+        ]}}
 
     def memory_delete(self, learner_id: str, entry_id: str) -> ToolResult:
         """Delete one of the learner's entries (a tombstone stops it from coming back)."""

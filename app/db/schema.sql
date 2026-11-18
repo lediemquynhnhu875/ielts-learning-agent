@@ -122,11 +122,13 @@ CREATE TABLE IF NOT EXISTS memory_entry (
     count INTEGER NOT NULL DEFAULT 1 CHECK (count >= 1),
     mastery NUMERIC(4,3) NOT NULL DEFAULT 0 CHECK (mastery BETWEEN 0 AND 1),
     status TEXT NOT NULL CHECK (status IN ('active', 'improving', 'resolved')),
+    clean_streak INTEGER NOT NULL DEFAULT 0 CHECK (clean_streak >= 0),
     first_seen TIMESTAMPTZ NOT NULL,
     last_seen TIMESTAMPTZ NOT NULL,
     UNIQUE (learner_id, weakness_key)
 );
 CREATE INDEX IF NOT EXISTS memory_entry_actionable_idx ON memory_entry (learner_id, status, count DESC, mastery ASC);
+ALTER TABLE memory_entry ADD COLUMN IF NOT EXISTS clean_streak INTEGER NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS memory_evidence (
     id UUID PRIMARY KEY,

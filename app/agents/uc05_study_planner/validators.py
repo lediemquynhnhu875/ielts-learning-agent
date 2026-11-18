@@ -19,7 +19,7 @@ from __future__ import annotations
 import math
 import uuid
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from app.core.json_utils import extract_json
@@ -35,7 +35,6 @@ from .models import (
 )
 
 TOP_WEAKNESSES_REQUIRED = 5   # must match the prompt ("top-5 điểm yếu")
-BUDGET_TOLERANCE = 0.05       # allow 5% slack on hours_per_week (rounding of blocks)
 MAX_REPORTED = 15             # cap feedback size sent back to the LLM
 TOP_PRIORITY_COUNT = 3        # "top-3 active weaknesses" of the acceptance criterion
 MIN_PRIORITY_ACTIVITY_RATIO = 0.70   # >= 70% of activities must target them
@@ -186,24 +185,32 @@ def build_plan_from_parsed(parsed: dict[str, Any], request: StudyPlanRequest) ->
 # Stage 3: business constraints on the built StudyPlan
 # ---------------------------------------------------------------------------
 
-def check_plan_constraints(plan: StudyPlan, request: StudyPlanRequest) -> list[str]:
+def check_plan_constraints(
+    plan: StudyPlan, request: StudyPlanRequest, *, today: date | None = None,
+) -> list[str]:
     """Enforce the rules promised in the prompt against the built plan."""
     goal = request.goal
     problems: list[str] = []
 
-    horizon = plan_horizon(goal.exam_date)
+    reference_day = today or date.today()
+    horizon = plan_horizon(goal.exam_date, reference_day)
     budget_min = goal.hours_per_week * 60
-    limit_min = budget_min * (1 + BUDGET_TOLERANCE)
+    limit_min = budget_min
     rest_days = set(goal.rest_days)
 
     minutes_by_week: dict[int, int] = defaultdict(int)
     rest_violations: list[tuple[int, int]] = []
     weeks_beyond_horizon: set[int] = set()
+    after_exam: list[tuple[int, int, date]] = []
+    week_one_monday = reference_day - timedelta(days=reference_day.weekday())
 
     for item in plan.items:
         minutes_by_week[item.week] += item.duration_min
         if item.week > horizon:
             weeks_beyond_horizon.add(item.week)
+        scheduled_on = week_one_monday + timedelta(days=(item.week - 1) * 7 + item.day - 1)
+        if scheduled_on > goal.exam_date:
+            after_exam.append((item.week, item.day, scheduled_on))
         if DAY_NAMES[item.day - 1] in rest_days:
             rest_violations.append((item.week, item.day))
 
@@ -220,6 +227,12 @@ def check_plan_constraints(plan: StudyPlan, request: StudyPlanRequest) -> list[s
         problems.append(
             f"Weeks {sorted(weeks_beyond_horizon)} are outside the planning window: "
             f"plan only weeks 1-{horizon}."
+        )
+    if after_exam:
+        examples = ", ".join(f"week {w} day {d} ({when.isoformat()})" for w, d, when in after_exam[:3])
+        problems.append(
+            f"{len(after_exam)} item(s) are scheduled after the exam date {goal.exam_date.isoformat()} "
+            f"(e.g. {examples})."
         )
 
     missing_weeks = [w for w in range(1, horizon + 1) if w not in minutes_by_week]

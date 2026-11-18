@@ -23,7 +23,7 @@ class WeaknessMemoryStore:
     It must not be constructed by the application entry point.
     """
 
-    def __init__(self, known_attempts: set[str] | None = None) -> None:
+    def __init__(self, known_attempts: set[str] | dict[str, str] | None = None) -> None:
         # When given, record_observation only accepts evidence pointing to these attempts.
         self._known_attempts = known_attempts
         self._deleted: set[tuple[str, str]] = set()      # tombstones (learner_id, weakness_key)
@@ -90,6 +90,7 @@ class WeaknessMemoryStore:
                     "count": new_count,
                     "last_seen": now,
                     "status": new_status,
+                    "clean_streak": 0,
                 }
             )
             self._store[updated.id] = updated
@@ -208,16 +209,40 @@ class WeaknessMemoryStore:
         quote_or_item_id: str | None = None,
     ) -> MemoryEntry | None:
         """Merge an observation and store its evidence. ``ValueError`` without valid evidence."""
-        if not attempt_id:
-            raise ValueError("evidence is required: attempt_id must point to a real attempt")
+        if not attempt_id or not (quote_or_item_id or "").strip():
+            raise ValueError(
+                "evidence is required: attempt_id and quote_or_item_id must identify a real learner attempt"
+            )
         if self._known_attempts is not None and attempt_id not in self._known_attempts:
             raise ValueError(f"attempt '{attempt_id}' does not exist for this learner")
+        if isinstance(self._known_attempts, dict) and quote_or_item_id not in self._known_attempts[attempt_id]:
+            raise ValueError("evidence quote does not occur in the learner attempt")
         entry = self.upsert(learner_id, weakness_key, skill, category, weakness)
         if entry is not None:
             self.evidence.append(
                 {"entry_id": entry.id, "attempt_id": attempt_id, "quote_or_item_id": quote_or_item_id}
             )
         return entry
+
+    def record_clear_session(self, learner_id: str, skill: str, observed_keys: set[str]) -> list[MemoryEntry]:
+        """Record one verified error-free session for *skill*.
+
+        A weakness becomes ``resolved`` only after it is absent from two
+        consecutive relevant sessions.  Any observation of it resets the
+        streak; the caller must first persist those observations.
+        """
+        updated: list[MemoryEntry] = []
+        for entry in list(self._store.values()):
+            if entry.learner_id != learner_id or entry.skill != skill:
+                continue
+            if entry.weakness_key in observed_keys:
+                continue
+            streak = entry.clean_streak + 1
+            status = WeaknessStatus.resolved if streak >= 2 else entry.status
+            changed = entry.model_copy(update={"clean_streak": streak, "status": status})
+            self._store[entry.id] = changed
+            updated.append(changed)
+        return updated
 
     def delete_entry(self, learner_id: str, entry_id: str) -> bool:
         entry = self._store.get(entry_id)

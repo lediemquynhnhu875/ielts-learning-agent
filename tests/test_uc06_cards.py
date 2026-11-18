@@ -94,6 +94,15 @@ def test_generate_cards_retries_when_example_lacks_word():
     assert "must contain the word" in llm.chat.call_args.kwargs["messages"][-1]["content"]
 
 
+def test_generate_cards_accepts_a_learner_selected_topic():
+    good = json.dumps({"cards": [{"word": "mitigate", "meaning": "m", "collocation": "c",
+                                   "example": "Trees mitigate urban heat."}]})
+    req = _req().model_copy(update={"topic": "environment"})
+    llm = _llm(good)
+    assert tools(llm=llm).generate_cards(req)["status"] == "ok"
+    assert "Learner-selected topic: environment" in llm.chat.call_args.kwargs["messages"][-1]["content"]
+
+
 def test_generate_cards_existing_word_is_not_duplicated():
     store = SRSCardStore()
     store.add_card(card("mitigate"))

@@ -52,6 +52,10 @@ class CardGenerationRequest(BaseModel):
         description="Natural-language description of the learner weakness, "
         'e.g. "learner makes collocation errors with make/do"',
     )
+    topic: str | None = Field(
+        default=None,
+        description="Optional learner-selected IELTS topic, e.g. environment or education",
+    )
     num_cards: int = Field(default=3, ge=1, le=10)
 
 

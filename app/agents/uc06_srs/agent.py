@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import operator
+import random
 import uuid
 from datetime import date
 from typing import Annotated, Any, TypedDict
@@ -56,6 +57,9 @@ class SRSAgentState(TypedDict):
     """State persisted by the checkpointer between answers."""
 
     learner_id: str
+    selected_card_ids: list[str] | None
+    review_mode: str
+    choices: list[str]
     cards: list[dict]
     index: int
     current_question: str
@@ -79,7 +83,11 @@ def _start_session(review_skill: SRSReviewSkill):
         logger.info("SRSAgent: start_session learner=%s", learner_id)
         result = review_skill.open_session(learner_id)
         cards = result.get("cards", [])
-        due_count = result.get("due_count", 0)
+        selected = state.get("selected_card_ids")
+        if selected is not None:
+            allowed = set(selected)
+            cards = [card for card in cards if card["id"] in allowed]
+        due_count = len(cards)
         session_date = result.get("session_date", str(date.today()))
         if due_count == 0:
             intro = (f"📚 SRS Review — {session_date}\n\nGreat news! You have **no cards due** "
@@ -100,9 +108,19 @@ def _route_after_start(state: SRSAgentState) -> str:
     return "ask_card" if state["cards"] else "show_schedule"
 
 
-def _ask_card(llm: LLMClient):
+def _ask_card(llm: LLMClient, store: SRSCardRepository):
     def node(state: SRSAgentState) -> dict[str, Any]:
         card = state["cards"][state["index"]]
+        mode = state.get("review_mode", "recall")
+        if mode == "flashcard":
+            return {"current_question": card["word"], "choices": []}
+        if mode == "multiple_choice":
+            distractors = list(dict.fromkeys(c.meaning for c in store.get_all_cards(state["learner_id"])
+                                             if c.id != card["id"] and c.meaning.strip()
+                                             and c.meaning.casefold().strip() != card["meaning"].casefold().strip()))
+            choices = [card["meaning"], *random.sample(distractors, min(3, len(distractors)))]
+            random.shuffle(choices)
+            return {"current_question": f"Chọn nghĩa đúng của ‘{card['word']}’", "choices": choices}
         try:
             result = llm.chat(
                 operation="uc06_quiz_prompt",
@@ -142,6 +160,14 @@ def _grade_answer(review_skill: SRSReviewSkill, llm: LLMClient):
 
         if answer.lower() in SKIP_ANSWERS:
             quality, feedback = 0, f"{card['word']}: {card.get('meaning', '')}"[:300]
+        elif state.get("review_mode") == "flashcard":
+            quality = int(answer.removeprefix("rating:"))
+            feedback = f"Tự đánh giá: {card['word']} — {card.get('meaning', '')}"
+        elif state.get("review_mode") == "multiple_choice":
+            index = int(answer.removeprefix("choice:"))
+            correct = state["choices"][index] == card["meaning"]
+            quality = 5 if correct else 1
+            feedback = ("Chính xác! " if correct else "Chưa đúng. ") + f"{card['word']}: {card['meaning']}"
         else:
             graded = None
             try:
@@ -258,7 +284,7 @@ class SRSAgent:
     def _build_graph(self):
         g: StateGraph = StateGraph(SRSAgentState)
         g.add_node("start_session", _start_session(self._review_skill))
-        g.add_node("ask_card", _ask_card(self._llm))
+        g.add_node("ask_card", _ask_card(self._llm, self._store))
         g.add_node("await_answer", _await_answer)
         g.add_node("grade_answer", _grade_answer(self._review_skill, self._llm))
         g.add_node("show_schedule", _show_schedule(self._review_skill))
@@ -293,20 +319,33 @@ class SRSAgent:
             turn.update(
                 card_id=card["id"], question=values["current_question"],
                 progress={"current": values["index"] + 1, "total": len(values["cards"])},
+                mode=values.get("review_mode", "recall"),
             )
+            if values.get("review_mode") == "flashcard":
+                turn["flashcard"] = {k: card.get(k, "") for k in ("word", "meaning", "collocation", "example")}
+            elif values.get("review_mode") == "multiple_choice":
+                turn["choices"] = values.get("choices", [])
         else:
             reviews = values.get("reviews", [])
             turn["summary"] = {
                 "reviewed": len(reviews),
                 "average_quality": round(sum(r["quality"] for r in reviews) / len(reviews), 2) if reviews else None,
+                "correct": sum(r["quality"] >= 3 for r in reviews),
+                "incorrect": sum(r["quality"] < 3 for r in reviews),
+                "difficult": [{"word": r["word"], "quality": r["quality"]}
+                              for r in reviews if r["quality"] < 3],
             }
         return turn
 
-    def start_session(self, learner_id: str) -> dict[str, Any]:
+    def start_session(self, learner_id: str, *, card_ids: list[str] | None = None, mode: str = "recall") -> dict[str, Any]:
         """Open a session; returns the first question (or ``complete`` if nothing is due)."""
         thread_id = str(uuid.uuid4())
+        if mode not in {"recall", "flashcard", "multiple_choice"}:
+            raise ValueError("Unknown review mode")
+        if mode == "multiple_choice" and len({c.meaning.strip().casefold() for c in self._store.get_all_cards(learner_id) if c.meaning.strip()}) < 2:
+            raise ValueError("Cần ít nhất hai thẻ có nghĩa khác nhau để ôn trắc nghiệm.")
         initial: SRSAgentState = {
-            "learner_id": learner_id, "cards": [], "index": 0, "current_question": "",
+            "learner_id": learner_id, "selected_card_ids": card_ids, "review_mode": mode, "choices": [], "cards": [], "index": 0, "current_question": "",
             "user_answer": "", "last_feedback": None, "messages": [], "tool_calls": [],
             "skill_calls": [], "reviews": [], "session_complete": False, "error": None,
         }
@@ -329,5 +368,14 @@ class SRSAgent:
             raise PermissionError("This session belongs to a different learner")
         if not snapshot.next:
             raise ValueError("Session is already complete")
+        mode = snapshot.values.get("review_mode", "recall")
+        answer = str(answer)
+        if answer.strip().lower() not in SKIP_ANSWERS:
+            if mode == "flashcard" and answer not in {"rating:0", "rating:3", "rating:4", "rating:5"}:
+                raise ValueError("Hãy chọn mức độ ghi nhớ.")
+            if mode == "multiple_choice":
+                choices = snapshot.values.get("choices", [])
+                if not answer.startswith("choice:") or not answer[7:].isdigit() or int(answer[7:]) >= len(choices):
+                    raise ValueError("Hãy chọn một đáp án hợp lệ.")
         self._graph.invoke(Command(resume=str(answer)[:MAX_ANSWER_CHARS]), self._config(thread_id))
         return self._turn(thread_id)

@@ -61,10 +61,15 @@ def _format_priority(request: StudyPlanRequest) -> str:
     if not top:
         return ""
     keys = ", ".join(f"[{e.weakness_key}]" for e in top)
+    skills = ", ".join(sorted({e.skill for e in top}))
     return (
         f"\n## Top-{len(top)} priority weaknesses\n"
         "At least 70% of ALL activities must list at least one of these keys in "
         f"target_weakness_keys: {keys}\n"
+        f"Priority skill(s): {skills}. Plan 4 priority activities for every 1 other activity "
+        "in EACH week (80%). Count activities, not minutes. Only attach a key when the "
+        "activity actually practices that weakness and its skill matches. Cover other "
+        "required weaknesses in the remaining activities.\n"
     )
 
 
@@ -173,6 +178,7 @@ def build_planner_messages(
         f"{_format_replan_note(request)}"
         f"{extra_block}\n"
         f"Create a detailed schedule for weeks 1-{cap.plan_weeks}. "
+        "Use at least 4 priority-targeting activities for every other activity in each week. "
         "Make sure each of the top-5 weaknesses appears in `target_weakness_keys` of at least "
         "one activity, and that each activity's `skill` matches the skill of its weaknesses. "
         "Return the JSON now."

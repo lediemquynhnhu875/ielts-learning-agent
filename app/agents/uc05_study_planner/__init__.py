@@ -8,6 +8,7 @@ from .models import (
     PlanStatus,
     StudyPlan,
     StudyPlanRequest,
+    WeaknessObservation,
     WeaknessStatus,
 )
 
@@ -20,6 +21,7 @@ __all__ = [
     "PlacementSkillResult",
     "StudyPlan",
     "StudyPlanRequest",
+    "WeaknessObservation",
     "WeaknessStatus",
     "PlanStatus",
 ]

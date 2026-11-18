@@ -365,3 +365,16 @@ class TestSRSToolsRecordReview:
         tools = SRSTools(store, MagicMock())
         result = tools.record_review("L001", "nonexistent-card-id", quality=4)
         assert result["status"] == "error"
+# Canonical SM-2 transition vector: a card with two successful repetitions
+# (interval 6) is reviewed at each possible quality value.
+@pytest.mark.parametrize(("quality", "repetitions", "interval", "ease"), [
+    (0, 0, 1, 2.5), (1, 0, 1, 2.5), (2, 0, 1, 2.5),
+    (3, 3, 15, 2.36), (4, 3, 15, 2.5), (5, 3, 15, 2.6),
+])
+def test_sm2_reference_vector_all_quality_values(quality, repetitions, interval, ease):
+    card = SRSCard(id="vector", learner_id="L", word="test", meaning="m", collocation="c",
+                   example="A test sentence.", repetitions=2, interval_days=6, ease=2.5,
+                   due_date=date(2026, 1, 1))
+    updated = apply_review(card, quality, today=date(2026, 1, 10))
+    assert (updated.repetitions, updated.interval_days, updated.ease) == (repetitions, interval, ease)
+    assert updated.due_date == date(2026, 1, 10) + timedelta(days=interval)

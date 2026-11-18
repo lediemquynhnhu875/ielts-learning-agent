@@ -58,6 +58,32 @@ def test_pause_and_resume_in_process():
     assert due_count(store) == 0
 
 
+def test_flashcard_self_rating_updates_schedule_and_resumes():
+    store = store_with_two_due_cards()
+    agent = make_agent(store)
+    turn = agent.start_session("L", mode="flashcard")
+    assert turn["flashcard"]["word"] in {"mitigate", "allocate"}
+    with pytest.raises(ValueError):
+        agent.submit_answer(turn["thread_id"], "L", "rating:999")
+    turn = agent.submit_answer(turn["thread_id"], "L", "rating:4")
+    assert turn["feedback"]["quality"] == 4 and turn["progress"]["current"] == 2
+    turn = agent.submit_answer(turn["thread_id"], "L", "skip")
+    assert turn["summary"]["correct"] == 1 and turn["summary"]["incorrect"] == 1
+
+
+def test_multiple_choice_grade_uses_actual_answer():
+    store = store_with_two_due_cards()
+    for card in list(store._cards.values()):
+        store._cards[card.id] = card.model_copy(update={"meaning": card.word + " meaning"})
+    agent = make_agent(store)
+    turn = agent.start_session("L", mode="multiple_choice")
+    assert len(turn["choices"]) == 2
+    correct = store.get_card(turn["card_id"]).meaning
+    wrong = next(i for i, choice in enumerate(turn["choices"]) if choice != correct)
+    turn = agent.submit_answer(turn["thread_id"], "L", f"choice:{wrong}")
+    assert turn["feedback"]["quality"] == 1
+
+
 def test_guards():
     agent = make_agent(store_with_two_due_cards())
     turn = agent.start_session("L")

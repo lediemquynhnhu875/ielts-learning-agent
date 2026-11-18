@@ -27,7 +27,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, StateGraph
 from langgraph.types import Command, interrupt
 
-from .models import StudyPlan
+from .models import StudyPlan, WeaknessObservation
 
 if TYPE_CHECKING:
     from .agent import StudyPlannerAgent
@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 class ApprovalState(TypedDict):
     learner_id: str
     extra_instructions: str | None
+    observations: list[dict]
+    clear_skills: list[str]
     plan: dict | None        # JSON-safe view of the proposal shown to the learner
     plan_id: str | None
     decision: dict | None    # {"accept": bool, "reason": str}
@@ -59,6 +61,22 @@ def plan_view(plan: StudyPlan, metrics: dict[str, Any] | None = None) -> dict[st
             for i in plan.items
         ],
     }
+
+
+def _merge_memory(agent: "StudyPlannerAgent"):  # noqa: ANN202
+    def node(state: ApprovalState) -> dict[str, Any]:
+        observations = [WeaknessObservation.model_validate(item) for item in state["observations"]]
+        result = agent.memory_update_skill.apply(state["learner_id"], observations)
+        if result["status"] != "ok":
+            raise ValueError(result.get("message", "Could not update learner memory"))
+        observed_by_skill: dict[str, set[str]] = {}
+        for observation in observations:
+            observed_by_skill.setdefault(observation.skill, set()).add(observation.weakness_key)
+        for skill in state["clear_skills"]:
+            if skill not in observed_by_skill:
+                agent.tools.memory_record_clear_session(state["learner_id"], skill, set())
+        return {}
+    return node
 
 
 def _propose(agent: "StudyPlannerAgent"):  # noqa: ANN202
@@ -126,10 +144,12 @@ class PlanApprovalWorkflow:
 
     def _build_graph(self):
         g: StateGraph = StateGraph(ApprovalState)
+        g.add_node("merge_memory", _merge_memory(self._agent))
         g.add_node("propose", _propose(self._agent))
         g.add_node("await_decision", _await_decision)
         g.add_node("apply", _apply(self._agent))
-        g.set_entry_point("propose")
+        g.set_entry_point("merge_memory")
+        g.add_edge("merge_memory", "propose")
         g.add_edge("propose", "await_decision")
         g.add_edge("await_decision", "apply")
         g.add_edge("apply", END)
@@ -150,7 +170,11 @@ class PlanApprovalWorkflow:
         return {"thread_id": thread_id, "plan_id": plan_id, "status": result.get("status", "error"),
                 "plan": values.get("plan"), "result": result}
 
-    def start(self, learner_id: str, extra_instructions: str | None = None) -> dict[str, Any]:
+    def start(
+        self, learner_id: str, extra_instructions: str | None = None,
+        *, observations: list[WeaknessObservation | dict[str, Any]] | None = None,
+        clear_skills: list[str] | None = None,
+    ) -> dict[str, Any]:
         """Generate and store a proposal, then wait for the learner's decision.
 
         Raises:
@@ -160,6 +184,11 @@ class PlanApprovalWorkflow:
         thread_id = str(uuid.uuid4())
         initial: ApprovalState = {
             "learner_id": learner_id, "extra_instructions": extra_instructions,
+            "observations": [
+                item.model_dump() if isinstance(item, WeaknessObservation) else item
+                for item in (observations or [])
+            ],
+            "clear_skills": list(clear_skills or []),
             "plan": None, "plan_id": None, "decision": None, "result": None,
         }
         self._graph.invoke(initial, self._config(thread_id))

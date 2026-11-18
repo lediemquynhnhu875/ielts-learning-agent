@@ -29,7 +29,7 @@ from .capacity import compute_capacity
 from .context import fit_context
 from .models import ScheduleCapacity, StudyPlan, StudyPlanRequest
 from .prompts import build_planner_messages
-from .skills import PlanReplanningSkill, StudyPlanGenerationSkill
+from .skills import MemoryUpdateSkill, PlanReplanningSkill, StudyPlanGenerationSkill
 from .tools import ExportServiceLike, StudyPlannerTools
 from .validators import validate_llm_plan
 
@@ -108,6 +108,10 @@ def _make_regenerate_node(llm: LLMClient):  # noqa: ANN202
             "role": "user",
             "content": (
                 f"Your previous plan was rejected:\n{last_error}\n\n"
+                "If the priority ratio is too low, REPLACE enough non-priority activities with "
+                "genuine activities for the specified top-3 weaknesses; do not merely add "
+                "unrelated keys. Aim for at least 4 priority activities per other activity "
+                "in each week, while preserving coverage of all required weaknesses. "
                 "Fix ALL of the problems above and return the complete corrected plan "
                 "as ONLY a valid JSON object matching the schema above. "
                 "No markdown fences, no explanation outside the JSON."
@@ -168,6 +172,7 @@ class StudyPlannerAgent:
         self._tools = StudyPlannerTools(self._repository, export_service)
         self._generation_skill = StudyPlanGenerationSkill(self._tools, self.plan)
         self._replanning_skill = PlanReplanningSkill()
+        self._memory_update_skill = MemoryUpdateSkill(self._tools)
         self._graph = self._build_graph()
 
     @property
@@ -181,6 +186,10 @@ class StudyPlannerAgent:
     @property
     def replanning_skill(self) -> PlanReplanningSkill:
         return self._replanning_skill
+
+    @property
+    def memory_update_skill(self) -> MemoryUpdateSkill:
+        return self._memory_update_skill
 
     def _build_graph(self):
         builder: StateGraph = StateGraph(PlannerState)

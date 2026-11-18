@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Callable
 
-from .models import MemoryEntry, StudyPlan, StudyPlanRequest
+from .models import MemoryEntry, StudyPlan, StudyPlanRequest, WeaknessObservation
 from .tools import StudyPlannerTools
 from .validators import TOP_WEAKNESSES_REQUIRED, top_weaknesses
 
@@ -41,6 +41,43 @@ class WeaknessPrioritizationSkill:
             },
             "payload": ranked,
         }
+
+
+class MemoryUpdateSkill:
+    """Merge verified upstream error observations before planning.
+
+    This is intentionally not an LLM extraction step. UC-02/UC-03 (or another
+    assessor) must supply a taxonomy key, owned attempt and evidence excerpt.
+    """
+
+    name = "memory_update"
+
+    def __init__(self, tools: StudyPlannerTools) -> None:
+        self._tools = tools
+
+    def apply(self, learner_id: str, observations: list[WeaknessObservation]) -> dict[str, Any]:
+        written: list[dict[str, Any]] = []
+        observed_by_skill: dict[str, set[str]] = {}
+        for observation in observations:
+            if observation.skill not in observed_by_skill:
+                observed_by_skill[observation.skill] = set()
+            observed_by_skill[observation.skill].add(observation.weakness_key)
+            result = self._tools.memory_write(
+                learner_id, observation.weakness_key, observation.skill, observation.category,
+                observation.weakness, attempt_id=observation.attempt_id,
+                quote_or_item_id=observation.quote_or_item_id,
+            )
+            if result["status"] != "ok":
+                return result
+            written.append(result["data"])
+
+        cleared: list[dict[str, Any]] = []
+        for skill, keys in observed_by_skill.items():
+            result = self._tools.memory_record_clear_session(learner_id, skill, keys)
+            if result["status"] != "ok":
+                return result
+            cleared.extend(result["data"]["updated"])
+        return {"status": "ok", "data": {"written": written, "clear_session_updates": cleared}}
 
 
 class StudyPlanGenerationSkill:

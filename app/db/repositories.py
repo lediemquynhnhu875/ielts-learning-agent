@@ -53,6 +53,7 @@ class PostgresWeaknessMemoryStore:
         ON CONFLICT (learner_id, weakness_key) DO UPDATE SET
             count = memory_entry.count + 1,
             last_seen = EXCLUDED.last_seen,
+            clean_streak = 0,
             status = CASE
                 WHEN memory_entry.count + 1 > 3 AND memory_entry.mastery < 0.4
                     THEN 'active'
@@ -125,16 +126,21 @@ class PostgresWeaknessMemoryStore:
                 weakness_key is not in the taxonomy. Nothing is written in that case.
         Returns ``None`` when the learner deleted this weakness (nothing is written).
         """
-        if not attempt_id:
-            raise ValueError("evidence is required: attempt_id must point to a real attempt")
+        if not attempt_id or not (quote_or_item_id or "").strip():
+            raise ValueError(
+                "evidence is required: attempt_id and quote_or_item_id must identify a real learner attempt"
+            )
         try:
             with self._connect() as connection:
                 owned = connection.execute(
-                    "SELECT 1 FROM attempt WHERE id = %s AND learner_id = %s",
+                    "SELECT text_or_transcript FROM attempt WHERE id = %s AND learner_id = %s",
                     (attempt_id, learner_id),
                 ).fetchone()
                 if owned is None:
                     raise ValueError(f"attempt '{attempt_id}' does not exist for this learner")
+                attempt_text = owned["text_or_transcript"] or ""
+                if quote_or_item_id not in attempt_text:
+                    raise ValueError("evidence quote does not occur in the learner attempt")
                 entry = self._upsert(connection, learner_id, weakness_key, skill, category, weakness)
                 if entry is None:
                     return None
@@ -205,6 +211,26 @@ class PostgresWeaknessMemoryStore:
         with self._connect() as connection:
             row = connection.execute(sql, (delta, delta, delta, entry_id)).fetchone()
         return self._entry(row) if row else None
+
+    def record_clear_session(self, learner_id: str, skill: str, observed_keys: set[str]) -> list[MemoryEntry]:
+        """Advance clean-session streaks for one verified skill attempt.
+
+        Two consecutive relevant sessions without a repeated weakness resolve
+        it.  The observation upsert resets a repeated weakness to zero before
+        this method is invoked.
+        """
+        with self._connect() as connection:
+            rows = connection.execute(
+                """UPDATE memory_entry
+                   SET clean_streak = clean_streak + 1,
+                       status = CASE WHEN clean_streak + 1 >= 2 THEN 'resolved' ELSE status END
+                   WHERE learner_id = %s AND skill = %s
+                     AND weakness_key <> ALL(%s)
+                     AND status IN ('active', 'improving')
+                   RETURNING *""",
+                (learner_id, skill, list(observed_keys) or ["__no_observation__"]),
+            ).fetchall()
+        return [self._entry(row) for row in rows]
 
     def get_active_weaknesses(self, learner_id: str, *, limit: int = 10) -> list[MemoryEntry]:
         sql = """

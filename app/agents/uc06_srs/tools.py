@@ -82,6 +82,8 @@ def _build_generation_user_prompt(
     ]
     if request.weakness_key:
         lines.append(f"Weakness code: {request.weakness_key}")
+    if request.topic:
+        lines.append(f"Learner-selected topic: {request.topic}")
     if exclude_words:
         shown = sorted(exclude_words)[:_MAX_EXCLUDED_WORDS]
         lines.append("Do NOT use these words (the learner already has them): " + ", ".join(shown))

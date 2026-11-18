@@ -55,6 +55,11 @@ class MemoryEntry(BaseModel):
         description="Mastery level from 0.0 (no mastery) to 1.0 (fully mastered)",
     )
     status: WeaknessStatus = WeaknessStatus.active
+    clean_streak: int = Field(
+        default=0,
+        ge=0,
+        description="Consecutive relevant sessions with no repeat of this weakness",
+    )
     first_seen: datetime
     last_seen: datetime
 
@@ -185,6 +190,23 @@ class StudyPlanRequest(BaseModel):
         default=None,
         description="Existing plan when replanning; None for a fresh plan",
     )
+
+
+class WeaknessObservation(BaseModel):
+    """A verified error signal that may be merged into learner memory.
+
+    Observations are deliberately structured input from an assessment pipeline,
+    not free-form learner chat.  The attempt and excerpt make the write
+    auditable and prevent unsupported claims (for example, a claimed band) from
+    becoming long-term memory.
+    """
+
+    weakness_key: str
+    skill: str
+    category: str
+    weakness: str
+    attempt_id: str
+    quote_or_item_id: str = Field(min_length=1)
 
 
 # ---------------------------------------------------------------------------
