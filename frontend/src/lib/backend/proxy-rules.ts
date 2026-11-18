@@ -1,7 +1,8 @@
 /**
  * Danh sách endpoint backend mà route trung gian `/api/backend/...` được phép chuyển tiếp.
  * Ba backend, mỗi backend một tiền tố:
- * - `exercises`, `traces`: UC-04 (docs/uc04.md), cổng 8000.
+ * - `exercises`, `traces`, `attempts`, `mock-exams`: backend chính, cổng 8000;
+ *   kèm lượt người nói và audio đã kiểm chứng của bài Listening (docs/listening-speaker-turns.md, docs/listening-azure-speech.md).
  * - `speaking/...`: agent Speaking, cổng 8010 (`/api/exam/...`).
  * - `writing/...`: prototype Writing, cổng 8765.
  * Mọi đường dẫn khác bị từ chối. `id` phải là UUID (backend cũng khai báo kiểu UUID), chặn chèn đường dẫn.
@@ -30,17 +31,59 @@ export type BackendRoute = { target: BackendTarget; path: string; body: BodyKind
 const route = (target: BackendTarget, path: string, body: BodyKind): BackendRoute => ({ target, path, body });
 
 function resolveExercises(method: string, segments: string[]): BackendRoute | null {
-  const [resource, id, sub, ...rest] = segments;
+  const [resource, id, sub, leaf, ...rest] = segments;
   if (rest.length > 0) return null;
+  // Đường dẫn bốn đoạn duy nhất được mở: GET exercises/{id}/audio/timings.
+  const timings = method === "GET" && resource === "exercises" && sub === "audio" && leaf === "timings";
+  if (leaf !== undefined && !timings) return null;
 
-  if (method === "POST") {
-    return resource === "exercises" && id === undefined ? route("exercises", "/api/exercises", "json") : null;
+  if (method === "POST" && resource === "exercises" && id === undefined) return route("exercises", "/api/exercises", "json");
+  if (method === "GET" && resource === "exercises" && id === undefined) return route("exercises", "/api/exercises", "none");
+  if (id === undefined || !UUID.test(id)) return null;
+
+  // Lượt làm Reading/Listening (docs/reading-listening-practice.md).
+  if (method === "POST" && resource === "exercises" && sub === "attempts") {
+    return route("exercises", `/api/exercises/${id}/attempts`, "none");
   }
-  if (method !== "GET" || id === undefined || !UUID.test(id)) return null;
+  if (resource === "attempts") {
+    if (method === "GET" && sub === undefined) return route("exercises", `/api/attempts/${id}`, "none");
+    if (method === "PATCH" && sub === "answers") return route("exercises", `/api/attempts/${id}/answers`, "json");
+    if (method === "POST" && sub === "submit") return route("exercises", `/api/attempts/${id}/submit`, "json");
+    return null;
+  }
+  if (method !== "GET") return null;
 
   if (resource === "exercises" && sub === undefined) return route("exercises", `/api/exercises/${id}`, "none");
   if (resource === "exercises" && sub === "answers") return route("exercises", `/api/exercises/${id}/answers`, "none");
+  // Listening: chỉ mở các route GET. Các POST tạo/kiểm chứng audio là API biên soạn, cố ý không mở.
+  if (resource === "exercises" && sub === "listening-turns") return route("exercises", `/api/exercises/${id}/listening-turns`, "none");
+  if (timings) return route("exercises", `/api/exercises/${id}/audio/timings`, "none");
+  if (resource === "exercises" && sub === "audio") return route("exercises", `/api/exercises/${id}/audio`, "none");
   if (resource === "traces" && sub === undefined) return route("exercises", `/api/traces/${id}`, "none");
+  return null;
+}
+
+function resolveMockExam(method: string, segments: string[]): BackendRoute | null {
+  const [resource, id, action, part, leaf, ...rest] = segments;
+  if (!resource) return method === "GET" ? route("exercises", "/api/mock-exams", "none") : null;
+  if (isUuid(resource) && id === "sessions" && segments.length === 2) {
+    return method === "POST" ? route("exercises", `/api/mock-exams/${resource}/sessions`, "none") : null;
+  }
+  if (resource !== "sessions" || !id || !isUuid(id) || rest.length > 0) return null;
+  const base = `/api/mock-exams/sessions/${id}`;
+  if (!action) return method === "GET" ? route("exercises", base, "none") : null;
+  if (action === "audio" && part && /^[0-3]$/.test(part)) {
+    if (method === "GET" && leaf === undefined) return route("exercises", `${base}/audio/${part}`, "none");
+    if (method === "POST" && leaf === "complete") return route("exercises", `${base}/audio/${part}/complete`, "none");
+  }
+  if (action === "speaking" && part === "sync" && leaf === undefined && method === "POST") {
+    return route("exercises", `${base}/speaking/sync`, "none");
+  }
+  if (part !== undefined) return null;
+  if (action === "checkpoint" && method === "PATCH") return route("exercises", `${base}/checkpoint`, "json");
+  if (method === "POST" && ["start", "pause", "submit", "assistant"].includes(action)) {
+    return route("exercises", `${base}/${action}`, "json");
+  }
   return null;
 }
 
@@ -70,7 +113,7 @@ function resolveSpeaking(method: string, segments: string[]): BackendRoute | nul
   if (answerId !== undefined) return null;
 
   if (method === "POST") {
-    if (action === "actions" || action === "text" || action === "assessment") return route("speaking", `${base}/${action}`, "json");
+    if (["actions", "audio-consent", "text", "assessment"].includes(action)) return route("speaking", `${base}/${action}`, "json");
     if (action === "voice") return route("speaking", `${base}/voice`, "multipart");
   }
   if (method === "GET" && action === "export") return route("speaking", `${base}/export`, "none");
@@ -90,5 +133,6 @@ export function resolveBackendRoute(method: string, segments: string[]): Backend
   const [prefix, ...rest] = segments;
   if (prefix === "speaking") return resolveSpeaking(method, rest);
   if (prefix === "writing") return resolveWriting(method, rest);
+  if (prefix === "mock-exams") return resolveMockExam(method, rest);
   return resolveExercises(method, segments);
 }

@@ -138,15 +138,18 @@ python -m venv .venv
 python -m pip install -e '.[dev]'
 $env:DATABASE_URL = 'postgresql://ielts:ielts_dev_password@localhost:55432/ielts'
 $env:OPENAI_API_KEY = 'your-api-key'
-python -m ielts_agent.infrastructure.db.cli init
 python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Mở Swagger tại `http://127.0.0.1:8000/docs`. Xem [hướng dẫn cấu hình và API](docs/uc04.md), [cấu trúc agent theo UC](docs/architecture.md), [skill sinh bài](backend/ielts_agent/agents/uc04/skills/reading-item-generation/SKILL.md).
 
+Backend đã có [luồng làm bài và chấm Reading/Listening](docs/reading-listening-practice.md): bắt đầu lượt, lưu nháp, mở lại và nộp để chấm theo key bằng code. Khi khởi động, API tự chạy các migration còn thiếu, bao gồm `002_practice.sql` trên CSDL đã tồn tại. Mỗi lượt dùng token riêng; bài ngắn trả số câu đúng/tỷ lệ đúng, chưa quy đổi band.
+
+[Dữ liệu seed cho Kho đề](docs/exercise-bank-seed.md) dùng chung cho luyện tập và thi thử, gồm passage Reading, câu hỏi Listening và audio đã kiểm chứng.
+
 [DATABASE_CONTEXT.md](DATABASE_CONTEXT.md) quy định cấu trúc nội dung và nhóm câu hỏi. PostgreSQL 17 chạy bằng Docker Compose, lưu dữ liệu trong volume. Schema phát triển chỉ triển khai phần UC-04 đã rõ; không tự bổ sung `EXAM`, `EXAM_ITEM` hoặc `answer_sets` còn thiếu đặc tả.
 
-Có thể sao chép [.env.example](.env.example) thành `.env` và điền cấu hình thay cho các biến PowerShell; biến đã có trong shell được ưu tiên. Schema nằm tại [backend/ielts_agent/infrastructure/db/sql/001_uc04.sql](backend/ielts_agent/infrastructure/db/sql/001_uc04.sql). PostgreSQL được ánh xạ ra cổng host **55432**, giữ cổng container 5432.
+Có thể sao chép [.env.example](.env.example) thành `.env` và điền cấu hình thay cho các biến PowerShell; biến đã có trong shell được ưu tiên. [Migration tự động](docs/database-migrations.md) mặc định bật qua `DATABASE_AUTO_MIGRATE=true`; Docker tạo database, API quản lý schema. PostgreSQL được ánh xạ ra cổng host **55432**, giữ cổng container 5432.
 
 Mã backend và test nằm trong `backend/`. UC-04 có agent điều phối và các agent chuyên trách sinh bài, giải độc lập, kiểm tra an toàn; UC mới được thêm dưới `agents/`. `frontend/` dành cho ứng dụng giao diện sẽ phát triển sau, chưa chọn framework và chưa có giao diện chạy được.
 

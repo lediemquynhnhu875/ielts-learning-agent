@@ -7,7 +7,7 @@ from ...infrastructure.llm.client import JsonLLMClient
 from .models import ExerciseDraft, GenerateRequest
 
 
-PROMPT_VERSION = "reading-item-generation.v1"
+PROMPT_VERSION = "reading-item-generation.v2"
 
 
 class ItemGenerationAgent:

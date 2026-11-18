@@ -6,7 +6,7 @@ CONTENT_ITEM -> QUESTION_GROUP -> QUESTION (see DATABASE_CONTEXT.md).
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 
 QuestionKind = Literal[
@@ -25,8 +25,17 @@ class GenerateRequest(Contract):
     skill: Literal["reading", "listening"]
     topic: str = Field(min_length=3, max_length=200)
     target_band: float = Field(ge=1, le=9)
-    question_count: int = Field(default=10, ge=8, le=13)
+    question_count: int = Field(default=10, ge=8, le=14)
     completion_word_limit: int = Field(default=2, ge=1, le=5)
+    listening_part: int | None = Field(default=None, ge=1, le=4, strict=True)
+
+    @model_validator(mode="after")
+    def check_skill_options(self):
+        if self.listening_part is not None and (self.skill != "listening" or self.question_count != 10):
+            raise ValueError("Listening Parts require the listening skill and exactly 10 questions")
+        if self.skill == "listening" and self.question_count > 13:
+            raise ValueError("Listening exercises allow at most 13 questions")
+        return self
 
     @field_validator("topic", mode="before")
     @classmethod

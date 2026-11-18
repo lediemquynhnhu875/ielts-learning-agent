@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronLeftIcon, ClockIcon, PenIcon } from "@/components/icons";
+import { ChevronLeftIcon, ClockIcon } from "@/components/icons";
+import { skillVisual } from "@/features/exercise-bank/skill-visual";
+import type { Skill } from "@/mock-data/types";
 
 type WritingHeaderProps = {
   title: string;
@@ -8,23 +10,28 @@ type WritingHeaderProps = {
   meta: string[];
   /** Đồng hồ hoặc ô điểm, nằm bên phải. */
   aside?: ReactNode;
+  /** Ô kỹ năng; mặc định Writing. */
+  skill?: Skill;
+  /** Nút quay lại; mặc định về Kho đề. */
+  back?: { href: string; label: string };
 };
 
 /** Header trang làm bài và kết quả, theo header trang giáo viên: nút tròn quay lại, ô kỹ năng, tiêu đề, dòng phụ. */
-export function WritingHeader({ title, meta, aside }: WritingHeaderProps) {
+export function WritingHeader({ title, meta, aside, skill = "writing", back = { href: "/exercises", label: "Quay lại Kho đề" } }: WritingHeaderProps) {
+  const { icon: Icon, tile } = skillVisual[skill];
   return (
     <header className="flex flex-wrap items-center gap-x-[18px] gap-y-3 py-1">
       <Link
-        href="/exercises"
-        aria-label="Quay lại Kho đề"
-        className="glass grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+        href={back.href}
+        aria-label={back.label}
+        className="glass grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
       >
         <ChevronLeftIcon size={20} />
       </Link>
-      <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-[18px] bg-skill-writing text-cream">
-        <PenIcon size={26} />
+      <span aria-hidden="true" className={`grid size-[52px] shrink-0 place-items-center rounded-[18px] ${tile}`}>
+        <Icon size={26} />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[200px]">
         <h1 className="text-[26px] lg:truncate font-extrabold leading-tight tracking-[-0.015em] md:text-[30px]" title={title}>
           {title}
         </h1>

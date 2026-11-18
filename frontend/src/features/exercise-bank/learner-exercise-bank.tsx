@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createExercise } from "@/lib/api/client";
-import { learnerCards, type ExerciseCard as Card } from "@/mock-data/exercises";
+import { learnerCards } from "@/mock-data/exercises";
 import { EmptyList, Rise } from "./admin-exercise-bank";
+import { BackendExerciseList, useExerciseList } from "./backend-exercise-list";
 import { BankHeader } from "./bank-header";
 import { runCreateJob, type CreateRequest } from "./create-job";
 import { CreateExerciseForm } from "./create-exercise-form";
@@ -12,32 +13,34 @@ import { GeneratingCard, type CreateJob } from "./generating-card";
 import { SkillTabs } from "./skill-tabs";
 import { useCardFilter } from "./use-card-filter";
 
-const verifiedCards = learnerCards("all");
+// Writing và Speaking vẫn là dữ liệu mẫu: backend chưa có API liệt kê hai kỹ năng này.
+const writingSpeakingCards = learnerCards("all").filter((card) => card.skill === "writing" || card.skill === "speaking");
 
 /**
  * Trang Kho đề của người học (màn 11 trong mock).
- * Chỉ hiện bài `verified`; không có trạng thái, đáp án hay trace.
- * "Tạo bài" gọi POST /api/exercises thật; danh sách có sẵn vẫn là mock vì backend chưa có endpoint liệt kê bài.
+ * Bài Reading/Listening lấy từ GET /api/exercises (chỉ bài đã kiểm chứng, lọc theo kỹ năng và ô tìm, phân trang);
+ * bài Writing/Speaking là dữ liệu mẫu, lọc ở trình duyệt. "Tạo bài" gọi POST /api/exercises rồi lấy lại danh sách.
  */
 export function LearnerExerciseBank({ canCreate }: { canCreate: boolean }) {
-  const [created, setCreated] = useState<Card[]>([]);
-  const source = useMemo(() => [...created, ...verifiedCards], [created]);
-  const { skill, setSkill, query, setQuery, cards } = useCardFilter(source);
+  const { skill, setSkill, query, setQuery, cards: sampleCards } = useCardFilter(writingSpeakingCards);
+  const fromBackend = skill === "all" || skill === "reading" || skill === "listening";
+  const list = useExerciseList({ skill: skill === "reading" || skill === "listening" ? skill : undefined, query, enabled: fromBackend });
   const [job, setJob] = useState<CreateJob | null>(null);
 
   async function create(request: CreateRequest) {
     const base = { id: `job-${Date.now()}`, request, startedAt: Date.now() };
     setJob({ ...base, state: "running" });
-    const result = await runCreateJob(request, (body) => createExercise(body));
+    const result = await runCreateJob(request, createExercise);
     if (result.ok) {
-      setCreated((list) => [result.card, ...list]);
       setJob(null);
+      list.reload();
     } else {
       setJob({ ...base, state: "failed", message: result.message, traceId: result.traceId });
     }
   }
 
   const showJob = canCreate && job && (skill === "all" || job.request.skill === skill);
+  const nothing = sampleCards.length === 0 && (!fromBackend || (list.state.status === "ready" && list.state.cards.length === 0));
 
   return (
     <div className="flex flex-col gap-4">
@@ -51,15 +54,13 @@ export function LearnerExerciseBank({ canCreate }: { canCreate: boolean }) {
             {showJob && (
               <GeneratingCard key={job.id} job={job} onRetry={() => create(job.request)} onDismiss={() => setJob(null)} />
             )}
-            {cards.length > 0 ? (
-              cards.map((card, i) => (
-                <Rise key={card.id} index={i}>
-                  <ExerciseCard card={card} variant="learner" />
-                </Rise>
-              ))
-            ) : (
-              <EmptyList />
-            )}
+            {fromBackend && <BackendExerciseList state={list.state} onLoadMore={list.loadMore} onRetry={list.reload} variant="learner" />}
+            {sampleCards.map((card, i) => (
+              <Rise key={card.id} index={i}>
+                <ExerciseCard card={card} variant="learner" />
+              </Rise>
+            ))}
+            {nothing && <EmptyList />}
           </section>
         </div>
         {canCreate && (

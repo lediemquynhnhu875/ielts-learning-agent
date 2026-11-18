@@ -2,6 +2,8 @@ import { SearchIcon } from "@/components/icons";
 import { skillVisual } from "./skill-visual";
 
 type BankHeaderProps = {
+  /** Tên trang; mặc định "Kho đề". */
+  title?: string;
   query: string;
   onQueryChange: (value: string) => void;
 };
@@ -15,7 +17,7 @@ const tiles = [
 ] as const;
 
 /** Khối tiêu đề kính: bên trái tên trang + ô tìm bài, bên phải 4 ô kỹ năng nghiêng; hai cụm căn giữa theo chiều cao. */
-export function BankHeader({ query, onQueryChange }: BankHeaderProps) {
+export function BankHeader({ title = "Kho đề", query, onQueryChange }: BankHeaderProps) {
   return (
     <section className="glass relative flex min-h-[150px] items-center justify-between gap-6 overflow-hidden rounded-[30px] px-6 py-5 sm:px-9">
       <div
@@ -24,7 +26,7 @@ export function BankHeader({ query, onQueryChange }: BankHeaderProps) {
       />
 
       <div className="relative flex w-full max-w-[460px] flex-col gap-3.5">
-        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.025em] sm:text-[38px]">Kho đề</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.025em] sm:text-[38px]">{title}</h1>
         <label className="flex w-full items-center gap-3 rounded-full border border-white bg-white/85 px-5 py-3 text-muted shadow-[0_8px_24px_rgb(33_61_104/0.1)]">
           <SearchIcon />
           <input

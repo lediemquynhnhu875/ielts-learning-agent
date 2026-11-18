@@ -254,3 +254,81 @@ def test_invalidated_content_and_answers_are_unavailable(bank, invalidation):
             connection.execute("UPDATE content_item SET status=%s WHERE item_id=%s", (invalidation, item["id"]))
     assert bank.get_item(item["id"]) is None
     assert bank.get_answers(item["id"]) is None
+
+
+def _listing_item(bank, filler, *, title="Mangroves", topic="Can Gio mangroves", skill="reading", target_band=6):
+    draft = _draft(filler)
+    draft.title = title
+    request = GenerateRequest(skill="reading", topic=topic, target_band=target_band)
+    item = bank.save_verified(request, draft, _metadata(), _trace(draft))
+    if skill != "reading":
+        # Exercise SQL listing across skills without invoking a generation model.
+        with psycopg.connect(bank.database_url) as connection:
+            connection.execute("UPDATE content_item SET skill=%s WHERE item_id=%s", (skill.title(), item["id"]))
+    return item
+
+
+def test_listing_empty_bank_and_offset_beyond_last_page(bank):
+    assert bank.list_items() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+    _listing_item(bank, "habitat")
+    assert bank.list_items(limit=2, offset=100) == {"items": [], "total": 1, "limit": 2, "offset": 100}
+    assert bank.list_items(q="missing") == {"items": [], "total": 0, "limit": 20, "offset": 0}
+
+
+def test_listing_summaries_counts_types_and_deterministic_pagination(bank):
+    first = _listing_item(bank, "habitat", title="First reserve")
+    second = _listing_item(bank, "railway", title="Second reserve")
+    third = _listing_item(bank, "wetland", title="Newest reserve")
+    with psycopg.connect(bank.database_url) as connection:
+        connection.execute("UPDATE content_item SET created_at='2026-11-10T00:00:00Z'")
+        connection.execute("UPDATE content_item SET created_at='2026-11-11T00:00:00Z' WHERE item_id=%s", (third["id"],))
+    expected_ids = [third["id"], *sorted([first["id"], second["id"]], reverse=True)]
+    result = bank.list_items(limit=2)
+    assert result["total"] == 3
+    assert [item["id"] for item in result["items"]] == expected_ids[:2]
+    item = result["items"][0]
+    assert set(item) == {
+        "id", "title", "skill", "topic", "target_band", "source", "status",
+        "created_at", "question_count", "question_types",
+    }
+    assert item["question_count"] == 10
+    assert item["question_types"] == ["multiple_choice", "sentence_completion", "true_false_not_given"]
+    page_two = bank.list_items(limit=2, offset=2)
+    assert page_two["total"] == 3 and [item["id"] for item in page_two["items"]] == expected_ids[2:]
+
+
+def test_listing_filters_skill_band_and_literal_title_or_topic_substring(bank):
+    reading = _listing_item(bank, "habitat", title="Reserve 100%_Complete", target_band=6)
+    listening = _listing_item(bank, "railway", title="Transport briefing", topic="Urban Railways", skill="listening", target_band=6.5)
+    _listing_item(bank, "wetland", title="Reserve 100XComplete", target_band=7)
+    for query, expected_id in [("100%_", reading["id"]), ("100%", reading["id"]), ("_complete", reading["id"]),
+                               ("RESERVE 100%", reading["id"]), ("rAiLwAyS", listening["id"])]:
+        result = bank.list_items(q=query)
+        assert result["total"] == 1 and [item["id"] for item in result["items"]] == [expected_id]
+    result = bank.list_items(skill="listening", target_band=6.5, q="URBAN")
+    assert result["total"] == 1 and result["items"][0]["id"] == listening["id"]
+    assert bank.list_items(skill="reading", target_band=6.5)["total"] == 0
+    assert bank.list_items(q="%' OR true --")["total"] == 0
+
+
+@pytest.mark.parametrize("invalidation", [
+    "excluded", "rejected", "spare", "writing", "speaking",
+    "failed_rules", "failed_solver", "failed_dedup", "missing_rules", "missing_solver", "missing_dedup",
+])
+def test_listing_never_exposes_unavailable_or_other_skill_content(bank, invalidation):
+    item = _listing_item(bank, "habitat")
+    with psycopg.connect(bank.database_url) as connection:
+        if invalidation == "excluded":
+            connection.execute("UPDATE question SET excluded=true WHERE id=%s", (item["question_groups"][0]["questions"][0]["id"],))
+        elif invalidation in ("rejected", "spare"):
+            connection.execute("UPDATE content_item SET status=%s WHERE item_id=%s", (invalidation, item["id"]))
+        elif invalidation in ("writing", "speaking"):
+            connection.execute("UPDATE content_item SET skill=%s WHERE item_id=%s", (invalidation.title(), item["id"]))
+        elif invalidation.startswith("failed_"):
+            layer = invalidation.removeprefix("failed_")
+            # Keep passing siblings: BOOL_OR or a status-only gate would leak it.
+            connection.execute("UPDATE validation_result SET passed=false WHERE id=(SELECT id FROM validation_result WHERE item_id=%s AND layer=%s LIMIT 1)", (item["id"], layer))
+        else:
+            connection.execute("DELETE FROM validation_result WHERE item_id=%s AND layer=%s", (item["id"], invalidation.removeprefix("missing_")))
+    result = bank.list_items()
+    assert result["total"] == 0 and result["items"] == []

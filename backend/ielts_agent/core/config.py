@@ -15,6 +15,17 @@ def _token_budget(name: str, default: int) -> int:
     return int(raw)
 
 
+def _boolean(name: str, default: bool) -> bool:
+    raw = os.getenv(name, "").strip().casefold()
+    if not raw:
+        return default
+    if raw in {"true", "1", "yes", "on"}:
+        return True
+    if raw in {"false", "0", "no", "off"}:
+        return False
+    raise ValueError(f"{name} must be a boolean (true/false)")
+
+
 @dataclass
 class Settings:
     provider: str = "openai"
@@ -29,10 +40,18 @@ class Settings:
     # Hạn mức token mỗi lời gọi. Model "suy nghĩ" (ví dụ DeepSeek) cần cao hơn, ví dụ 32768 / 16384.
     generator_max_tokens: int = 8192
     solver_max_tokens: int = 6144
+    database_auto_migrate: bool = True
+    exercise_bank_auto_seed: bool = False
+    azure_speech_key: str = field(default="", repr=False)
+    azure_speech_region: str = ""
+    listening_voices: tuple[str, ...] = ("en-GB-SoniaNeural", "en-GB-RyanNeural")
 
     @classmethod
     def from_env(cls) -> "Settings":
         load_dotenv(override=False)
+        seed_flag = "EXERCISE_BANK_AUTO_SEED"
+        if not os.getenv(seed_flag, "").strip():
+            seed_flag = "UC09_AUTO_SEED"
         return cls(
             provider=os.getenv("PROVIDER", "openai"),
             generator_model=os.getenv("GENERATOR_MODEL") or None,
@@ -45,6 +64,11 @@ class Settings:
             timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "120")),
             generator_max_tokens=_token_budget("GENERATOR_MAX_TOKENS", cls.generator_max_tokens),
             solver_max_tokens=_token_budget("SOLVER_MAX_TOKENS", cls.solver_max_tokens),
+            database_auto_migrate=_boolean("DATABASE_AUTO_MIGRATE", cls.database_auto_migrate),
+            exercise_bank_auto_seed=_boolean(seed_flag, cls.exercise_bank_auto_seed),
+            azure_speech_key=os.getenv("AZURE_SPEECH_KEY", "").strip(),
+            azure_speech_region=os.getenv("AZURE_SPEECH_REGION", "").strip(),
+            listening_voices=tuple(v.strip() for v in os.getenv("LISTENING_VOICES", "").split(",") if v.strip()) or cls.listening_voices,
         )
 
     def agent_config(self, role: str = "generator") -> tuple[str, str, str, str]:

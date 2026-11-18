@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { BookIcon, LoginIcon } from "@/components/icons";
 import { roleLabel, type SessionUser } from "@/mock-data/session";
-import { navItems } from "./nav-items";
+import { visibleNavItems } from "./nav-items";
 import { Fade } from "./fade";
 import { NavLinks, NavList } from "./nav-list";
 
@@ -36,7 +36,7 @@ export function Sidebar({ user, reportCount }: SidebarProps) {
   const [manual, setManual] = useState<boolean | null>(null);
   const collapsed = manual ?? smallScreen;
   const setCollapsed = (update: (v: boolean) => boolean) => setManual(update(collapsed));
-  const items = navItems.filter((item) => !item.roles || (user && item.roles.includes(user.role)));
+  const items = visibleNavItems(user);
   const toggleLabel = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
 
   return (

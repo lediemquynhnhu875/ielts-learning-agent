@@ -7,13 +7,14 @@ the underspecified EXAM/EXAM_ITEM relationships. See DATABASE_CONTEXT.md.
 from collections import Counter
 from contextlib import contextmanager
 from copy import deepcopy
+import hashlib
 from itertools import groupby
+import json
 import math
-from pathlib import Path
 import re
 from typing import Iterator
 import unicodedata
-from uuid import uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 import psycopg
 from psycopg.rows import dict_row
@@ -22,6 +23,7 @@ from psycopg.types.json import Jsonb
 from ...agents.uc04.models import ExerciseDraft, GenerateRequest
 from ...agents.uc04.rules import validate_rules
 from ...core.errors import DuplicateError
+from .migrations import apply_migrations
 
 
 _LOCK_KEY = 0x55433034
@@ -31,6 +33,13 @@ _TERMS = re.compile(r"[^\W_]+", re.UNICODE)
 
 class BankNotInitializedError(RuntimeError):
     pass
+
+
+class SeedItemExists(ValueError):
+    def __init__(self, item_id: str, *, same_content: bool):
+        super().__init__(item_id)
+        self.item_id = item_id
+        self.same_content = same_content
 
 
 def _terms(text: str) -> Counter:
@@ -73,10 +82,8 @@ class Bank:
             raise BankNotInitializedError("UC-04 PostgreSQL schema is unavailable; run Bank.initialize() first") from error
 
     def initialize(self) -> None:
-        schema = Path(__file__).with_name("sql").joinpath("001_uc04.sql").read_text(encoding="utf-8")
         with self._connection() as connection:
-            connection.execute("SELECT pg_advisory_xact_lock(%s)", (_LOCK_KEY,))
-            connection.execute(schema)
+            apply_migrations(connection)
 
     @staticmethod
     def _write_trace(connection: psycopg.Connection, trace: dict) -> None:
@@ -124,18 +131,33 @@ class Bank:
                 raise ValueError(f"Question {question.id} has not passed both validators")
         return final
 
-    def save_verified(self, request: GenerateRequest, draft: ExerciseDraft, metadata: dict, trace: dict) -> dict:
+    def save_verified(self, request: GenerateRequest, draft: ExerciseDraft, metadata: dict, trace: dict,
+                      *, seed_key: str | None = None, queue_audio: bool = True) -> dict:
+        from .mock_catalog import assemble_in_transaction
+
         final = self._require_verified(request, draft, metadata, trace)
-        item_id = str(uuid4())
+        # Existing databases derive seed UUIDs from this namespace, independent of file location.
+        seed_namespace = uuid5(NAMESPACE_URL, f"ielts-agent/uc09/{request.skill}-seed/{seed_key}") if seed_key else None
+        item_id = str(seed_namespace or uuid4())
         saved_trace = deepcopy(trace)
         saved_trace.update(status="verified", item_id=item_id)
         saved_metadata = {key: metadata[key] for key in _METADATA_KEYS}
         body = {"title": draft.title, "text": draft.text, "metadata": saved_metadata, "trace_id": trace["id"]}
+        if seed_namespace is not None:
+            content = {"request": request.model_dump(mode="json"), "draft": draft.model_dump(mode="json")}
+            encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            body.update(seed_key=seed_key, seed_digest=hashlib.sha256(encoded).hexdigest())
+        if request.listening_part is not None:
+            body["listening_part"] = request.listening_part
         with self._connection() as connection:
             # A database-wide application lock serializes the similarity scan and
             # insertion. Under READ COMMITTED, the scan after this lock sees the
             # previous writer's committed item even if both requests began together.
             connection.execute("SELECT pg_advisory_xact_lock(%s)", (_LOCK_KEY,))
+            if seed_namespace is not None:
+                existing = connection.execute("SELECT body FROM content_item WHERE item_id=%s", (item_id,)).fetchone()
+                if existing is not None:
+                    raise SeedItemExists(item_id, same_content=existing["body"].get("seed_digest") == body["seed_digest"])
             terms = _terms(draft.text)
             best_similarity, best_id = 0.0, ""
             for existing in connection.execute(
@@ -160,7 +182,7 @@ class Bank:
             for group_position, (_, questions_iter) in enumerate(groupby(draft.questions, _group_key), start=1):
                 questions = list(questions_iter)
                 first = questions[0]
-                group_id = str(uuid4())
+                group_id = str(uuid5(seed_namespace, f"group/{group_position}") if seed_namespace else uuid4())
                 instructions, response_mode, response_limits = _group_contract(first.kind, first.word_limit)
                 connection.execute(
                     """INSERT INTO question_group(group_id,item_id,position,question_type,instructions,
@@ -170,7 +192,7 @@ class Bank:
                 )
                 for position, question in enumerate(questions, start=1):
                     number += 1
-                    question_id = str(uuid4())
+                    question_id = str(uuid5(UUID(group_id), f"question/{position}") if seed_namespace else uuid4())
                     target = {"item_id": item_id, "paragraph_id": question.paragraph_id} if question.paragraph_id else {}
                     connection.execute(
                         """INSERT INTO question(id,item_id,group_id,position,number,prompt,target,answer_key,evidence_span)
@@ -180,11 +202,16 @@ class Bank:
                     )
                     self._validation(connection, item_id, question_id, "rules", {"generator_question_id": question.id, "errors": final["rules"]["items"][question.id]})
                     self._validation(connection, item_id, question_id, "solver", {"generator_question_id": question.id, **final["solver"]["items"][question.id]})
-            self._validate_positions(connection, item_id, number)
+            self._validate_positions(connection, item_id, number, request.skill)
             self._validation(connection, item_id, None, "rules", {"exercise_errors": [], "retained_questions": number})
             self._validation(connection, item_id, None, "solver", {"status": "passed", "retained_questions": number})
             self._validation(connection, item_id, None, "dedup", dedup)
             self._write_trace(connection, saved_trace)
+            if request.skill == "listening":
+                if queue_audio:
+                    connection.execute("INSERT INTO listening_audio_job (item_id) VALUES (%s)", (item_id,))
+            else:
+                assemble_in_transaction(connection)
             result = self._get_item(connection, item_id)
         trace.clear()
         trace.update(saved_trace)
@@ -198,7 +225,7 @@ class Bank:
         )
 
     @staticmethod
-    def _validate_positions(connection: psycopg.Connection, item_id: str, count: int) -> None:
+    def _validate_positions(connection: psycopg.Connection, item_id: str, count: int, skill: str) -> None:
         groups = connection.execute("SELECT group_id, position FROM question_group WHERE item_id=%s ORDER BY position", (item_id,)).fetchall()
         if [group["position"] for group in groups] != list(range(1, len(groups) + 1)):
             raise ValueError("Group positions must be contiguous")
@@ -210,8 +237,9 @@ class Bank:
             if any(str(question["item_id"]) != item_id for question in questions):
                 raise ValueError("Question must belong to its group's content item")
             numbers.extend(question["number"] for question in questions)
-        if numbers != list(range(1, count + 1)) or not 8 <= count <= 13:
-            raise ValueError("Question numbering must be contiguous from 1 and contain 8–13 questions")
+        maximum = 14 if skill == "reading" else 13
+        if numbers != list(range(1, count + 1)) or not 8 <= count <= maximum:
+            raise ValueError(f"Question numbering must be contiguous from 1 and contain 8–{maximum} questions")
 
     @staticmethod
     def _readable_item(connection: psycopg.Connection, item_id: str) -> dict | None:
@@ -257,6 +285,62 @@ class Bank:
                 public_group["questions"].append({**question, "id": str(question["id"])})
             result["question_groups"].append(public_group)
         return result
+
+    def list_items(self, *, skill: str | None = None, target_band: float | None = None,
+                   q: str = "", limit: int = 20, offset: int = 0) -> dict:
+        """Return answer-free summaries and a filtered total from one snapshot."""
+        filters = [
+            "ci.status = 'verified'",
+            "ci.skill IN ('Reading', 'Listening')",
+            "NOT EXISTS (SELECT 1 FROM question q WHERE q.item_id = ci.item_id AND q.excluded)",
+        ]
+        params = []
+        if skill is not None:
+            filters.append("ci.skill = %s")
+            params.append(skill.title())
+        if target_band is not None:
+            filters.append("ci.target_band = %s")
+            params.append(target_band)
+        if q:
+            # strpos treats SQL wildcard characters as literal search text.
+            filters.append("(strpos(lower(ci.body ->> 'title'), lower(%s)) > 0 OR strpos(lower(ci.topic), lower(%s)) > 0)")
+            params.extend((q, q))
+        params.extend((limit, offset))
+        with self._connection() as connection:
+            rows = connection.execute(
+                f"""WITH eligible AS (
+                    SELECT ci.item_id, ci.body ->> 'title' AS title, ci.skill, ci.topic,
+                           ci.target_band, ci.source, ci.status, ci.created_at
+                    FROM content_item ci
+                    JOIN (
+                        SELECT item_id FROM validation_result
+                        WHERE layer IN ('rules', 'solver', 'dedup')
+                        GROUP BY item_id
+                        HAVING count(DISTINCT layer) = 3 AND bool_and(passed)
+                    ) validated ON validated.item_id = ci.item_id
+                    WHERE {' AND '.join(filters)}
+                ), page AS (
+                    SELECT eligible.*,
+                           (SELECT count(*) FROM question q WHERE q.item_id = eligible.item_id) AS question_count,
+                           ARRAY(SELECT DISTINCT g.question_type FROM question_group g
+                                 WHERE g.item_id = eligible.item_id ORDER BY g.question_type) AS question_types
+                    FROM eligible
+                    ORDER BY created_at DESC, item_id DESC
+                    LIMIT %s OFFSET %s
+                )
+                SELECT totals.total, page.*
+                FROM (SELECT count(*) AS total FROM eligible) totals
+                LEFT JOIN page ON true
+                ORDER BY page.created_at DESC, page.item_id DESC""",
+                params,
+            ).fetchall()
+        fields = ("title", "topic", "target_band", "source", "status", "question_count", "question_types")
+        items = [
+            {"id": str(row["item_id"]), "skill": row["skill"].lower(),
+             "created_at": row["created_at"].isoformat(), **{key: row[key] for key in fields}}
+            for row in rows if row["item_id"] is not None
+        ]
+        return {"items": items, "total": rows[0]["total"], "limit": limit, "offset": offset}
 
     def get_item(self, item_id: str) -> dict | None:
         try:

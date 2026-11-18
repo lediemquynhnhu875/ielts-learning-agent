@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ClockIcon, ExpandIcon, XIcon } from "@/components/icons";
 import { ApiError } from "@/lib/api/errors";
@@ -56,7 +56,6 @@ export function WritingSession({ exercise, mode }: { exercise: WritingExercise; 
   const [announcement, setAnnouncement] = useState("");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const router = useRouter();
   const params = useSearchParams();
   const view = params.get("view");
   const redo = params.get("redo");
@@ -77,12 +76,13 @@ export function WritingSession({ exercise, mode }: { exercise: WritingExercise; 
       const attempts = view === "result" ? readAttempts(exercise.id) : [];
       if (attempts.length > 0) setPhase({ name: "result", attempts });
       else if (redo) setPhase({ name: "writing" });
-      if (redo || view) router.replace(`/writing/${exercise.id}`);
+      // replaceState không tải lại trang server (router.replace thì có, đọc đề thêm một lần).
+      if (redo || view) window.history.replaceState(null, "", `/writing/${exercise.id}`);
     });
     return () => {
       cancelled = true;
     };
-  }, [exercise.id, redo, view, router]);
+  }, [exercise.id, redo, view]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -213,7 +213,7 @@ export function WritingSession({ exercise, mode }: { exercise: WritingExercise; 
         autoCorrect="off"
         autoCapitalize="off"
         placeholder={draft === null ? "" : "Viết bài ở đây…"}
-        className="min-h-0 flex-1 resize-none border-0 bg-transparent px-8 py-[26px] text-[17px] leading-[1.85] shadow-none outline-none ring-0 placeholder:text-muted/70 focus:outline-none focus:ring-0"
+        className="scroll-thin min-h-0 flex-1 resize-none border-0 bg-transparent px-8 py-[26px] text-[17px] leading-[1.85] shadow-none outline-none ring-0 placeholder:text-muted/70 focus:outline-none focus:ring-0"
       />
       {exercise.task === "task1" ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-navy/8 px-6 py-3.5">
@@ -326,7 +326,11 @@ function Task1Prompt({ exercise }: { exercise: WritingExercise }) {
   const chart = exercise.chart;
 
   return (
-    <aside aria-label="Đề và biểu đồ" className="flex shrink-0 flex-col gap-3.5 lg:w-[430px] lg:overflow-y-auto">
+    // Vùng cuộn có card: bóng nhỏ và đệm 12px bù bằng margin âm (scroll-cards, globals.css); rộng 454 = card 430 + 2 × 12 đệm.
+    <aside
+      aria-label="Đề và biểu đồ"
+      className="scroll-thin scroll-cards flex shrink-0 flex-col gap-3.5 lg:-mx-3 lg:-mt-2 lg:-mb-4 lg:w-[454px] lg:overflow-y-auto lg:px-3 lg:pt-2 lg:pb-4"
+    >
       <div className="glass rounded-[28px] px-[22px] py-4">
         <p className="text-[15px] font-semibold leading-relaxed">{exercise.prompt}</p>
       </div>
@@ -352,7 +356,7 @@ function Task1Prompt({ exercise }: { exercise: WritingExercise }) {
           ref={dialog}
           aria-labelledby="zoom-title"
           onClick={(e) => e.target === dialog.current && dialog.current.close()}
-          className="m-auto max-h-[90dvh] w-[min(1040px,94vw)] rounded-[28px] border border-white/90 bg-white/92 p-0 text-navy-deep shadow-[0_30px_80px_rgb(33_61_104/0.3)] backdrop:bg-cream/40 backdrop:backdrop-blur-md"
+          className="scroll-thin m-auto max-h-[90dvh] w-[min(1040px,94vw)] rounded-[28px] border border-white/90 bg-white/92 p-0 text-navy-deep shadow-[0_30px_80px_rgb(33_61_104/0.3)] backdrop:bg-cream/40 backdrop:backdrop-blur-md"
         >
           <div className="flex flex-col gap-4 px-8 py-7">
             <div className="flex items-start justify-between gap-4">

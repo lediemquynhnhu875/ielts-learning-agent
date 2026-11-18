@@ -179,11 +179,11 @@ def test_ielts_word_count_compounds_numbers_and_unicode():
     assert word_count("well-known don't Cần Giờ 1,000 3.5 2026-10-25") == 7
 
 
-@pytest.mark.parametrize("count", [7, 14])
+@pytest.mark.parametrize("count", [7, 15])
 def test_question_count_outside_bounds_is_rejected(count):
     report = validate_rules(draft(count=count), request())
     assert not report.passed
-    assert f"question_count:{count};expected:8-13" in report.exercise_errors
+    assert f"question_count:{count};expected:8-14" in report.exercise_errors
 
 
 def test_duplicate_id_is_rejected_with_otherwise_valid_types():

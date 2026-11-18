@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className="antialiased">
+    <html lang="vi" className="scroll-thin antialiased">
       <body>
         <AppShell>{children}</AppShell>
       </body>

@@ -23,6 +23,7 @@ class ApiBank(RecordingBank):
 
     def __init__(self):
         super().__init__()
+        self.list_calls = []
         self.item_id = str(uuid4())
         self.question_id = str(uuid4())
         self.item = {
@@ -40,6 +41,9 @@ class ApiBank(RecordingBank):
             "evidence_span": "The reserve protects forests.", "explanation": "The text states it.",
         }]}
 
+    def initialize(self):
+        """The offline fake has no PostgreSQL schema to migrate at startup."""
+
     def save_verified(self, request, draft, metadata, trace):
         super().save_verified(request, draft, metadata, trace)
         trace["item_id"] = self.item_id
@@ -52,6 +56,16 @@ class ApiBank(RecordingBank):
 
     def get_answers(self, item_id):
         return deepcopy(self.answers) if item_id == self.item_id else None
+
+    def list_items(self, **filters):
+        self.list_calls.append(filters)
+        return {"items": [{
+            "id": self.item_id, "title": "An offline reserve", "skill": "reading",
+            "topic": "Coastal forests", "target_band": 6,
+            "source": "llm_generated_verified", "status": "verified",
+            "created_at": "2026-11-11T08:00:00+00:00", "question_count": 10,
+            "question_types": ["multiple_choice", "sentence_completion", "true_false_not_given"],
+        }], "total": 1, "limit": filters["limit"], "offset": filters["offset"]}
 
 
 @pytest.fixture
@@ -80,6 +94,73 @@ def test_generation_and_read_routes_forward_hierarchical_public_content(api):
     assert trace.json()["item_id"] == bank.item_id
 
 
+def test_list_exercises_returns_answer_free_summaries_with_defaults(api):
+    client, bank, agents = api
+    response = client.get("/api/exercises", headers=AUTH)
+    assert response.status_code == 200
+    result = response.json()
+    assert {key: result[key] for key in ("total", "limit", "offset")} == {
+        "total": 1, "limit": 20, "offset": 0,
+    }
+    assert result["items"][0]["id"] == bank.item_id
+    assert set(result["items"][0]) == {
+        "id", "title", "skill", "topic", "target_band", "source", "status",
+        "created_at", "question_count", "question_types",
+    }
+    assert bank.list_calls == [{"skill": None, "target_band": None, "q": "", "limit": 20, "offset": 0}]
+    assert agents.generate_calls == agents.solve_calls == 0 and not bank.saved
+
+
+def test_list_exercises_forwards_validated_filters_and_trims_search(api):
+    client, bank, _ = api
+    response = client.get("/api/exercises", params={
+        "skill": "listening", "target_band": "6.5", "q": "  CẦN GIỜ_%  ", "limit": 7, "offset": 14,
+    }, headers=AUTH)
+    assert response.status_code == 200
+    assert bank.list_calls == [{
+        "skill": "listening", "target_band": 6.5, "q": "CẦN GIỜ_%", "limit": 7, "offset": 14,
+    }]
+
+
+@pytest.mark.parametrize("params", [
+    {"skill": "writing"}, {"skill": "Reading"}, {"target_band": "6.3"},
+    {"target_band": "0.5"}, {"target_band": "9.5"}, {"target_band": "nan"},
+    {"target_band": "inf"}, {"limit": 0}, {"limit": 101}, {"limit": "1.5"},
+    {"offset": -1}, {"offset": "1.5"}, {"offset": 2147483648},
+    {"q": "x" * 201}, {"q": "bad\x00query"},
+])
+def test_list_exercises_rejects_invalid_queries_before_storage(api, params):
+    client, bank, _ = api
+    response = client.get("/api/exercises", params=params, headers=AUTH)
+    assert response.status_code == 422
+    assert not bank.list_calls
+
+
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong-token"}])
+def test_list_exercises_requires_bearer_before_storage(api, headers):
+    client, bank, agents = api
+    response = client.get("/api/exercises", headers=headers)
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert not bank.list_calls and agents.generate_calls == 0
+
+
+@pytest.mark.parametrize("error", [
+    BankNotInitializedError("RAW_DATABASE_SECRET uninitialized"),
+    psycopg.OperationalError("RAW_DATABASE_SECRET postgres password"),
+])
+def test_list_database_failures_return_sanitized_503(api, monkeypatch, error):
+    client, bank, _ = api
+
+    def unavailable(**filters):
+        raise error
+
+    monkeypatch.setattr(bank, "list_items", unavailable)
+    response = client.get("/api/exercises", headers=AUTH)
+    assert response.status_code == 503 and response.json()["error"] == "database_unavailable"
+    assert "RAW_DATABASE_SECRET" not in response.text
+
+
 @pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong-token"}])
 @pytest.mark.parametrize("route", ["generate", "item", "answers", "trace"])
 def test_protected_routes_reject_missing_or_wrong_bearer_before_work(api, headers, route):
@@ -105,7 +186,7 @@ def test_health_is_public_even_with_wrong_credentials(api):
 
 @pytest.mark.parametrize("updates", [
     {"target_band": 6.3}, {"target_band": 9.5}, {"question_count": 7},
-    {"question_count": 14}, {"skill": "writing"}, {"completion_word_limit": 0},
+    {"question_count": 15}, {"skill": "writing"}, {"completion_word_limit": 0},
 ])
 def test_invalid_generation_requests_return_422_without_agent_work(api, updates):
     client, bank, agents = api
