@@ -143,4 +143,25 @@ class WritingEval(unittest.TestCase):
         self.assertEqual(model.call_count, 2)
         self.assertTrue(any('JSON bị cắt' in error for row in result['trace'] for error in row.get('errors', [])))
 
+    def test_task1_uses_its_descriptor_file_and_150_word_threshold(self):
+        for task_file in ('rubric-task1.json', 'rubric.json'):
+            (app.ROOT / task_file).write_text(json.dumps({'source_url': 'https://example.test',
+                'version': task_file, 'chunks': self.rubric}), encoding='utf-8')
+        data = dict(self.data, task='task1', mode='live', essay_text=' '.join(['One'] * 150),
+                    visual={'text': 'A table of counts for January and February.'})
+        seen = []
+
+        def model(role, payload):
+            if role == 'FEEDBACK':
+                return {'corrections': []}
+            seen.append(payload)
+            return app.demo_judge('A', data, self.rubric)
+
+        with patch.object(app, 'call_model', side_effect=model):
+            result = app.assess(data)
+        self.assertEqual(result['status'], 'final')
+        self.assertEqual(result['rubric_version'], 'rubric-task1.json')
+        self.assertNotIn('under_length', result['flags'])
+        self.assertTrue(all(payload['task'] == 'task1' and payload['visual'] == data['visual'] for payload in seen))
+
 if __name__ == '__main__': unittest.main(verbosity=2)

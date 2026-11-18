@@ -7,7 +7,7 @@ from ...infrastructure.llm.client import JsonLLMClient
 from .models import ExerciseDraft, GenerateRequest
 
 
-PROMPT_VERSION = "reading-item-generation.v1"
+PROMPT_VERSION = "reading-item-generation.v2"
 
 
 class ItemGenerationAgent:
@@ -31,5 +31,5 @@ class ItemGenerationAgent:
             self._skill,
             {"request": request.model_dump(), "previous_validation_feedback": feedback},
             ExerciseDraft,
-            8192,
+            self.client.settings.generator_max_tokens,
         )

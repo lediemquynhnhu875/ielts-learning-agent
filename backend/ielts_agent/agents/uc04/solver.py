@@ -41,4 +41,4 @@ class BlindSolverAgent:
             "text": draft.text,
             "questions": [question.public().model_dump() for question in draft.questions],
         }
-        return self.client.complete(SOLVER_PROMPT, payload, SolverOutput, 6144)
+        return self.client.complete(SOLVER_PROMPT, payload, SolverOutput, self.client.settings.solver_max_tokens)

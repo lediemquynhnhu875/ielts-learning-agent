@@ -1,0 +1,400 @@
+{
+ "version": "v1.0",
+ "errors": [
+  {
+   "code": "REA.COMPREHENSION.TFNG_CONFUSION",
+   "label": "Nhầm True/False/Not Given",
+   "description": "Nhầm lẫn True/False/Not Given, nhầm True với False."
+  },
+  {
+   "code": "REA.COMPREHENSION.OUTSIDE_KNOWLEDGE",
+   "label": "Suy diễn bằng kiến thức ngoài bài",
+   "description": "Suy diễn dựa trên kiến thức bên ngoài bài đọc."
+  },
+  {
+   "code": "REA.PARAPHRASE.MISSED",
+   "label": "Không nhận ra paraphrase",
+   "description": "Không nhận ra cách diễn đạt lại giữa câu hỏi và nội dung bài đọc."
+  },
+  {
+   "code": "REA.MAIN_IDEA.KEYWORD_HEADING",
+   "label": "Chọn tiêu đề theo từ khóa",
+   "description": "Chọn tiêu đề dựa trên từ khóa; nhầm chi tiết với ý chính của đoạn."
+  },
+  {
+   "code": "REA.OPTION.DISTRACTOR",
+   "label": "Chọn đáp án gây nhiễu",
+   "description": "Chọn đáp án gây nhiễu hoặc chỉ đúng một phần, hiểu sai yêu cầu câu hỏi."
+  },
+  {
+   "code": "REA.COMPLETION.WORD_LIMIT",
+   "label": "Vượt giới hạn từ",
+   "description": "Điền vượt quá giới hạn số từ."
+  },
+  {
+   "code": "REA.COMPLETION.WORD_FORM",
+   "label": "Sai dạng từ khi điền",
+   "description": "Điền sai dạng từ."
+  },
+  {
+   "code": "REA.COMPLETION.WRONG_LOCATION",
+   "label": "Lấy thông tin sai vị trí",
+   "description": "Lấy thông tin sai vị trí trong bài."
+  },
+  {
+   "code": "REA.COMPLETION.SPELLING",
+   "label": "Sai chính tả khi điền",
+   "description": "Điền sai chính tả."
+  },
+  {
+   "code": "REA.TEST_SKILL.BLANK",
+   "label": "Bỏ trống câu hỏi",
+   "description": "Bỏ trống câu hỏi hoặc không hoàn thành bài do áp lực thời gian."
+  },
+  {
+   "code": "LIS.RECOGNITION.NUMBER_DATE_TIME",
+   "label": "Nghe sai số, ngày, giờ",
+   "description": "Nghe sai số, ngày tháng, giờ."
+  },
+  {
+   "code": "LIS.RECOGNITION.PROPER_NAME",
+   "label": "Nghe sai tên riêng",
+   "description": "Nghe sai tên riêng."
+  },
+  {
+   "code": "LIS.RECOGNITION.SINGULAR_PLURAL",
+   "label": "Nhầm số ít và số nhiều",
+   "description": "Nhầm lẫn số ít và số nhiều khi nghe."
+  },
+  {
+   "code": "LIS.COMPLETION.SPELLING",
+   "label": "Sai chính tả khi điền",
+   "description": "Sai chính tả khi điền từ."
+  },
+  {
+   "code": "LIS.COMPLETION.WORD_FORM",
+   "label": "Sai dạng từ khi điền",
+   "description": "Sai dạng từ khi điền từ."
+  },
+  {
+   "code": "LIS.COMPLETION.WORD_LIMIT",
+   "label": "Vượt giới hạn từ",
+   "description": "Điền vượt quá giới hạn số từ."
+  },
+  {
+   "code": "LIS.PROCESSING.MISSED_SELF_CORRECTION",
+   "label": "Bỏ lỡ đoạn tự đính chính",
+   "description": "Bỏ lỡ phần người nói tự đính chính."
+  },
+  {
+   "code": "LIS.PROCESSING.PARAPHRASE_MISSED",
+   "label": "Không nhận ra paraphrase",
+   "description": "Không nhận ra paraphrase khi nghe."
+  },
+  {
+   "code": "LIS.CONTENT.MENTIONED_NOT_ANSWER",
+   "label": "Chọn phương án chỉ được nhắc đến",
+   "description": "Chọn phương án được nhắc đến nhưng không phải đáp án."
+  },
+  {
+   "code": "LIS.CONTENT.ATTITUDE_MISREAD",
+   "label": "Hiểu sai thái độ, ý kiến",
+   "description": "Hiểu sai thái độ hoặc ý kiến của người nói."
+  },
+  {
+   "code": "LIS.FOLLOWING.MISSED_SIGNPOST",
+   "label": "Bỏ lỡ từ chuyển ý",
+   "description": "Bỏ lỡ từ chuyển ý."
+  },
+  {
+   "code": "LIS.FOLLOWING.LOST_THREAD",
+   "label": "Mất mạch nghe",
+   "description": "Mất mạch nghe ở giữa bài."
+  },
+  {
+   "code": "LIS.FOLLOWING.ACCENT_DIFFICULTY",
+   "label": "Khó với một số accent",
+   "description": "Gặp khó khăn với một số accent nhất định."
+  },
+  {
+   "code": "LIS.TEST_SKILL.BLANK",
+   "label": "Bỏ trống câu hỏi",
+   "description": "Bỏ trống câu hỏi."
+  },
+  {
+   "code": "WRI.TA.NO_OVERVIEW",
+   "label": "Thiếu đoạn tổng quan",
+   "description": "Task 1 thiếu đoạn Overview."
+  },
+  {
+   "code": "WRI.TA.MISSED_KEY_FEATURES",
+   "label": "Bỏ sót đặc điểm chính",
+   "description": "Task 1 bỏ sót các đặc điểm chính của biểu đồ."
+  },
+  {
+   "code": "WRI.TA.WRONG_DATA",
+   "label": "Mô tả sai số liệu",
+   "description": "Task 1 mô tả sai số liệu."
+  },
+  {
+   "code": "WRI.TA.UNSELECTIVE_DATA",
+   "label": "Liệt kê số liệu thiếu chọn lọc",
+   "description": "Task 1 liệt kê số liệu thiếu chọn lọc, thiếu so sánh."
+  },
+  {
+   "code": "WRI.TA.PERSONAL_OPINION",
+   "label": "Đưa ý kiến cá nhân vào Task 1",
+   "description": "Task 1 đưa ý kiến cá nhân vào bài."
+  },
+  {
+   "code": "WRI.TA.OFF_TOPIC",
+   "label": "Lạc đề (Task 1)",
+   "description": "Task 1 viết lạc đề."
+  },
+  {
+   "code": "WRI.TA.UNDER_LENGTH",
+   "label": "Thiếu số từ tối thiểu (Task 1)",
+   "description": "Task 1 không đạt số từ tối thiểu."
+  },
+  {
+   "code": "WRI.TR.PARTIAL_ANSWER",
+   "label": "Không trả lời đủ các phần đề",
+   "description": "Task 2 không trả lời đầy đủ các phần của đề bài."
+  },
+  {
+   "code": "WRI.TR.UNCLEAR_POSITION",
+   "label": "Quan điểm không rõ ràng",
+   "description": "Task 2 quan điểm không rõ ràng."
+  },
+  {
+   "code": "WRI.TR.INCONSISTENT_POSITION",
+   "label": "Quan điểm thiếu nhất quán",
+   "description": "Task 2 quan điểm thiếu nhất quán."
+  },
+  {
+   "code": "WRI.TR.UNDEVELOPED_IDEA",
+   "label": "Ý chưa được phát triển",
+   "description": "Task 2 ý tưởng chưa được phát triển, thiếu lý lẽ và ví dụ hỗ trợ."
+  },
+  {
+   "code": "WRI.TR.IRRELEVANT_EXAMPLE",
+   "label": "Ví dụ không liên quan",
+   "description": "Task 2 ví dụ không liên quan hoặc lạc đề."
+  },
+  {
+   "code": "WRI.TR.UNDER_LENGTH",
+   "label": "Thiếu số từ tối thiểu (Task 2)",
+   "description": "Task 2 không đạt số từ tối thiểu."
+  },
+  {
+   "code": "WRI.CC.MECHANICAL_LINKER",
+   "label": "Lạm dụng từ nối máy móc",
+   "description": "Lạm dụng từ nối một cách máy móc."
+  },
+  {
+   "code": "WRI.CC.POOR_PARAGRAPHING",
+   "label": "Chia đoạn chưa hợp lý",
+   "description": "Chia đoạn chưa hợp lý, thiếu câu chủ đề."
+  },
+  {
+   "code": "WRI.CC.ILLOGICAL_ORDER",
+   "label": "Sắp xếp ý thiếu logic",
+   "description": "Sắp xếp ý thiếu logic."
+  },
+  {
+   "code": "WRI.CC.UNCLEAR_REFERENCE",
+   "label": "Tham chiếu không rõ ràng",
+   "description": "Dùng đại từ và phép tham chiếu không rõ ràng."
+  },
+  {
+   "code": "WRI.LEX.LIMITED_RANGE",
+   "label": "Vốn từ hạn chế, lặp từ",
+   "description": "Vốn từ hạn chế, lặp từ."
+  },
+  {
+   "code": "WRI.LEX.WRONG_WORD",
+   "label": "Dùng sai từ",
+   "description": "Dùng sai từ (sai nghĩa hoặc ngữ cảnh)."
+  },
+  {
+   "code": "WRI.LEX.COLLOCATION",
+   "label": "Sai collocation",
+   "description": "Dùng sai collocation."
+  },
+  {
+   "code": "WRI.LEX.WORD_FORM",
+   "label": "Sai dạng từ",
+   "description": "Dùng sai dạng từ."
+  },
+  {
+   "code": "WRI.LEX.SPELLING",
+   "label": "Sai chính tả",
+   "description": "Sai chính tả."
+  },
+  {
+   "code": "WRI.LEX.INFORMAL_REGISTER",
+   "label": "Văn phong thân mật",
+   "description": "Sử dụng văn phong thân mật trong bài học thuật."
+  },
+  {
+   "code": "WRI.LEX.MEMORIZED_PHRASES",
+   "label": "Lạm dụng cụm học thuộc",
+   "description": "Lạm dụng các cụm từ học thuộc."
+  },
+  {
+   "code": "WRI.GRA.TENSE",
+   "label": "Sai thì",
+   "description": "Sai thì của động từ."
+  },
+  {
+   "code": "WRI.GRA.ARTICLE",
+   "label": "Sai mạo từ",
+   "description": "Thiếu hoặc dùng sai mạo từ."
+  },
+  {
+   "code": "WRI.GRA.PREPOSITION",
+   "label": "Sai giới từ",
+   "description": "Thiếu, thừa hoặc dùng sai giới từ."
+  },
+  {
+   "code": "WRI.GRA.SV_AGREEMENT",
+   "label": "Sai hòa hợp chủ ngữ – động từ",
+   "description": "Lỗi hòa hợp chủ ngữ – động từ."
+  },
+  {
+   "code": "WRI.GRA.PLURAL",
+   "label": "Sai số ít – số nhiều",
+   "description": "Nhầm lẫn số ít – số nhiều."
+  },
+  {
+   "code": "WRI.GRA.WORD_ORDER",
+   "label": "Sai trật tự từ",
+   "description": "Sai trật tự từ."
+  },
+  {
+   "code": "WRI.GRA.PUNCTUATION",
+   "label": "Sai dấu câu",
+   "description": "Sai dấu câu."
+  },
+  {
+   "code": "WRI.GRA.FRAGMENT_RUN_ON",
+   "label": "Câu thiếu thành phần hoặc câu chạy",
+   "description": "Câu thiếu thành phần hoặc câu chạy."
+  },
+  {
+   "code": "WRI.GRA.LIMITED_COMPLEX",
+   "label": "Hạn chế cấu trúc câu phức",
+   "description": "Hạn chế sử dụng cấu trúc câu phức."
+  },
+  {
+   "code": "SPE.FC.LONG_PAUSE",
+   "label": "Ngừng nghỉ quá lâu",
+   "description": "Ngừng nghỉ quá lâu."
+  },
+  {
+   "code": "SPE.FC.FILLER",
+   "label": "Lạm dụng từ đệm",
+   "description": "Lạm dụng từ đệm (filler words)."
+  },
+  {
+   "code": "SPE.FC.REPETITION",
+   "label": "Lặp từ hoặc cụm từ",
+   "description": "Lặp lại từ hoặc cụm từ nhiều lần."
+  },
+  {
+   "code": "SPE.FC.SHORT_ANSWER",
+   "label": "Trả lời quá ngắn",
+   "description": "Trả lời quá ngắn."
+  },
+  {
+   "code": "SPE.FC.SHORT_LONG_TURN",
+   "label": "Không nói hết thời gian Part 2",
+   "description": "Không nói hết thời gian Part 2 (long turn)."
+  },
+  {
+   "code": "SPE.FC.OFF_TOPIC",
+   "label": "Lạc đề",
+   "description": "Lạc đề."
+  },
+  {
+   "code": "SPE.FC.VIETNAMESE_SWITCH",
+   "label": "Chuyển sang tiếng Việt",
+   "description": "Chuyển sang tiếng Việt khi nói."
+  },
+  {
+   "code": "SPE.FC.WEAK_LINKING",
+   "label": "Thiếu từ nối và dẫn dắt ý",
+   "description": "Thiếu từ nối và cách dẫn dắt ý."
+  },
+  {
+   "code": "SPE.LEX.LIMITED_RANGE",
+   "label": "Vốn từ hạn chế, lặp từ",
+   "description": "Vốn từ hạn chế, lặp từ."
+  },
+  {
+   "code": "SPE.LEX.WRONG_WORD",
+   "label": "Dùng sai từ",
+   "description": "Dùng sai từ."
+  },
+  {
+   "code": "SPE.LEX.COLLOCATION",
+   "label": "Sai collocation",
+   "description": "Dùng sai collocation."
+  },
+  {
+   "code": "SPE.LEX.IDIOM_MISUSE",
+   "label": "Dùng thành ngữ không phù hợp",
+   "description": "Sử dụng thành ngữ không phù hợp."
+  },
+  {
+   "code": "SPE.LEX.NO_PARAPHRASE",
+   "label": "Không paraphrase được",
+   "description": "Không thể paraphrase khi không nhớ từ vựng cần thiết."
+  },
+  {
+   "code": "SPE.GRA.TENSE",
+   "label": "Sai thì",
+   "description": "Sai thì."
+  },
+  {
+   "code": "SPE.GRA.ARTICLE",
+   "label": "Sai mạo từ",
+   "description": "Thiếu hoặc dùng sai mạo từ."
+  },
+  {
+   "code": "SPE.GRA.SV_AGREEMENT",
+   "label": "Sai hòa hợp chủ ngữ – động từ",
+   "description": "Lỗi hòa hợp chủ ngữ – động từ."
+  },
+  {
+   "code": "SPE.GRA.PLURAL",
+   "label": "Nhầm số ít – số nhiều",
+   "description": "Nhầm lẫn số ít và số nhiều."
+  },
+  {
+   "code": "SPE.GRA.SIMPLE_ONLY",
+   "label": "Chỉ dùng câu đơn",
+   "description": "Chỉ sử dụng câu đơn."
+  },
+  {
+   "code": "SPE.GRA.INCOMPLETE_SENTENCE",
+   "label": "Câu nói chưa hoàn chỉnh",
+   "description": "Câu nói chưa hoàn chỉnh."
+  },
+  {
+   "code": "SPE.PR.PACE",
+   "label": "Tốc độ nói quá nhanh/chậm",
+   "description": "Tốc độ nói quá nhanh hoặc quá chậm."
+  },
+  {
+   "code": "SPE.PR.PHRASING_BREAK",
+   "label": "Ngắt nghỉ không phù hợp",
+   "description": "Ngắt nghỉ không phù hợp, làm gián đoạn cụm từ."
+  },
+  {
+   "code": "SPE.PR.LOW_STT_CONFIDENCE",
+   "label": "Từ có độ tin cậy STT thấp",
+   "description": "Một số từ có độ tin cậy nhận diện thấp từ hệ thống STT."
+  }
+ ]
+}

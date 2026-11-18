@@ -1,0 +1,192 @@
+{
+ "WRI.GRA.ARTICLE": {
+  "kind": "span",
+  "instruction": "Omit a/an/the where needed, or add one where it is not needed.",
+  "example": "'She is good student', 'I like the music'"
+ },
+ "WRI.GRA.TENSE": {
+  "kind": "span",
+  "instruction": "Wrong or inconsistent verb tense.",
+  "example": "'Last year the number increase to 40%'"
+ },
+ "WRI.GRA.PLURAL": {
+  "kind": "span",
+  "instruction": "Missing or wrong plural / countable form.",
+  "example": "'many student', 'an informations'"
+ },
+ "WRI.GRA.SV_AGREEMENT": {
+  "kind": "span",
+  "instruction": "Subject-verb disagreement.",
+  "example": "'The number of cars are rising'"
+ },
+ "WRI.GRA.PREPOSITION": {
+  "kind": "span",
+  "instruction": "Wrong, missing or extra preposition.",
+  "example": "'depend of', 'discuss about', 'in the other hand'"
+ },
+ "WRI.GRA.WORD_ORDER": {
+  "kind": "span",
+  "instruction": "Unnatural word order.",
+  "example": "'Why the government does not invest more?'"
+ },
+ "WRI.GRA.PUNCTUATION": {
+  "kind": "span",
+  "instruction": "Comma splice, missing comma or missing capital letter.",
+  "example": "'It rose sharply, it then fell'"
+ },
+ "WRI.GRA.FRAGMENT_RUN_ON": {
+  "kind": "span",
+  "instruction": "Sentence fragment or run-on sentence.",
+  "example": "'Because pollution is serious.'"
+ },
+ "WRI.LEX.COLLOCATION": {
+  "kind": "span",
+  "instruction": "Unnatural word partnership.",
+  "example": "'make a research', 'do a decision'"
+ },
+ "WRI.LEX.WRONG_WORD": {
+  "kind": "span",
+  "instruction": "A word that does not fit the meaning or context.",
+  "example": "'the graph describes a lot of increase'"
+ },
+ "WRI.LEX.WORD_FORM": {
+  "kind": "span",
+  "instruction": "Wrong part of speech.",
+  "example": "'economy growth', 'he is very succeed'"
+ },
+ "WRI.LEX.SPELLING": {
+  "kind": "span",
+  "instruction": "Misspell a word in a typical learner way.",
+  "example": "'enviroment', 'recieve', 'goverment'"
+ },
+ "WRI.LEX.INFORMAL_REGISTER": {
+  "kind": "span",
+  "instruction": "Informal wording in an academic text.",
+  "example": "'kids', 'a lot of stuff', 'gonna'"
+ },
+ "WRI.TA.NO_OVERVIEW": {
+  "kind": "flag",
+  "instruction": "Task 1 only: do NOT write an overview paragraph; go straight into details.",
+  "example": ""
+ },
+ "WRI.TA.UNSELECTIVE_DATA": {
+  "kind": "flag",
+  "instruction": "Task 1 only: list many figures one by one with little selection or comparison.",
+  "example": ""
+ },
+ "WRI.TA.WRONG_DATA": {
+  "kind": "flag",
+  "instruction": "Task 1 only: report one or two figures or trends incorrectly.",
+  "example": ""
+ },
+ "WRI.TR.UNDEVELOPED_IDEA": {
+  "kind": "flag",
+  "instruction": "Task 2 only: state ideas without reasons or examples to support them.",
+  "example": ""
+ },
+ "WRI.TR.UNCLEAR_POSITION": {
+  "kind": "flag",
+  "instruction": "Task 2 only: the writer's opinion stays vague or unstated.",
+  "example": ""
+ },
+ "WRI.CC.MECHANICAL_LINKER": {
+  "kind": "flag",
+  "instruction": "Start many sentences with First/Second/Moreover/However in a mechanical way.",
+  "example": ""
+ },
+ "WRI.CC.POOR_PARAGRAPHING": {
+  "kind": "flag",
+  "instruction": "Poor paragraphing: one long block or paragraphs without topic sentences.",
+  "example": ""
+ },
+ "WRI.LEX.LIMITED_RANGE": {
+  "kind": "flag",
+  "instruction": "Repeat the same few content words noticeably (5+ times) instead of varying them.",
+  "example": ""
+ },
+ "WRI.LEX.MEMORIZED_PHRASES": {
+  "kind": "flag",
+  "instruction": "Use stock memorised phrases, e.g. 'In this modern society, with the rapid development of technology'.",
+  "example": ""
+ },
+ "SPE.GRA.ARTICLE": {
+  "kind": "span",
+  "instruction": "Omit or misuse a/an/the.",
+  "example": "'I have phone from my father'"
+ },
+ "SPE.GRA.TENSE": {
+  "kind": "span",
+  "instruction": "Wrong or inconsistent tense.",
+  "example": "'Yesterday I go to the market'"
+ },
+ "SPE.GRA.PLURAL": {
+  "kind": "span",
+  "instruction": "Missing or wrong plural form.",
+  "example": "'I have two brother'"
+ },
+ "SPE.GRA.SV_AGREEMENT": {
+  "kind": "span",
+  "instruction": "Subject-verb disagreement.",
+  "example": "'My friend like reading'"
+ },
+ "SPE.GRA.INCOMPLETE_SENTENCE": {
+  "kind": "span",
+  "instruction": "An unfinished or fragment sentence.",
+  "example": "'Because I think.'"
+ },
+ "SPE.LEX.WRONG_WORD": {
+  "kind": "span",
+  "instruction": "A word that does not fit the meaning.",
+  "example": "'I am very interesting in music'"
+ },
+ "SPE.LEX.COLLOCATION": {
+  "kind": "span",
+  "instruction": "Unnatural word partnership.",
+  "example": "'make a photo', 'do a mistake'"
+ },
+ "SPE.LEX.IDIOM_MISUSE": {
+  "kind": "span",
+  "instruction": "Use an idiom in the wrong context.",
+  "example": "'it is a piece of cake' for something hard"
+ },
+ "SPE.FC.FILLER": {
+  "kind": "span",
+  "instruction": "A filler word (keep few; ASR drops many).",
+  "example": "'um', 'uh', 'you know'"
+ },
+ "SPE.FC.REPETITION": {
+  "kind": "span",
+  "instruction": "Repeat a word or phrase immediately.",
+  "example": "'I think, I think it is...'"
+ },
+ "SPE.FC.SHORT_ANSWER": {
+  "kind": "flag",
+  "instruction": "Several Part 1/3 answers are only one short sentence with no extension.",
+  "example": ""
+ },
+ "SPE.FC.SHORT_LONG_TURN": {
+  "kind": "flag",
+  "instruction": "The Part 2 monologue stops early and covers only some cue-card points.",
+  "example": ""
+ },
+ "SPE.FC.WEAK_LINKING": {
+  "kind": "flag",
+  "instruction": "Few connectors; ideas follow each other without linking words.",
+  "example": ""
+ },
+ "SPE.LEX.LIMITED_RANGE": {
+  "kind": "flag",
+  "instruction": "Repeat the same basic words (good, very, like) instead of varying them.",
+  "example": ""
+ },
+ "SPE.LEX.NO_PARAPHRASE": {
+  "kind": "flag",
+  "instruction": "Once or twice the speaker cannot find a word and circles round it ('the thing for...').",
+  "example": ""
+ },
+ "SPE.GRA.SIMPLE_ONLY": {
+  "kind": "flag",
+  "instruction": "Use almost only simple sentences.",
+  "example": ""
+ }
+}
