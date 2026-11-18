@@ -129,27 +129,37 @@ trên một event loop hoặc dùng LiteLLM Proxy khi hệ thống đã tách th
 # nhom-05
 SE373 Đồ án cuối kỳ — Nhóm 5: IELTS Learning Agent
 
-UC-04 có `ItemGenerationAgent` sinh passage Reading hoặc script Listening theo
-chủ đề và band mục tiêu, trả về dữ liệu có cấu trúc bằng Pydantic.
-Hỗ trợ OpenAI/DeepSeek, cấu hình model qua biến môi trường; metadata ghi lại
-model, phiên bản prompt và hash nội dung skill.
+Backend **UC-04: sinh bài Reading / script Listening kèm đáp án đã kiểm chứng** dùng OpenAI API; có thể chuyển sang DeepSeek qua cấu hình. Bài chỉ được phát sau khi vượt validator quy tắc, solver độc lập không thấy đáp án, và kiểm tra trùng với ngân hàng.
 
 ```powershell
+docker compose up -d --wait
 python -m venv .venv
 ./.venv/Scripts/Activate.ps1
 python -m pip install -e '.[dev]'
-Copy-Item .env.example .env
-# Điền API key trong .env trước khi gọi provider thật.
-python -m pytest
+$env:DATABASE_URL = 'postgresql://ielts:ielts_dev_password@localhost:55432/ielts'
+$env:OPENAI_API_KEY = 'your-api-key'
+python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Xem [cấu hình và cách gọi agent](docs/item-generation.md) và
-[skill sinh bài](backend/ielts_agent/agents/uc04/skills/reading-item-generation/SKILL.md).
-Tests dùng provider giả lập, không cần API key hoặc kết nối mạng.
+Mở Swagger tại `http://127.0.0.1:8000/docs`. Xem [hướng dẫn cấu hình và API](docs/uc04.md), [cấu trúc agent theo UC](docs/architecture.md), [skill sinh bài](backend/ielts_agent/agents/uc04/skills/reading-item-generation/SKILL.md).
 
-Prompt yêu cầu Reading 600–900 từ hoặc Listening 400–700 từ, 8–13 câu với ít
-nhất ba dạng câu. Đầu ra được parse và kiểm tra schema; validator quy tắc,
-solver độc lập, API, PostgreSQL và tổng hợp audio thuộc các phần tiếp theo.
+Backend đã có [luồng làm bài và chấm Reading/Listening](docs/reading-listening-practice.md): bắt đầu lượt, lưu nháp, mở lại và nộp để chấm theo key bằng code. Khi khởi động, API tự chạy các migration còn thiếu, bao gồm `002_practice.sql` trên CSDL đã tồn tại. Mỗi lượt dùng token riêng; bài ngắn trả số câu đúng/tỷ lệ đúng, chưa quy đổi band.
+
+[Dữ liệu seed cho Kho đề](docs/exercise-bank-seed.md) dùng chung cho luyện tập và thi thử, gồm passage Reading, câu hỏi Listening và audio đã kiểm chứng.
+
+[DATABASE_CONTEXT.md](DATABASE_CONTEXT.md) quy định cấu trúc nội dung và nhóm câu hỏi. PostgreSQL 17 chạy bằng Docker Compose, lưu dữ liệu trong volume. Schema phát triển chỉ triển khai phần UC-04 đã rõ; không tự bổ sung `EXAM`, `EXAM_ITEM` hoặc `answer_sets` còn thiếu đặc tả.
+
+Có thể sao chép [.env.example](.env.example) thành `.env` và điền cấu hình thay cho các biến PowerShell; biến đã có trong shell được ưu tiên. [Migration tự động](docs/database-migrations.md) mặc định bật qua `DATABASE_AUTO_MIGRATE=true`; Docker tạo database, API quản lý schema. PostgreSQL được ánh xạ ra cổng host **55432**, giữ cổng container 5432.
+
+Mã backend và test nằm trong `backend/`. UC-04 có agent điều phối và các agent chuyên trách sinh bài, giải độc lập, kiểm tra an toàn; UC mới được thêm dưới `agents/`. `frontend/` dành cho ứng dụng giao diện sẽ phát triển sau, chưa chọn framework và chưa có giao diện chạy được.
+
+```powershell
+docker compose exec db psql -U ielts -d postgres -c "CREATE DATABASE ielts_test;"
+$env:TEST_DATABASE_URL = 'postgresql://ielts:ielts_dev_password@localhost:55432/ielts_test'
+python -m pytest backend/tests --ignore=backend/tests/speaking
+```
+
+Kiểm thử model dùng agent giả lập, không tốn phí API; kiểm thử lưu trữ cần PostgreSQL. Cần API key để sinh bài thật. Ngưỡng phát hiện sai đáp án ≥85% và loại nhầm ≤15% phải được đo riêng trên bộ ít nhất 40 câu do người kiểm; kết quả kiểm thử giả lập không chứng minh hai ngưỡng này.
 
 ## Agent Speaking (thi thử Speaking ba phần)
 

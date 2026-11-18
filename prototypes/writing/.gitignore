@@ -2,4 +2,5 @@
 *.sqlite3
 __pycache__/
 rubric.json
+rubric-task1.json
 *.pdf

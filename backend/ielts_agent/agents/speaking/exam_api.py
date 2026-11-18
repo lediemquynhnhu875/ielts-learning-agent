@@ -2,7 +2,10 @@
 
 from copy import deepcopy
 from datetime import datetime, timezone
+from hmac import compare_digest
 import json
+import math
+import os
 from pathlib import Path
 from io import BytesIO
 import time
@@ -10,7 +13,7 @@ import wave
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import File, Form, HTTPException, UploadFile
+from fastapi import File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -50,6 +53,15 @@ class NewSession(BaseModel):
     thread_id: str | None = Field(default=None, min_length=1, max_length=200)
 
 
+class NewLinkedSession(BaseModel):
+    mock_session_id: UUID
+    topic_id: str = Field(min_length=1, max_length=200)
+
+
+class AudioConsent(BaseModel):
+    save_audio: bool
+
+
 class Answer(BaseModel):
     question_id: str
     request_id: str = Field(min_length=1, max_length=80)
@@ -78,6 +90,25 @@ def read(db, session_id):
         return store.read(db, session_id)
     except KeyError:
         raise HTTPException(404, "Không tìm thấy phiên thi.") from None
+
+
+def require_token(authorization, key):
+    token = os.getenv(key, "")
+    if not token or not compare_digest((authorization or "").encode(), f"Bearer {token}".encode()):
+        raise HTTPException(403, "Không có quyền thực hiện thao tác này.")
+
+
+def linked_summary(db, session_id):
+    state = read(db, session_id)
+    if not state.get("uc09_mock_session_id"):
+        raise HTTPException(404, "Không tìm thấy lượt thi Speaking UC-09.")
+    submitted = state["status"] == "finished"
+    assessment = state.get("assessment") or {}
+    band = assessment.get("overall_band") if submitted and assessment.get("status") == "final" else None
+    if band is not None:
+        band = math.floor(band * 2 + 0.5) / 2
+    graded = submitted and db.execute("SELECT 1 FROM grading WHERE session_id=?", (session_id,)).fetchone() is not None
+    return {"submitted": submitted, "band": band, "review_pending": graded and band is None}
 
 
 def checked(db, session_id, version, question_id=None):
@@ -192,6 +223,42 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
     def exam_capabilities():
         return capabilities()
 
+    @app.post("/api/uc09/sessions", status_code=201)
+    def create_linked_session(body: NewLinkedSession, authorization: str | None = Header(default=None)):
+        require_token(authorization, "UC09_SPEAKING_TOKEN")
+        if body.topic_id not in {card["id"] for card in CUE_CARDS}:
+            raise HTTPException(422, "Cue card không tồn tại.")
+        mock_session_id = str(body.mock_session_id)
+        with store.connection() as db:
+            existing = db.execute("SELECT session_id FROM uc09_links WHERE mock_session_id=?", (mock_session_id,)).fetchone()
+            if existing:
+                return {"id": existing[0]}
+            state = make_session("voice", body.topic_id, False, kind="mock", thread_id=mock_session_id)
+            state["uc09_mock_session_id"] = mock_session_id
+            store.write(db, state)
+            db.execute("INSERT INTO uc09_links VALUES (?,?)", (mock_session_id, state["session_id"]))
+            return {"id": state["session_id"]}
+
+    @app.get("/api/uc09/sessions/{session_id}")
+    def get_linked_session(session_id: UUID, authorization: str | None = Header(default=None)):
+        require_token(authorization, "UC09_SPEAKING_TOKEN")
+        with store.connection() as db:
+            return linked_summary(db, str(session_id))
+
+    @app.post("/api/uc09/sessions/{session_id}/assessment")
+    def assess_linked_session(session_id: UUID, authorization: str | None = Header(default=None)):
+        require_token(authorization, "UC09_SPEAKING_TOKEN")
+        session_id = str(session_id)
+        with store.connection() as db:
+            current = linked_summary(db, session_id)
+            if not current["submitted"] or current["review_pending"] or current["band"] is not None:
+                return current
+        result = assess_session(session_id)
+        if not result["graders"] or result.get("retryable"):
+            raise HTTPException(503, "Chưa chấm được Speaking. Hãy thử lại sau.")
+        with store.connection() as db:
+            return linked_summary(db, session_id)
+
     @app.post("/api/exam/sessions", status_code=201)
     def create_session(body: NewSession):
         if body.topic_id not in {c["id"] for c in CUE_CARDS}:
@@ -210,6 +277,17 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
     def get_session(session_id: str):
         with store.connection() as db:
             return snapshot(db, read(db, session_id))
+
+    @app.post("/api/exam/sessions/{session_id}/audio-consent")
+    def set_audio_consent(session_id: str, body: AudioConsent):
+        with store.connection() as db:
+            state = read(db, session_id)
+            if not state.get("uc09_mock_session_id") or state["status"] != "in_progress" or state["turns"]:
+                raise HTTPException(409, "Chỉ đặt lựa chọn lưu audio trước câu đầu tiên.")
+            state["save_audio"] = body.save_audio
+            state["version"] += 1
+            store.write(db, state)
+            return snapshot(db, state)
 
     @app.post("/api/exam/sessions/{session_id}/actions")
     def act(session_id: str, body: Action):
@@ -312,6 +390,12 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
     @app.post("/api/exam/sessions/{session_id}/assessment")
     def assess(session_id: str):
         with store.connection() as db:
+            if read(db, session_id).get("uc09_mock_session_id"):
+                raise HTTPException(403, "Phiên UC-09 được chấm qua hàng đợi thi thử.")
+        return assess_session(session_id)
+
+    def assess_session(session_id):
+        with store.connection() as db:
             state = read(db, session_id)
             if state["status"] != "finished":
                 raise HTTPException(409, "Hoàn thành phiên trước khi chấm.")
@@ -349,10 +433,13 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
             return weakness_profile(state, answers, grading)
 
     @app.post("/api/exam/sessions/{session_id}/teacher-review")
-    def teacher_review(session_id: str, body: TeacherReview):
+    def teacher_review(session_id: str, body: TeacherReview, authorization: str | None = Header(default=None)):
         """Resolve a pending_teacher run; a teacher decision supersedes A/B."""
         with store.connection() as db:
             state = read(db, session_id)
+            linked = bool(state.get("uc09_mock_session_id"))
+            if linked:
+                require_token(authorization, "UC09_SPEAKING_TEACHER_TOKEN")
             graded = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
             if not graded:
                 raise HTTPException(409, "Chưa có bản chấm nào để giáo viên xem lại.")
@@ -368,6 +455,8 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
                 review["bands"] = teacher_bands(body, results, review)
                 review["overall_band"] = compute_overall(
                     [{"criterion": c, "band": b} for c, b in review["bands"].items()], state["mode"])
+                if linked and review["overall_band"] is None:
+                    raise HTTPException(422, "Cần đủ bốn tiêu chí, gồm Pronunciation, để công bố band Speaking.")
             db.execute("INSERT INTO reviews VALUES (?,?)", (session_id, json.dumps(review, ensure_ascii=False)))
             resolved = resolve_assessment(assessment, review)
             state["assessment"] = resolved
