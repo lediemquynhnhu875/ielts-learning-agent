@@ -3,4 +3,5 @@
 __pycache__/
 rubric.json
 rubric-task1.json
+plagiarism_corpus.json
 *.pdf

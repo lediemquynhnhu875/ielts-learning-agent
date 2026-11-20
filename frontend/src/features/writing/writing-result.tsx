@@ -54,7 +54,8 @@ export function WritingResult({ title, task, attempts }: WritingResultProps) {
   const segments = useMemo(() => segmentEssay(essay, spans), [essay, spans]);
   const present = view.criteria.filter((c) => view.spans.some((s) => s.criterion === c.code)).map((c) => c.code);
   const selectedComment = view.criteria.find((c) => c.code === selected)?.comment;
-  const meta = ["Kết quả", `${result.word_count} từ`];
+  const selectedCriterion = view.criteria.find((c) => c.code === selected);
+  const meta = [task === "task1" ? "Task 1 · điểm ước lượng" : "Task 2 · điểm ước lượng", `${result.word_count} từ`];
   if (durationSec !== undefined) meta.push(formatDuration(durationSec));
 
   function select(code: string) {
@@ -70,7 +71,7 @@ export function WritingResult({ title, task, attempts }: WritingResultProps) {
   }
 
   const notices: string[] = [];
-  if (sample) notices.push("Chế độ mô phỏng: Task 1 chưa chấm thật, điểm và nhận xét là dữ liệu mẫu.");
+  if (sample) notices.push("Lượt mẫu cũ: điểm và nhận xét không phải kết quả bài của bạn.");
   if (view.kind === "demo") notices.push("Chế độ mô phỏng: không có điểm.");
   if (view.kind === "provisional") notices.push("Hai giám khảo lệch nhiều; điểm đang tạm tính, cần giáo viên xem.");
 
@@ -118,6 +119,12 @@ export function WritingResult({ title, task, attempts }: WritingResultProps) {
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold text-muted">Nhận xét của giám khảo</p>
               <p className="mt-0.5 text-[15px] leading-relaxed">{selectedComment}</p>
+              {selectedCriterion?.descriptorEvidence && (
+                <blockquote className="mt-2 border-l-2 border-navy/30 pl-3 text-[14px] leading-relaxed text-muted">
+                  <span className="mb-1 block text-[12px] font-semibold">Mô tả rubric đã đối chiếu · {selectedCriterion.descriptorRefs.join(", ")}</span>
+                  {selectedCriterion.descriptorEvidence}
+                </blockquote>
+              )}
             </div>
             <button
               type="button"
