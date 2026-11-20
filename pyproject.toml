@@ -23,6 +23,11 @@ speaking = [
     "av==16.0.1",
     "pdfplumber>=0.11,<1",
     "azure-cognitiveservices-speech>=1.52,<2",
+    # Bộ sinh dữ liệu giả lập (agents/speaking/synth) đọc spec.yaml.
+    "pyyaml>=6,<7",
+    # Workflow chấm điểm có checkpoint và bước giáo viên duyệt (interrupt).
+    "langgraph>=1.2,<2",
+    "langgraph-checkpoint-sqlite>=3,<4",
 ]
 speaking-dev = ["playwright>=1.63,<2"]
 

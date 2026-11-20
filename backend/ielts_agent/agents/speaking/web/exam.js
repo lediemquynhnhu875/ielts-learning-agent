@@ -8,6 +8,21 @@
   const session = () => snapshot?.session;
   const endpoint = (suffix = "") => `/api/exam/sessions/${session().id}${suffix}`;
   function error(message = "") { el("exam-error").textContent = message; el("exam-error").hidden = !message; }
+  function gradingProgress(message, failed = false) {
+    el("grading-progress").textContent = message;
+    el("grading-progress").hidden = !message;
+    el("grading-progress").classList.toggle("error", failed);
+  }
+  function showGradingResult(result) {
+    session().assessment = result.assessment;
+    session().last_grading_attempt = result.last_grading_attempt || null;
+    renderAssessment(result.assessment);
+    if (result.regrade_failed) gradingProgress(`${result.message} ${(result.regrade_errors || []).join(" · ")}`, true);
+    else if (!result.last_grading_attempt) gradingProgress(result.retryable
+      ? "Chưa chấm được. Hãy xem lỗi và thử lại sau."
+      : "Đang hiển thị bản chấm đã lưu. Dùng Chấm lại bằng loop mới để tạo bản mới.", Boolean(result.retryable));
+    el("grading-progress").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   async function api(url, options = {}) {
     const response = await fetch(url, options);
     let data;
@@ -55,6 +70,15 @@
           : "Chưa có bản thu. Bấm Bắt đầu ghi âm hoặc Chọn audio, rồi mới gửi được câu trả lời.";
     }
     el("exam-grade").disabled = busy || !capability?.grading_ready;
+    el("exam-regrade").disabled = busy || !capability?.grading_ready || s?.status !== "finished";
+    el("session-save-audio").disabled = busy || preparingMic || isRecording || s?.mode !== "voice" || s?.status === "finished";
+    el("exam-download-draft").hidden = !audioUrl;
+    if (audioUrl) {
+      el("exam-download-draft").href = audioUrl;
+      const type = blob?.type || "";
+      const extension = type.includes("mp4") ? "m4a" : type.includes("mpeg") ? "mp3" : type.includes("wav") ? "wav" : type.includes("ogg") ? "ogg" : type.includes("flac") ? "flac" : "webm";
+      el("exam-download-draft").download = blob?.name || `speaking-answer.${extension}`;
+    }
     el("exam-export").disabled = busy;
     el("another-exam").disabled = busy;
     if (s?.current_question?.kind === "long_turn") {
@@ -67,6 +91,14 @@
     el("setup").hidden = true; el("exam-active").hidden = false;
     el("exam-capabilities").textContent = capability.limitations;
     el("session-mode").textContent = `${s.kind === "mock" ? "Thi thử · ghi âm" : "Luyện tập · gõ chữ"} · ${s.save_audio ? "Có lưu audio" : "Không lưu audio"}`;
+    el("session-audio-option").hidden = s.mode !== "voice" || s.status === "finished";
+    el("session-save-audio").checked = Boolean(s.save_audio);
+    const savedAudio = snapshot.answers.filter((a) => a.audio_uri).length;
+    el("audio-storage-note").textContent = s.mode === "voice"
+      ? `Có audio của ${savedAudio}/${snapshot.answers.length} câu đã gửi. Mở từng câu bên dưới để nghe hoặc tải. Audio của câu chưa được lưu không thể khôi phục; bật lưu chỉ áp dụng cho các lượt tiếp theo.`
+      : "Phiên gõ chữ không có audio.";
+    el("exam-download-all").hidden = !snapshot.answers.length || savedAudio !== snapshot.answers.length;
+    el("exam-download-all").href = endpoint("/attempt-audio");
     el("checkpoint-status").textContent = s.status === "paused" ? "Đã tạm dừng. Có thể đóng trang và tiếp tục sau." : s.status === "finished" ? "Đã hoàn thành và lưu phiên." : `Đã lưu ${s.speaking_turns.length} câu trả lời.`;
     document.querySelectorAll("[data-part]").forEach((node) => node.classList.toggle("active", node.dataset.part === s.part));
     el("exam-part").textContent = s.status === "finished" ? "HOÀN THÀNH" : `${s.part.toUpperCase()} · ${s.status === "paused" ? "TẠM DỪNG" : q.kind === "long_turn" ? "BÀI NÓI DÀI" : "THẢO LUẬN"}`;
@@ -105,13 +137,21 @@
       p.textContent = a.response; detail.append(summary, p);
       const feedback = document.createElement("div"); SpeakingFeedback.render(feedback, a.analysis?.pronunciation); detail.append(feedback);
       if (answerFlags.length) { const flags = document.createElement("p"); flags.className = "muted"; flags.textContent = answerFlags.join(" · "); detail.append(flags); }
-      if (a.audio_uri) { const player = document.createElement("audio"); player.controls = true; player.preload = "none"; player.src = a.audio_uri; detail.append(player); }
+      if (a.audio_uri) {
+        const player = document.createElement("audio"); player.controls = true; player.preload = "none"; player.src = a.audio_uri;
+        const download = document.createElement("a"); download.className = "button secondary";
+        download.href = `${a.audio_uri}?download=true`; download.download = ""; download.textContent = "Tải audio câu này";
+        detail.append(player, download);
+      }
       li.append(detail); el("exam-history").append(li);
     }
   }
   function renderAssessment(a) {
     el("exam-result").hidden = session().status !== "finished";
     if (!a) return;
+    const lastAttempt = session().last_grading_attempt;
+    if (lastAttempt) gradingProgress(`${lastAttempt.message} ${(lastAttempt.errors || []).join(" · ")}`, lastAttempt.status === "failed");
+    el("grading-run").textContent = `Kết quả đang hiển thị · mã lần chấm: ${a.run_id || "chưa chấm"}${lastAttempt?.at ? ` · cập nhật ${new Date(lastAttempt.at).toLocaleString("vi-VN")}` : ""}`;
     const labels = { pending_teacher: "Cần giáo viên xem lại", final: "Giáo viên đã chốt", provisional: "Tạm tính" };
     el("assessment-status").textContent = labels[a.status] || "Tạm tính";
     el("overall").textContent = a.overall_band == null ? "Chưa có điểm tổng"
@@ -303,13 +343,36 @@
     const link = document.createElement("a"); link.href = url; link.download = `speaking-exam-${session().id}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   el("exam-grade").onclick = () => work(async () => {
+    gradingProgress("Đang lấy hoặc chấm kết quả hai giám khảo…");
     el("checkpoint-status").textContent = "Đang chấm hai bản độc lập. Có thể mất 1–2 phút nếu phải chờ hạn mức token.";
     const result = await api(endpoint("/assessment"), { method: "POST" });
     el("checkpoint-status").textContent = result.retryable
       ? "Chưa chấm được lần này; chưa có kết quả nào được lưu. Hãy bấm chấm lại."
       : "Đã lưu hai bản chấm cho phiên này.";
-    session().assessment = result.assessment; renderAssessment(result.assessment);
+    showGradingResult(result);
   });
+  el("exam-regrade").onclick = () => {
+    if (busy || !window.confirm("Chấm lại transcript đã lưu bằng hai giám khảo và loop hiện tại? Việc này gọi lại model và có thể tốn token. Nếu thành công, bản chấm và quyết định giáo viên cũ sẽ chuyển vào lịch sử.")) return;
+    work(async () => {
+      gradingProgress("Đang chấm lại bằng loop mới. Vui lòng chờ; không cần bấm lần nữa.");
+      el("checkpoint-status").textContent = "Đang chấm lại transcript bằng loop mới…";
+      let result;
+      try { result = await api(endpoint("/assessment"), json({ force: true })); }
+      catch (e) { gradingProgress(`Không hoàn tất chấm lại: ${e.message}. Kết quả cũ vẫn được giữ.`, true); throw e; }
+      showGradingResult(result);
+      el("checkpoint-status").textContent = result.regrade_failed ? result.message
+        : result.retryable ? "Chưa chấm được lần này. Hãy thử lại sau."
+        : "Đã lưu bản chấm mới. Bản chấm trước được giữ trong lịch sử.";
+      if (result.regrade_failed && result.regrade_errors?.length) error(result.regrade_errors.join(" · "));
+    });
+  };
+  el("session-save-audio").onchange = () => {
+    const enabled = el("session-save-audio").checked;
+    work(async () => {
+      try { accept(await api(endpoint("/audio-preference"), json({ enabled, version: session().version }))); }
+      catch (e) { el("session-save-audio").checked = Boolean(session().save_audio); throw e; }
+    });
+  };
   el("exam-weakness").onclick = () => work(async () => { renderWeakness(await api(endpoint("/weakness-profile"))); });
   el("teacher-action").onchange = () => { el("teacher-bands").hidden = el("teacher-action").value !== "edit"; };
   el("teacher-submit").onclick = () => work(async () => {
@@ -348,6 +411,11 @@
     capability = caps; el("exam-capabilities").textContent = caps.limitations;
     setupMode();
     for (const card of cards.cards) { const option = document.createElement("option"); option.value = card.id; option.textContent = card.title; el("exam-topic").append(option); }
+    // Mở từ frontend Next.js: ?topic=<cue card id>&mode=voice|text&save_audio=1 chọn sẵn chủ đề, loại phiên và lưu audio.
+    const link = new URLSearchParams(location.search);
+    if (cards.cards.some((card) => card.id === link.get("topic"))) el("exam-topic").value = link.get("topic");
+    if (["voice", "text"].includes(link.get("mode"))) { el("exam-mode").value = link.get("mode"); setupMode(); }
+    if (link.get("save_audio") === "1") el("save-audio").checked = true;
     const saved = localStorage.getItem("speaking-exam-session");
     if (saved) { try { accept(await api(`/api/exam/sessions/${saved}`)); } catch { error("Không tải được phiên đã lưu. Bạn có thể thử lại bằng cách tải lại trang hoặc bắt đầu phiên mới."); } }
   });

@@ -6,6 +6,24 @@ import app
 import settings
 
 class OpenRouterTests(unittest.TestCase):
+    def test_deepseek_non_thinking_json_request(self):
+        response = io.BytesIO(json.dumps({'choices':[{'message':{'content':'{"criteria":[]}'}}]}).encode())
+        env = {'WRITING_A_BASE_URL':'https://api.deepseek.com', 'WRITING_A_MODEL':'deepseek-flash',
+               'WRITING_A_API_KEY':'fixture', 'WRITING_DEEPSEEK_THINKING':'disabled'}
+        with patch.dict(os.environ, env, clear=True), patch.object(app, 'urlopen', return_value=response) as call:
+            app.call_model('A', {})
+            body = json.loads(call.call_args.args[0].data)
+            self.assertEqual(body['thinking'], {'type':'disabled'})
+            self.assertNotIn('provider', body)
+
+    def test_deepseek_invalid_thinking_rejected_before_request(self):
+        env = {'WRITING_A_BASE_URL':'https://api.deepseek.com', 'WRITING_A_MODEL':'deepseek-flash',
+               'WRITING_A_API_KEY':'fixture', 'WRITING_DEEPSEEK_THINKING':'invalid'}
+        with patch.dict(os.environ, env, clear=True), patch.object(app, 'urlopen') as call:
+            with self.assertRaisesRegex(ValueError, 'WRITING_DEEPSEEK_THINKING'):
+                app.call_model('A', {})
+            call.assert_not_called()
+
     def test_null_message_is_recoverable(self):
         with self.assertRaises(app.ModelOutputError):
             app.parse_model_response({'choices':[{'message':None}]})

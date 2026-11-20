@@ -24,6 +24,7 @@ from ielts_agent.agents.speaking.questions import CUE_CARDS
 from ielts_agent.agents.speaking.sessions import SessionStore, advance, check_answer_mode, make_session
 from ielts_agent.agents.speaking.database import export_database, public_answer, question_id as database_question_id
 from ielts_agent.agents.speaking.planning import weakness_profile
+from ielts_agent.agents.speaking.workflow import workflow_for
 
 
 store = SessionStore()
@@ -83,6 +84,25 @@ class TeacherReview(BaseModel):
 class Action(BaseModel):
     action: Literal["pause", "resume", "prepare", "speak", "preview_part3", "use_voice"]
     version: int = Field(ge=0)
+
+
+class AssessmentRequest(BaseModel):
+    force: bool = False
+
+
+class AudioPreference(BaseModel):
+    enabled: bool
+    version: int = Field(ge=0)
+
+
+def grading_workflow():
+    """LangGraph grading workflow whose checkpoints sit next to the session store.
+
+    grade_session is looked up at call time so the graph always runs the grader
+    this module exposes, including a stub patched in by tests.
+    """
+    return workflow_for(store.path.with_name("grading-workflow.sqlite3"),
+                        lambda session, answers: grade_session(session, answers), resolve_assessment)
 
 
 def read(db, session_id):
@@ -379,42 +399,110 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
             await audio.close()
 
     @app.get("/api/exam/sessions/{session_id}/audio/{answer_id}")
-    def saved_audio(session_id: str, answer_id: str):
+    def saved_audio(session_id: str, answer_id: str, download: bool = False):
         with store.connection() as db:
             read(db, session_id)
             row = db.execute("SELECT audio,mime FROM answers WHERE id=? AND session_id=?", (answer_id, session_id)).fetchone()
             if not row or row[0] is None:
                 raise HTTPException(404, "Audio không được lưu cho lượt này.")
-            return Response(row[0], media_type=row[1] or "application/octet-stream", headers={"Cache-Control": "no-store"})
+            mime = row[1] or "application/octet-stream"
+            suffix = {"audio/webm": ".webm", "audio/mp4": ".m4a", "video/mp4": ".mp4",
+                      "audio/mpeg": ".mp3", "audio/wav": ".wav", "audio/x-wav": ".wav",
+                      "audio/ogg": ".ogg", "audio/flac": ".flac", "audio/x-m4a": ".m4a"}.get(mime.split(";")[0].strip(), ".bin")
+            return Response(row[0], media_type=mime, headers={
+                "Cache-Control": "no-store",
+                "Content-Disposition": f'{"attachment" if download else "inline"}; filename="speaking-answer{suffix}"',
+            })
+
+    @app.post("/api/exam/sessions/{session_id}/audio-preference")
+    def audio_preference(session_id: str, body: AudioPreference):
+        with store.connection() as db:
+            state = read(db, session_id)
+            if state["mode"] != "voice" or state["status"] == "finished":
+                raise HTTPException(409, "Chỉ đổi lưu audio trong phiên ghi âm chưa kết thúc.")
+            if state["version"] != body.version:
+                raise HTTPException(409, "Phiên đã thay đổi; hãy tải lại.")
+            state["save_audio"] = body.enabled
+            state["version"] += 1
+            store.write(db, state)
+            return snapshot(db, state)
+
+    @app.get("/api/exam/sessions/{session_id}/assessment-history")
+    def assessment_history(session_id: str):
+        with store.connection() as db:
+            read(db, session_id)
+            return {"history": [{"id": row[0], "created_at": row[1], **json.loads(row[2])}
+                                for row in db.execute("SELECT id,created_at,content FROM grading_history WHERE session_id=? ORDER BY rowid DESC", (session_id,))]}
 
     @app.post("/api/exam/sessions/{session_id}/assessment")
-    def assess(session_id: str):
+    def assess(session_id: str, body: AssessmentRequest | None = None):
+        force = bool(body and body.force)
         with store.connection() as db:
             if read(db, session_id).get("uc09_mock_session_id"):
                 raise HTTPException(403, "Phiên UC-09 được chấm qua hàng đợi thi thử.")
-        return assess_session(session_id)
+        return assess_session(session_id, force)
 
-    def assess_session(session_id):
+    def assess_session(session_id, force=False):
         with store.connection() as db:
             state = read(db, session_id)
             if state["status"] != "finished":
                 raise HTTPException(409, "Hoàn thành phiên trước khi chấm.")
             existing = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
-            if existing:
+            if existing and not force:
                 return json.loads(existing[0])
+            previous = existing[0] if existing else None
+            reviewed = db.execute("SELECT content FROM reviews WHERE session_id=?", (session_id,)).fetchone()
+            previous_review = reviewed[0] if reviewed else None
             answers = store.answers(db, session_id)
-        result = grade_session(state, answers)
+        # Grading runs as a LangGraph thread. A disagreement leaves that thread
+        # paused at teacher_review until /teacher-review resumes it.
+        result, workflow = grading_workflow().start(session_id, state, answers)
+        result = {**result, "workflow": workflow}
         with store.connection() as db:
             existing = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
-            if existing:
+            if existing and not force:
                 return json.loads(existing[0])
+            reviewed = db.execute("SELECT content FROM reviews WHERE session_id=?", (session_id,)).fetchone()
+            if (existing[0] if existing else None) != previous or (reviewed[0] if reviewed else None) != previous_review:
+                raise HTTPException(409, "Kết quả đã được chấm hoặc duyệt trong lúc chờ; hãy tải lại trước khi chấm lại.")
             state = read(db, session_id)
+            valid_pair = len(result.get("graders", [])) == 2 and all(g.get("valid") for g in result["graders"])
+            if force and previous and (result.get("retryable") or not valid_pair):
+                state["last_grading_attempt"] = {
+                    "status": "failed", "run_id": result["assessment"].get("run_id"),
+                    "at": datetime.now(timezone.utc).isoformat(),
+                    "message": "Chấm lại chưa thành công. Đang hiển thị kết quả cũ.",
+                    "errors": result["assessment"].get("grading_errors", []),
+                    "diagnostics": [{"role": g.get("grader_role"), "valid": g.get("valid"),
+                                     "errors": [a.get("errors", []) for a in g.get("attempts", [])],
+                                     "error_types": [a.get("error_type") for a in g.get("attempts", [])],
+                                     "http_status": [a.get("http_status") for a in g.get("attempts", [])]}
+                                    for g in result.get("graders", [])],
+                }
+                store.write(db, state)
+                return {**json.loads(previous), "assessment": state["assessment"], "regrade_failed": True,
+                        "message": "Chưa chấm lại thành công; kết quả trước được giữ nguyên.",
+                        "last_grading_attempt": state["last_grading_attempt"],
+                        "regrade_errors": result["assessment"].get("grading_errors", [])}
+            if force and previous:
+                archived = {"grading": json.loads(previous), "assessment": state["assessment"],
+                            "teacher_review": json.loads(previous_review) if previous_review else None}
+                db.execute("INSERT INTO grading_history VALUES (?,?,?,?)",
+                           (str(uuid4()), session_id, json.dumps(archived, ensure_ascii=False), datetime.now(timezone.utc).isoformat()))
+                db.execute("DELETE FROM reviews WHERE session_id=?", (session_id,))
             state["assessment"] = result["assessment"]
+            state["last_grading_attempt"] = {
+                "status": "completed" if valid_pair else "failed",
+                "run_id": result["assessment"].get("run_id"), "at": datetime.now(timezone.utc).isoformat(),
+                "message": "Đã chấm xong bằng hai giám khảo." if valid_pair else "Chưa có hai bản chấm hợp lệ. Hãy xem thông báo lỗi bên dưới.",
+                "errors": result["assessment"].get("grading_errors", []) if not valid_pair else [],
+            }
+            result["last_grading_attempt"] = state["last_grading_attempt"]
             # Neither a missing configuration nor a provider/rate-limit failure is
             # cached: those are retryable, and caching one would freeze a session
             # that was never actually graded.
             if result["graders"] and not result.get("retryable"):
-                db.execute("INSERT INTO grading VALUES (?,?)", (session_id, json.dumps(result, ensure_ascii=False)))
+                db.execute("INSERT OR REPLACE INTO grading VALUES (?,?)", (session_id, json.dumps(result, ensure_ascii=False)))
             store.write(db, state)
         return result
 
@@ -457,11 +545,32 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
                     [{"criterion": c, "band": b} for c, b in review["bands"].items()], state["mode"])
                 if linked and review["overall_band"] is None:
                     raise HTTPException(422, "Cần đủ bốn tiêu chí, gồm Pronunciation, để công bố band Speaking.")
+            thread_id = (grading.get("workflow") or {}).get("thread_id")
+            workflow = grading_workflow()
+            if workflow.pending(thread_id):
+                # Continue the paused graph; its teacher_review node applies the decision.
+                resolved, grading["workflow"] = workflow.resume(thread_id, review)
+                db.execute("UPDATE grading SET content=? WHERE session_id=?",
+                           (json.dumps(grading, ensure_ascii=False), session_id))
+            else:
+                # Gradings stored before the workflow existed have no thread to resume.
+                resolved = resolve_assessment(assessment, review)
             db.execute("INSERT INTO reviews VALUES (?,?)", (session_id, json.dumps(review, ensure_ascii=False)))
-            resolved = resolve_assessment(assessment, review)
             state["assessment"] = resolved
             store.write(db, state)
-            return {"assessment": resolved, "teacher_review": review}
+            return {"assessment": resolved, "teacher_review": review, "workflow": grading.get("workflow")}
+
+    @app.get("/api/exam/sessions/{session_id}/workflow")
+    def grading_workflow_state(session_id: str):
+        """LangGraph state of the latest grading run: next node, interrupt and checkpoints."""
+        with store.connection() as db:
+            read(db, session_id)
+            graded = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
+        thread_id = (json.loads(graded[0]).get("workflow") or {}).get("thread_id") if graded else None
+        inspected = grading_workflow().inspect(thread_id) if thread_id else None
+        if not inspected:
+            raise HTTPException(404, "Phiên này chưa có lượt chấm chạy bằng workflow.")
+        return inspected
 
     @app.get("/api/exam/sessions/{session_id}/export")
     def export_session(session_id: str):
@@ -490,4 +599,4 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
             for (content,) in rows:
                 _, samples = audio_info(content)
                 combined.writeframes((samples.clip(-1, 1) * 32767).astype("<i2").tobytes())
-        return Response(output.getvalue(), media_type="audio/wav", headers={"Cache-Control": "no-store"})
+        return Response(output.getvalue(), media_type="audio/wav", headers={"Cache-Control": "no-store", "Content-Disposition": 'attachment; filename="speaking-attempt.wav"'})

@@ -65,7 +65,7 @@ Thông điệp lỗi tiếng Việt của backend hiện nguyên văn, kể cả
 ```
 src/
   app/            routes và layout (App Router); api/backend là route trung gian tới backend
-  components/     thành phần giao diện dùng chung (khung trang, thanh bên, icon, trang báo cho người học)
+  components/     thành phần giao diện dùng chung (khung trang, thanh bên, icon, khối kính và nhãn điểm dùng chung, trang báo theo vai trò)
   features/       luồng nghiệp vụ: exercise-bank (Kho đề, Thi thử), exercise-detail (chi tiết bài cho quản trị),
                   reading-listening (làm bài, lượt làm, tự lưu nháp, trình phát audio), writing (màn viết)
   lib/            api (client, lỗi, kiểu DTO), backend (chuyển tiếp phía server), định dạng ngày giờ
@@ -77,14 +77,23 @@ src/
 | Route | Nội dung |
 |---|---|
 | `/exercises` | Kho đề. Quản trị: card có trạng thái, thẻ Câu bị báo sai và Trạng thái kho. Người học: bài Reading/Listening đã kiểm chứng từ `GET /api/exercises` (phân trang "Xem thêm"), bài Writing/Speaking mẫu, form Tạo bài mới (Reading/Listening). |
-| `/exercises/[id]` | Chi tiết bài cho quản trị: Reading/Listening (bài đọc, câu hỏi, đáp án, bằng chứng, 5 chặng kiểm chứng UC-04, độ giống), Writing (đề, thời gian, số từ, tiêu chí chấm), Speaking (Part 1–3). Người học: bài Reading/Listening UUID vào màn làm bài chế độ Luyện; bài mẫu hiện "Bài mẫu, chưa làm được"; Writing chuyển sang `/writing/[id]`; Speaking còn trang tạm "Làm bài". |
+| `/exercises/[id]` | Chi tiết bài cho quản trị: Reading/Listening (bài đọc, câu hỏi, đáp án, bằng chứng, 5 chặng kiểm chứng UC-04, độ giống), Writing (đề, thời gian, số từ, tiêu chí chấm), Speaking (Part 1–3). Người học: bài Reading/Listening UUID vào màn làm bài chế độ Luyện; bài mẫu hiện "Bài mẫu, chưa làm được"; Writing chuyển sang `/writing/[id]`; Speaking mở phòng làm bài Next.js: bắt đầu ghi âm hoặc luyện chữ, lưu/tiếp tục, chấm và xem kết quả A/B cùng dẫn chứng. Không chuyển tab sang trang standalone. |
 | `/mock` | Thi thử, chỉ người học (mục "Thi thử" ở thanh bên): danh sách bài Reading/Listening từ `GET /api/exercises`, cùng nguồn với Kho đề. Giáo viên và người chưa đăng nhập thấy "Trang này dành cho người học". |
 | `/mock/[id]` | Màn làm bài chế độ Thi, chỉ người học. Cùng màn với chế độ Luyện, khác ở Listening: audio phát một lần, không tua, hết bài thì khoá, tải lại lúc đang nghe dở thì tính là đã nghe; lúc làm bài không có script. Luyện cho tua, nghe lại, đếm số lần và có nút "Xem script". Bài chưa có audio thì cả hai chế độ có nút "Xem script" kèm băng báo. |
 | `/writing/[id]` | Màn viết Writing (Task 2 chấm qua backend, Task 1 kết quả mẫu): đồng hồ, đếm từ, tự lưu nháp, đang chấm, kết quả có dẫn chứng tô sáng, chấm lỗi. Thẻ Writing của người học mở thẳng trang này. |
 
 Màn làm bài Reading/Listening: mở màn là vào làm (mở lại lượt chưa nộp đã lưu, không có thì tạo lượt mới). Hộp thoại xác nhận trước khi nộp, báo số câu chưa trả lời. Màn kết quả (mở lại bằng `?view=result`; `?redo=1` tạo lượt mới): hàng tóm tắt (các lượt đã nộp, đọc lại bằng `GET attempts/{id}`; số câu đúng; band nếu backend trả), từng câu Đúng/Sai/Bỏ trống kèm câu trả lời, đáp án và giải thích của backend, lọc theo trạng thái, "Xem bằng chứng" tô chỗ tương ứng trong bài đọc/script. Listening có trình phát nghe lại, script thu gọn mặc định và hiện theo lượt người nói (lấy từ `GET exercises/{id}/listening-turns`; mốc ký tự của backend tính theo code point nên được quy đổi trước khi cắt chuỗi; lượt không khớp script thì chia theo đoạn). Hai cột có nút kéo đổi bề rộng từ 1150px (tỉ lệ lưu ở `localStorage`, khoá `rl-split`). Thẻ bài đã nộp ở Kho đề và Thi thử có "Xem kết quả" và "Làm lại". Hiện chưa có: đồng hồ đếm ngược; Audio Listening: màn làm bài tự gọi `GET exercises/{id}/audio/timings` rồi phát `GET exercises/{id}/audio` qua route trung gian, vì `GET attempts/{id}` chưa trả audio. Chỉ bài có audio đã qua kiểm chứng mới có; gặp `409 audio_not_verified`, `404` hoặc lỗi mạng thì màn làm bài dùng trạng thái chưa có audio (băng báo và nút "Xem script"), không báo lỗi. "Nghe lại đoạn này" ở màn kết quả phát đoạn của các lượt nói chứa bằng chứng, chọn theo khoảng ký tự `source_start_char`–`source_end_char` của timings.
 
-Các mục khác ở thanh bên hiện là trang tạm. Ngày giờ hiển thị theo dạng `HH:mm dd/MM/yyyy`, múi giờ Việt Nam.
+| `/` | Trang chủ theo vai trò. Người học: mục tiêu và số ngày tới kỳ thi, band ước lượng 4 kỹ năng, việc hôm nay, 3 điểm yếu lớn nhất, ôn thẻ, kiểm tra đầu vào. Giáo viên: số ca chờ duyệt, câu bị báo sai, trạng thái kho. Chưa đăng nhập: giới thiệu và nút Đăng ký/Đăng nhập. |
+| `/stats` | Người học (UC07): biểu đồ band từng kỹ năng so với mục tiêu (mỗi điểm mở bài làm, có danh sách thay cho biểu đồ), tiêu chí Writing/Speaking kèm điểm A/B, tỉ lệ đúng theo dạng câu, điểm yếu 3 tầng, kế hoạch tuần (UC06). Giáo viên: tỉ lệ hai giám khảo lệch theo tiêu chí, tỉ lệ câu qua kiểm chứng lần đầu. |
+| `/settings` | Người học: band mục tiêu, ngày thi (cảnh báo mục tiêu khó đạt, UC06 3a), thời lượng mỗi ngày, ngày nghỉ, mặc định lưu audio Speaking, xóa dữ liệu trong trình duyệt. |
+| `/login`, `/register` | Form có kiểm tra dữ liệu; chưa nối backend (chưa có tài khoản). Đăng ký hỏi band mục tiêu và ngày thi, có thể bỏ qua. |
+| `/placement` | Kiểm tra đầu vào (UC01): cấu trúc, thời gian từng phần, kết quả lần trước; mỗi phần mở màn làm bài sẵn có của kỹ năng đó. |
+| `/exercises/[id]` (Speaking, người học) | Màn bắt đầu và phiên Speaking ngay trong UI Next.js: ghi âm/chọn file hoặc Luyện gõ chữ, Part 1–3, ghi chú Part 2, tạm dừng/tiếp tục, mở lại phiên và xem kết quả A/B cùng evidence. |
+| `/reviews`, `/reviews/[id]` | Giáo viên (UC03, ui-rules #6): hàng đợi duyệt điểm và màn duyệt (bài làm tô dẫn chứng, hai bản chấm ẩn model, Duyệt / Sửa điểm / Từ chối có hộp thoại xác nhận). |
+| `/reports` | Giáo viên: câu bị báo sai, Giữ câu / Loại câu, có Hoàn tác. |
+
+Các màn trên chạy bằng dữ liệu giả lập (`learner.ts`, `reviews.ts`); thao tác của người dùng (đánh dấu việc đã làm, cài đặt) lưu tạm trong `localStorage`, quyết định duyệt điểm và báo sai chỉ giữ trong trang. Ngày giờ hiển thị theo dạng `HH:mm dd/MM/yyyy`, múi giờ Việt Nam.
 
 Khi thêm tính năng, tổ chức theo trách nhiệm:
 
@@ -112,13 +121,21 @@ Token nằm trong `src/app/globals.css` (khối `@theme`) và dùng được nh�
 
 | File | Nội dung |
 |---|---|
-| `session.ts` | Người dùng đang đăng nhập. Đổi `mockSession` giữa `mockTeacher`, `mockLearner` hoặc `null` để xem giao diện quản trị, người học (form Tạo bài, Thi thử, làm bài) hoặc khi chưa đăng nhập. |
+| `session.ts` | Hai người dùng mẫu (`mockLearner`, `mockTeacher`) và nhãn vai trò. Vai trò đang xem lấy từ cookie `demo-role` qua `getSession()` (`src/lib/session`); đổi bằng nút "Xem với vai trò" ở thanh bên. Cookie giá trị `guest` cho giao diện khi chưa đăng nhập. |
 | `reading-listening.ts` | Bài Reading/Listening mẫu theo hình dạng `GET /api/exercises/{id}` và trace UC-04 (id `rl-…`, không phải UUID). |
-| `writing.ts` | Đề Writing; thời gian, số từ, tiêu chí theo UC-02. Đề Task 2 lấy từ đề tài; đề Task 1, số liệu biểu đồ và kết quả mẫu Task 1 viết tạm cho giao diện. |
-| `speaking.ts` | Bộ đề Speaking lấy từ `docs/speaking/examples/database-export-text.json`. |
+| `writing.ts` | Đề Writing; thời gian, số từ, tiêu chí theo UC-02. Đề Task 2 `wr-001` lấy từ đề tài, `wr-003`…`wr-005` viết tạm; đề Task 1, số liệu biểu đồ và kết quả mẫu Task 1 viết tạm cho giao diện. |
+| `speaking.ts` | Bộ đề Speaking: `sp-001` lấy từ `docs/speaking/examples/database-export-text.json`; `sp-002`…`sp-006` viết tạm, mỗi bộ ứng với một cue card của agent Speaking (`cueCardId`). |
 | `reports.ts` | Câu bị báo sai (bảng `QUESTION_REPORT`). |
 | `exercises.ts` | Gộp 4 kỹ năng thành danh sách card; đếm theo trạng thái. |
+| `learner.ts` | Hồ sơ, band ước lượng theo thời gian, điểm tiêu chí, tỉ lệ đúng theo dạng câu, điểm yếu 3 tầng, kế hoạch tuần, thẻ ôn SM-2, kiểm tra đầu vào (UC01, UC06, UC07). |
+| `reviews.ts` | Ca chờ giáo viên duyệt điểm (UC03) và số liệu thống kê chấm/kiểm chứng. |
 
 ## Bảo mật
 
 API key OpenAI/DeepSeek chỉ ở backend; `API_TOKEN` chỉ ở server của Next.js. Endpoint đáp án và trace hiện phục vụ việc quản trị/đánh giá; khi xây dựng luồng người học, cần thiết kế phân quyền và thời điểm hiển thị đáp án trong phạm vi tính năng đó.
+
+## Speaking trong UI nhóm
+
+Từ Kho đề chọn Speaking đã phát hành (ví dụ `/exercises/sp-002`). Toàn bộ phiên nằm trong AppShell Next.js; agent ở cổng 8010 chỉ nhận API qua `/api/backend/speaking/...`. Luyện chữ dùng `kind=practice`; thi thử chỉ ghi âm. Part 2 có thời gian chuẩn bị và ghi chú local. Phiên được lưu theo thẻ đề trong localStorage và mở lại bằng API sau reload. Transcript chỉ hiện khi phiên đã kết thúc. Kết quả hiển thị band A/B và dẫn chứng có thể bấm để tô sáng theo Unicode code points. Người học không có nút force regrade.
+
+Ghi âm dùng MediaRecorder, giải phóng track micro và object URL khi rời màn; cho nghe thử trước khi gửi, hoặc chọn audio tối đa 24 MB. Góp ý phát âm Azure cần đồng ý riêng. Màn `/reviews` vẫn mock; proxy chưa mở API duyệt giáo viên.

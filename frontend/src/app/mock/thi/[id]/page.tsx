@@ -1,15 +1,22 @@
 import { Suspense } from "react";
+import { WithSession } from "@/components/with-session";
 import { LearnerOnly } from "@/components/learner-only";
 import { DetailSkeleton } from "@/features/exercise-detail/detail-states";
 import { ExamSessionScreen } from "@/features/mock-exams/exam-session";
-import { mockSession } from "@/mock-data/session";
 
 export default function Page({ params }: PageProps<"/mock/thi/[id]">) {
-  if (mockSession?.role !== "learner") return <LearnerOnly />;
   return (
-    <Suspense fallback={<DetailSkeleton />}>
-      <SessionRoute params={params} />
-    </Suspense>
+    <WithSession>
+      {(user) =>
+        user?.role !== "learner" ? (
+          <LearnerOnly />
+        ) : (
+          <Suspense fallback={<DetailSkeleton />}>
+            <SessionRoute params={params} />
+          </Suspense>
+        )
+      }
+    </WithSession>
   );
 }
 

@@ -21,7 +21,7 @@ Nguồn: Đề tài 06 (mục 1.5, 5), Google Doc "SE373 - idea" (Tab 7, Thiết
 | 11 | Writing: bấm "Làm bài" ở Kho đề vào thẳng màn viết, không có trang chọn đề. | |
 | 12 | Writing Task 1 có giao diện (biểu đồ, bảng số liệu, 20 phút, tối thiểu 150 từ, tiêu chí TA) và chạy bằng dữ liệu mẫu cho tới khi backend chấm được Task 1. | |
 | 13 | Writing không có ô ghi chú (tài liệu chỉ mô tả ghi chú ở Speaking Part 2). | |
-| 14 | Reading/Listening có hai chế độ cùng một màn làm bài: Luyện (`/exercises/[id]`, bấm "Làm bài" ở Kho đề) và Thi (`/mock/[id]`, từ trang Thi thử). Thi thử chỉ dành cho người học; giáo viên và người chưa đăng nhập thấy "Trang này dành cho người học". | Tab 7, `docs/reading-listening-practice.md`. |
+| 14 | Reading/Listening có hai chế độ cùng một màn làm bài: Luyện (`/exercises/[id]`, bấm "Làm bài" ở Kho đề) và Thi (`/mock/[id]`, từ trang Thi thử). Thi thử chỉ dành cho người học; giáo viên và người chưa đăng nhập thấy "Trang này dành cho người học". Trang Thi thử có đủ 4 kỹ năng: Writing mở màn viết có hẹn giờ (`/writing/[id]`), Speaking mở `/mock/[id]` chỉ có "Thi thử ghi âm" (#5) và lưu phiên riêng với phiên luyện. | Tab 7, `docs/reading-listening-practice.md`. |
 | 15 | Mở màn làm bài là vào làm luôn, không có màn bắt đầu: có lượt chưa nộp thì mở lại, không có thì tạo lượt mới. Nộp bài có hộp thoại xác nhận, nói rõ số câu chưa trả lời và nộp rồi không sửa được. | |
 | 16 | Bài mẫu (id `rl-…`, không có ở backend) chưa làm được; người học thấy "Bài mẫu, chưa làm được". | Backend chỉ có lượt làm cho bài thật. |
 

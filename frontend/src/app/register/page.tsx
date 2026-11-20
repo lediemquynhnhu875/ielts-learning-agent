@@ -1,5 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { AuthForm } from "@/features/account/auth-form";
 
 export default function Page() {
-  return <PagePlaceholder title="Đăng ký" />;
+  return <AuthForm mode="register" />;
 }

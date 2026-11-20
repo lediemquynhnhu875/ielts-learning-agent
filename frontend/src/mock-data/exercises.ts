@@ -12,7 +12,7 @@ import { writingExercises, writingTaskInfo, writingTitle } from "./writing";
 export type ExerciseCard = {
   id: string;
   skill: Skill;
-  /** Tên hiển thị: giữ nguyên bản gốc, không dịch. Writing ghép từ topic (ui-rules #8); Speaking chưa có cột tiêu đề. */
+  /** Tên hiển thị: giữ nguyên bản gốc, không dịch. Writing ghép từ topic (ui-rules #8); Speaking là `Speaking: <title cue card>` (ui-rules #9). */
   title: string;
   status: ExerciseStatus;
   targetBand: number | null;
@@ -51,7 +51,7 @@ const writingCards: ExerciseCard[] = writingExercises.map((item) => ({
 const speakingCards: ExerciseCard[] = speakingExercises.map((item) => ({
   id: item.id,
   skill: item.skill,
-  title: item.part2.cue,
+  title: `Speaking: ${item.title}`,
   status: item.status,
   targetBand: item.targetBand,
   sizeLabel: "Part 1–3",

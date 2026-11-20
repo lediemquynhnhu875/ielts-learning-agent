@@ -48,7 +48,7 @@ export function ExerciseCard({ card, variant }: ExerciseCardProps) {
   const hasResult = useHasResult(playable ? (variant === "mock" ? "mock" : "practice") : null, card.id);
 
   if (hasResult || (learnerWriting && attempts && attempts.length > 0)) {
-    const base = variant === "mock" ? `/mock/${card.id}` : learnerWriting ? `/writing/${card.id}` : `/exercises/${card.id}`;
+    const base = learnerWriting ? `/writing/${card.id}` : variant === "mock" ? `/mock/${card.id}` : `/exercises/${card.id}`;
     return (
       <div className={cardClass}>
         <CardBody card={card} admin={admin} />
@@ -65,8 +65,8 @@ export function ExerciseCard({ card, variant }: ExerciseCardProps) {
   }
 
   if (variant === "mock") {
-    // Chỉ bài backend (id UUID) làm được; bài mẫu chưa có lượt làm ở backend.
-    if (!isUuid(card.id)) {
+    // Reading/Listening: chỉ bài backend (id UUID) làm được. Writing/Speaking: đề đã phát hành mở màn thi của kỹ năng đó.
+    if (!isUuid(card.id) && card.skill !== "writing" && card.skill !== "speaking") {
       return (
         <div className={cardClass}>
           <CardBody card={card} admin={false} />
@@ -75,10 +75,10 @@ export function ExerciseCard({ card, variant }: ExerciseCardProps) {
       );
     }
     return (
-      <Link href={`/mock/${card.id}`} className={`${cardClass} ${cardHover}`}>
+      <Link href={learnerWriting ? `/writing/${card.id}` : `/mock/${card.id}`} className={`${cardClass} ${cardHover}`}>
         <CardBody card={card} admin={false} />
         <span className={`${pill} col-span-2 justify-self-end bg-navy text-cream sm:col-span-1`}>
-          Làm bài
+          {card.skill === "speaking" ? "Thi ghi âm" : "Làm bài"}
           <ChevronRightIcon size={16} />
         </span>
       </Link>

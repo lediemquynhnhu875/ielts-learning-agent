@@ -14,9 +14,11 @@ from ielts_agent.agents.speaking.assessment import (CRITERIA, FLAGS, compute_ove
                                  validate_assessment)
 from ielts_agent.agents.speaking.rag import DEFAULT_CORPUS, grading_context, search, QUERIES
 from ielts_agent.agents.speaking.pronunciation import capabilities as pronunciation_capabilities
+from .context import compress_context
+from .grader_agent import ExaminerLoop, AGENT_SYSTEM, action_schema, skill_text, MAX_STEPS, MAX_TOOL_CALLS
 
 
-PROMPT_VERSION = "speaking-grader-rag-0.4"
+PROMPT_VERSION = "speaking-grader-agent-0.5"
 # Prompt plus max_completion_tokens must stay inside the account's tokens-per-minute
 # limit: Groq rejects the request outright when the two together exceed it.
 MAX_COMPLETION_TOKENS = int(os.environ.get("SPEAKING_GRADER_MAX_COMPLETION_TOKENS") or 4000)
@@ -102,6 +104,10 @@ def capabilities():
         "pronunciation_policy": "azure_feedback_ielts_not_calibrated",
         "pronunciation": pronunciation_capabilities(),
         "retrieval_method": "bm25_lsa_rrf_feature_rerank",
+        "grader_agent": {"enabled": True, "protocol": "structured_json_actions",
+                         "tools": ["retrieve_descriptors", "get_transcript_evidence"],
+                         "max_steps_per_attempt": MAX_STEPS, "max_tool_calls_per_attempt": MAX_TOOL_CALLS,
+                         "max_assessment_attempts": 3, "skill": "speaking-assessment"},
         "evidence_offsets": "code_resolved_from_exact_quote",
         "limitations": "Part 3 hỏi theo ý trích nguyên văn; trùng nghĩa chặn bằng cosine TF-IDF cục bộ, không phải mô hình paraphrase. Azure chấm phát âm khi được chọn; chưa hiệu chỉnh band PR theo giáo viên.",
     }
@@ -332,8 +338,9 @@ def completion_budget(model, prompt_tokens):
     budget = _BUDGETS.get(model)
     limit = budget["limit"] if budget else None
     seen = _OBSERVED.get(model)
-    want = max(OBSERVED_FLOOR, int(seen * OBSERVED_HEADROOM)) if seen else MAX_COMPLETION_TOKENS
-    floor = OBSERVED_FLOOR if seen else MIN_COMPLETION_TOKENS
+    floor = OBSERVED_FLOOR if seen or "qwen" in model.lower() else MIN_COMPLETION_TOKENS
+    initial = min(MAX_COMPLETION_TOKENS, 2000) if "qwen" in model.lower() else MAX_COMPLETION_TOKENS
+    want = max(OBSERVED_FLOOR, int(seen * OBSERVED_HEADROOM)) if seen else initial
     if not limit:
         return want
     return max(floor, min(want, limit - prompt_tokens - 200))
@@ -349,26 +356,45 @@ def stated_budget(error):
 
 
 def send(model, body, completion, effort):
+    request = json.loads(body)
+    agent_mode = bool(request.get("_agent_step"))
+    final_mode = bool(request.get("_agent_final"))
+    schema = action_schema(GRADER_SCHEMA["schema"]) if agent_mode and not final_mode else GRADER_SCHEMA
+    system = SYSTEM
+    if agent_mode:
+        system += "\n" + skill_text() + "\n" + (
+            "All required tools have been read. Return the assessment directly under the supplied schema, without an action wrapper."
+            if final_mode else AGENT_SYSTEM + "\nThis is a tool-selection step: request tools, assessment=null. The host will request your final assessment after the required evidence has been read.")
     with Groq(timeout=120, max_retries=0) as client:
         return client.chat.completions.with_raw_response.create(
             model=model, temperature=0,
-            response_format={"type": "json_schema", "json_schema": GRADER_SCHEMA},
+            response_format={"type": "json_schema", "json_schema": schema},
             max_completion_tokens=completion,
             **({"reasoning_effort": effort} if effort else {}),
-            messages=[{"role": "system", "content": SYSTEM},
+            messages=[{"role": "system", "content": system},
                       {"role": "user", "content": body}],
         )
 
 
 def call_grader(payload):
     model = grader_model(payload.get("grader_role", "A"))
-    body = json.dumps(payload, ensure_ascii=False)
+    def compact(value):
+        if isinstance(value, dict):
+            return {k: compact(v) for k, v in value.items() if v is not None and v != [] and v != {}}
+        if isinstance(value, list):
+            return [compact(v) for v in value]
+        return value
+    body = json.dumps(compact(payload), ensure_ascii=False, separators=(",", ":")) if payload.get("_agent_step") else json.dumps(payload, ensure_ascii=False)
     # Measured at roughly 3.4 characters per token for this payload shape, plus
     # the system prompt. Under-estimating here causes avoidable 429s.
-    prompt_tokens = int(len(body) / 3.4) + 600
+    system = SYSTEM + "\n" + AGENT_SYSTEM + "\n" + skill_text() if payload.get("_agent_step") else SYSTEM
+    prompt_tokens = int((len(body) + len(system)) / 3.4) + 200
     completion = completion_budget(model, prompt_tokens)
-    pace(model, prompt_tokens + completion)
-    effort = os.environ.get("SPEAKING_GRADER_REASONING_EFFORT")
+    # Character estimates are conservative, not the provider's tokenizer. Cap
+    # pacing at a full bucket and let the provider determine actual feasibility.
+    limit = _BUDGETS.get(model, {}).get("limit")
+    pace(model, min(limit, prompt_tokens + completion) if limit else prompt_tokens + completion)
+    effort = os.environ.get("SPEAKING_GRADER_REASONING_EFFORT") or ("low" if "gpt-oss" in model else None)
     try:
         raw = send(model, body, completion, effort)
     except RateLimitError as error:
@@ -391,9 +417,11 @@ def call_grader(payload):
         # A fresh process has not seen the limit in any response header yet, so
         # learn it here and retry once with the largest completion that fits.
         _BUDGETS[model] = {"limit": limit, "remaining": limit, "at": time.monotonic()}
-        room = limit - prompt_tokens - 200
-        if room < MIN_COMPLETION_TOKENS or room >= completion:
-            raise RateLimited(fatal=True) from None
+        actual_prompt_tokens = requested - completion
+        room = limit - actual_prompt_tokens - 200
+        floor = OBSERVED_FLOOR if "qwen" in model.lower() else MIN_COMPLETION_TOKENS
+        if room < floor or room >= completion:
+            raise RateLimited(fatal=True, message="Nội dung chấm vượt hạn mức token của model; chờ thêm không giải quyết được. Cần giảm dữ liệu gửi hoặc dùng hạn mức cao hơn.") from None
         try:
             raw = send(model, body, room, effort)
         except RateLimitError as error:
@@ -415,10 +443,15 @@ def call_grader(payload):
         # The reserve was too small for this model: forget it and ask again bigger.
         _OBSERVED.pop(model, None)
         raise ValueError("Assessment response was cut off before completion")
+    result = json.loads(response.choices[0].message.content)
+    if not isinstance(result, dict):
+        raise ValueError("Assessment response must be a JSON object")
     used = _LAST_USAGE.get("completion_tokens")
-    if used:
+    # A short tool-selection turn must not shrink the next full assessment's
+    # completion budget. Only learn from a completed assessment response.
+    if used and (not payload.get("_agent_step") or payload.get("_agent_final") or result.get("action") == "final"):
         _OBSERVED[model] = max(_OBSERVED.get(model, 0), used)
-    return json.loads(response.choices[0].message.content)
+    return result
 
 
 def pronunciation_comment(assessment, pronunciation):
@@ -441,7 +474,12 @@ def merge_evidence(*rows):
     return merged
 
 
-def grade_session(session, answer_list, caller=None):
+def grade_session(session, answer_list, caller=None, *, agent_caller=None):
+    """Grade with independent tool loops; caller is the legacy final-result test seam.
+
+    agent_caller injects JSON action responses for offline loop tests. Production
+    calls always use ExaminerLoop; no environment switch silently bypasses tools.
+    """
     started = time.perf_counter()
     assessment = empty_assessment(session, "Chưa cấu hình model chấm điểm hoặc kho Speaking descriptors.")
     assessment["word_count"] = sum(len(a["transcript"].split()) for a in answer_list)
@@ -452,19 +490,20 @@ def grade_session(session, answer_list, caller=None):
     pronunciation = [{"answer_id": a["answer_id"], **a["analysis"]["pronunciation"]}
                      for a in answer_list if a.get("analysis", {}).get("pronunciation", {}).get("status") == "assessed"]
     assessment["pronunciation_feedback"] = pronunciation
+    compression = {}
     def bundle(graders, retryable=False):
         assessment["latency_ms"] = round((time.perf_counter() - started) * 1000)
         cited = {ref for row in assessment["criteria"] for ref in row.get("descriptor_refs", [])}
         assessment["descriptor_sources"] = [{k: d.get(k) for k in ("chunk_id", "criterion", "band", "source_url", "page", "version")}
                                             for d in corpus if d["chunk_id"] in cited]
         return {"assessment": assessment, "graders": graders, "retryable": retryable,
-                "descriptor_chunks": corpus,
+                "descriptor_chunks": corpus, "context_compression": compression or None,
                 "rag": {"method": "bm25_lsa_rrf_feature_rerank", "band_coverage": "all_bands_per_criterion",
                         "rate_limit_wait_seconds": round(_WAITED["seconds"], 1),
                         "pronunciation_context": search(corpus, QUERIES["PR"], criterion="PR", top_k=4) if pronunciation and corpus else []}}
     if not capabilities()["grading_ready"]:
         return bundle([])
-    caller = caller or call_grader
+    direct_caller = caller
     corpus = load_descriptors()
     answers = {a["answer_id"]: a for a in answer_list}
     descriptor_context = {c: grading_context(corpus, c, answer_list) for c in CRITERIA[:3]}
@@ -473,43 +512,68 @@ def grade_session(session, answer_list, caller=None):
                "answers": [answer_view(a) for a in answer_list],
                "descriptor_context": {c: [descriptor_view(d) for d in rows] for c, rows in descriptor_context.items()},
                "policy_version": "speaking-mvp-0.2"}
+    # Fit the examiner context to the token budget before either grader runs, so
+    # A and B see the same evidence. Validation still uses the full answers.
+    payload["answers"], payload["descriptor_context"], report = compress_context(
+        payload["answers"], payload["descriptor_context"])
+    compression.update(report)
     graders, rate_limited, limit_message = [], False, RATE_LIMIT_MESSAGE
     for grader_role in ("A", "B"):
         attempts, errors, result = [], [], None
+        retrieved_ids = set()
         attempt = 0
         # Waiting out a token-per-minute limit is not a grading attempt: it must
         # not consume one of the two re-grades the validator is allowed.
         while attempt < 3:
+            agent_trace = []
             try:
-                result = caller({**payload, "grader_role": grader_role, "validation_errors": errors})
+                request = {**payload, "grader_role": grader_role, "validation_errors": errors}
+                if direct_caller is not None:
+                    result = direct_caller(request)
+                    retrieved_ids.update(d["chunk_id"] for d in retrieved)
+                else:
+                    loop = ExaminerLoop(payload["answers"], payload["descriptor_context"], agent_trace)
+                    def step_caller(step_payload):
+                        _LAST_USAGE.clear()
+                        try:
+                            return (agent_caller or call_grader)(step_payload)
+                        finally:
+                            agent_trace.append({"event": "usage", "model": grader_model(grader_role),
+                                                "usage": dict(_LAST_USAGE) or None})
+                    try:
+                        result = loop.run(request, step_caller)
+                    finally:
+                        retrieved_ids.update(d["chunk_id"] for ds in loop.retrieved.values() for d in ds)
                 errors = resolve_evidence(result, session, answers)
                 dropped = drop_unusable_grammar_evidence(result, answers)
                 errors += validate_assessment(result, session, answers, retrieved)
                 attempt += 1
                 attempts.append({"attempt": attempt, "result": result, "errors": errors,
+                                 "agent_trace": agent_trace,
                                  "dropped_evidence": len(dropped),
                                  "usage": dict(_LAST_USAGE) or None})
             except RateLimited as limit:
                 if not limit.fatal and limit.retry_after and hold(limit.retry_after) >= limit.retry_after:
                     continue
                 rate_limited, limit_message, errors = True, limit.message, [limit.message]
-                attempts.append({"attempt": attempt + 1, "result": None, "errors": errors})
+                attempts.append({"attempt": attempt + 1, "result": None, "errors": errors, "agent_trace": agent_trace})
                 break
             except (ValueError, TypeError, KeyError, IndexError):
                 errors = ["Malformed assessment response"]
                 attempt += 1
-                attempts.append({"attempt": attempt, "result": None, "errors": errors})
+                attempts.append({"attempt": attempt, "result": None, "errors": errors, "agent_trace": agent_trace})
                 continue
-            except Exception:
+            except Exception as exc:
                 # No provider body/key is included in logs or client-visible errors.
                 errors = [PROVIDER_MESSAGE]
-                attempts.append({"attempt": attempt + 1, "result": None, "errors": errors})
+                attempts.append({"attempt": attempt + 1, "result": None, "errors": errors, "agent_trace": agent_trace,
+                                 "error_type": type(exc).__name__, "http_status": getattr(exc, "status_code", None)})
                 break
             if not errors:
                 break
         graders.append({"id": str(uuid4()), "run_id": assessment["run_id"], "grader_role": grader_role,
                         "trace_id": None, "model": grader_model(grader_role),
-                        "retrieved_chunk_ids": sorted({d["chunk_id"] for ds in descriptor_context.values() for d in ds}),
+                        "retrieved_chunk_ids": sorted(retrieved_ids),
                         "prompt_version": PROMPT_VERSION, "retrieval_context": descriptor_context, "attempts": attempts,
                         "valid": not errors, "result": result if not errors else None})
         if rate_limited:
