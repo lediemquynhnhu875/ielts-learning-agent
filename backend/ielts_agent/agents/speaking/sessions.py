@@ -266,6 +266,7 @@ class SessionStore:
             db.execute("CREATE TABLE IF NOT EXISTS answers (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, request_id TEXT NOT NULL, content TEXT NOT NULL, audio BLOB, mime TEXT, UNIQUE(session_id,request_id))")
             db.execute("CREATE TABLE IF NOT EXISTS grading (session_id TEXT PRIMARY KEY, content TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS reviews (session_id TEXT PRIMARY KEY, content TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS uc09_links (mock_session_id TEXT PRIMARY KEY, session_id TEXT NOT NULL UNIQUE)")
             db.execute("CREATE TABLE IF NOT EXISTS grading_history (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)")
             db.commit()
             db.execute("BEGIN IMMEDIATE")

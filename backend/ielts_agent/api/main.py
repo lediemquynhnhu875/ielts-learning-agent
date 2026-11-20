@@ -1,6 +1,8 @@
 """Local REST entrypoint; apply pending database migrations before serving."""
 
 from contextlib import asynccontextmanager
+import asyncio
+import logging
 import secrets
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -17,26 +19,65 @@ from ..infrastructure.azure_stt import AzureSTT
 from ..listening.verification import ListeningAudioVerifier
 from ..listening.publication import AudioPublicationService
 from ..infrastructure.db.listening_audio import ListeningAudioStore
+from ..infrastructure.db.audio_jobs import ListeningAudioJobs
+from ..infrastructure.db.exercise_seed import load_exercise_bank_seeds
+from ..infrastructure.db.mock_catalog import MockCatalog
+from ..infrastructure.db.mock_sessions import PostgresMockSessions
 from ..core.config import Settings
 from ..bootstrap import build_uc04_agents
 from ..agents.uc04.agent import GenerationError, UC04Agent
 from .routes.uc04 import create_router
 from .routes.practice import create_practice_router
 from .routes.listening import create_listening_router
+from .routes.mock_exam import create_mock_router
 from .routes.demo import create_demo_router
 from ..infrastructure.db.synthetic import SyntheticStore
 from ..practice.service import PracticeError, PracticeService
+from ..practice.mock_exam import MockExamService
+from ..practice.mock_grading import MockGraders
 
 
-def create_app(*, settings: Settings | None = None, bank=None, agents=None, attempt_store=None, speech=None, audio_verifier=None, audio_publication=None, synthetic_store=None) -> FastAPI:
+logger = logging.getLogger(__name__)
+
+
+def create_app(*, settings: Settings | None = None, bank=None, agents=None, attempt_store=None, speech=None,
+               audio_verifier=None, audio_publication=None, mock_exam=None, synthetic_store=None) -> FastAPI:
     settings = settings or Settings.from_env()
     bank = bank if bank is not None else Bank(settings.database_url)
     agents = agents if agents is not None else build_uc04_agents(settings)
     agent = UC04Agent(bank, agents)
     attempt_store = attempt_store if attempt_store is not None else PostgresAttemptStore(bank)
+    speech_service = speech if speech is not None else AzureSpeech(settings)
+    transcriber = AzureSTT(settings)
+    verifier = audio_verifier if audio_verifier is not None else ListeningAudioVerifier(speech_service, transcriber)
+    publication = audio_publication if audio_publication is not None else AudioPublicationService(ListeningAudioStore(bank), speech_service, transcriber)
+    jobs = ListeningAudioJobs(bank, publication) if isinstance(bank, Bank) else None
+    if mock_exam is None and isinstance(bank, Bank):
+        mock_exam = MockExamService(MockCatalog(bank), PostgresMockSessions(bank), MockGraders())
+
+    async def process_audio_jobs():
+        while True:
+            try:
+                if await run_in_threadpool(jobs.run_one):
+                    continue
+            except (psycopg.Error, BankNotInitializedError, OSError):
+                logger.exception("Listening audio queue is unavailable")
+                await asyncio.sleep(10)
+            await asyncio.sleep(2)
+
+    async def process_mock_jobs():
+        while True:
+            try:
+                if await run_in_threadpool(mock_exam.grade_one):
+                    continue
+            except (psycopg.Error, BankNotInitializedError, OSError):
+                logger.exception("Mock exam grading queue is unavailable")
+                await asyncio.sleep(10)
+            await asyncio.sleep(2)
 
     @asynccontextmanager
     async def lifespan(app):
+        workers = []
         try:
             if settings.database_auto_migrate:
                 try:
@@ -46,8 +87,21 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
                         "Automatic PostgreSQL migration failed. Check database availability and migration files; "
                         "run python -m ielts_agent.infrastructure.db.cli init for details."
                     ) from None
+            if settings.exercise_bank_auto_seed:
+                await run_in_threadpool(load_exercise_bank_seeds, bank)
+            if mock_exam is not None:
+                try:
+                    await run_in_threadpool(mock_exam.catalog.assemble)
+                except (psycopg.Error, BankNotInitializedError, OSError):
+                    logger.exception("Could not assemble mock exams at startup")
+                workers.append(asyncio.create_task(process_mock_jobs()))
+            if jobs is not None:
+                workers.append(asyncio.create_task(process_audio_jobs()))
             yield
         finally:
+            for worker in workers:
+                worker.cancel()
+            await asyncio.gather(*workers, return_exceptions=True)
             if hasattr(agents, "close"):
                 agents.close()
 
@@ -76,14 +130,13 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
     def health():
         return {"status": "ok"}
 
-    app.include_router(create_router(agent, bank), dependencies=[Depends(authenticate)])
     app.include_router(create_practice_router(PracticeService(attempt_store)), dependencies=[Depends(authenticate)])
-    speech_service = speech if speech is not None else AzureSpeech(settings)
-    transcriber = AzureSTT(settings)
-    verifier = audio_verifier if audio_verifier is not None else ListeningAudioVerifier(speech_service, transcriber)
-    publication = audio_publication if audio_publication is not None else AudioPublicationService(ListeningAudioStore(bank), speech_service, transcriber)
-    app.include_router(create_listening_router(bank, speech_service, verifier, publication, authoring_enabled=bool(settings.api_token)),
+    app.include_router(create_router(agent, bank), dependencies=[Depends(authenticate)])
+    app.include_router(create_listening_router(bank, speech_service, verifier, publication, jobs=jobs,
+                                              authoring_enabled=bool(settings.api_token)),
                        dependencies=[Depends(authenticate)])
+    if mock_exam is not None:
+        app.include_router(create_mock_router(mock_exam), dependencies=[Depends(authenticate)])
     store = synthetic_store if synthetic_store is not None else SyntheticStore(bank)
     app.include_router(create_demo_router(store), dependencies=[Depends(authenticate)])
     return app

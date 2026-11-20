@@ -300,3 +300,16 @@ Kiểm tra giao diện với server đang chạy ở cổng 8000:
 ```
 
 Browser test dùng microphone giả và stub response thành công ở frontend; kiểm tra thêm lỗi thiếu key trên backend thật khi chưa cấu hình key. Part 2 dùng đồng hồ tăng tốc để kiểm tra chuẩn bị 60 giây, tự bắt đầu ghi âm, tự dừng sau 120 giây, hủy chuẩn bị, bắt đầu nói sớm và xuất JSON phiên hỗn hợp. Test không gửi audio tới Groq. Screenshot desktop/mobile được lưu trong `backend/ielts_agent/agents/speaking/qa`.
+
+## Chấm lượt Nói của UC-09
+
+Đặt cùng một `UC09_SPEAKING_TOKEN` ở backend thi thử và server Speaking. `SPEAKING_BACKEND_URL`
+trỏ tới dịch vụ nội bộ. Nếu trình duyệt dùng địa chỉ khác, đặt `UC09_SPEAKING_PUBLIC_URL`
+thành địa chỉ HTTPS mà học viên truy cập được. Địa chỉ loopback dùng được khi phát triển local.
+
+Sau khi học viên hoàn thành lượt Nói, hàng đợi UC-09 yêu cầu chấm và đọc kết quả.
+Band Speaking cần đủ bốn tiêu chí. Hiện giáo viên cần nghe bản thu để xác nhận Pronunciation
+và có thể dùng `POST /api/exam/sessions/{id}/teacher-review` với `Authorization: Bearer <UC09_SPEAKING_TEACHER_TOKEN>`
+và `action: "edit"`, `teacher_id` cùng các band giáo viên xác nhận. Bản thu được lưu khi
+học viên chọn đồng ý trước khi vào lượt thi. Nếu đang chờ giáo viên, hệ thống tiếp tục kiểm
+tra và cập nhật điểm tổng khi đủ điểm cả bốn kỹ năng.

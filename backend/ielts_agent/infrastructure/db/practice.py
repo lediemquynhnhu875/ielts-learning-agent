@@ -21,21 +21,23 @@ class PostgresAttemptStore:
     def load_source(self, item_id: str) -> tuple[dict, dict] | None:
         with self.bank._connection() as connection:
             connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-            exercise = Bank._get_item(connection, item_id)
-            if exercise is None:
-                return None
-            answers = []
+            return self._load_source(connection, item_id)
+
+    @staticmethod
+    def _load_source(connection: psycopg.Connection, item_id: str) -> tuple[dict, dict] | None:
+        exercise = Bank._get_item(connection, item_id)
+        if exercise is None:
+            return None
+        answers = [
+            {"question_id": str(row["id"]), "number": row["number"],
+             "answer_key": row["answer_key"]["answer"], "explanation": row["answer_key"]["explanation"],
+             "evidence_span": row["evidence_span"]}
             for row in connection.execute(
                 """SELECT id,number,answer_key,evidence_span FROM question
-                   WHERE item_id=%s ORDER BY number""", (item_id,)
-            ):
-                answers.append({
-                    "question_id": str(row["id"]), "number": row["number"],
-                    "answer_key": row["answer_key"]["answer"],
-                    "explanation": row["answer_key"]["explanation"],
-                    "evidence_span": row["evidence_span"],
-                })
-            return exercise, {"item_id": item_id, "answers": answers}
+                   WHERE item_id=%s ORDER BY number""", (item_id,),
+            )
+        ]
+        return exercise, {"item_id": item_id, "answers": answers}
 
     def create(self, record: dict) -> None:
         with self.bank._connection() as connection:

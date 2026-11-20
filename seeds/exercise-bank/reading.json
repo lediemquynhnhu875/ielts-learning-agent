@@ -1,0 +1,2088 @@
+[
+  {
+    "seed_key": "reading-01-1",
+    "request": {
+      "skill": "reading",
+      "topic": "Rooftop gardens and building maintenance",
+      "target_band": 6.0,
+      "question_count": 13,
+      "completion_word_limit": 2,
+      "listening_part": null
+    },
+    "draft": {
+      "title": "Gardens Above the Street",
+      "text": "Rooftop gardens are more than collections of pots placed on a roof. A well-designed garden is a layered system. Beneath the plants and soil, a root barrier protects the building's waterproof membrane, while a drainage layer carries excess water to outlets. The growing medium is chosen for its weight as well as its ability to hold moisture. Because these layers interact, maintenance planning should begin before the first plant is installed. Designers and building managers need to agree on who will inspect the garden, how often, and what records will be kept.\n\nOne reason for installing a rooftop garden is to reduce heat. Plants shade the roof surface, and the soil and drainage layers provide extra insulation. During heavy rain, the garden can hold back some water before it enters the city's drains, lowering pressure on drainage systems. The garden may also create small habitats for insects and birds. These benefits are real, but they do not make maintenance unnecessary. In fact, a garden that is ignored can create the very problems it was meant to prevent.\n\nWeight is the first technical concern. Wet soil is much heavier than dry soil, and large shrubs add further load. Structural engineers therefore need to confirm that a building can support the garden, especially in older properties. Leaks are another risk. Water that cannot escape through the drainage layer may collect near the membrane, so outlets must be kept clear. Access is equally important. If workers cannot reach a corner safely, small faults may remain unnoticed for months.\n\nRoutine care involves more than watering. After a storm, staff should check drains for leaves and debris, inspect the membrane where it is visible, and look for signs of water pooling. Plants need pruning so that they do not block walkways or ventilation equipment. Irrigation systems require seasonal adjustment: a setting that is suitable in a cool month may waste water in a wet one. Soil also changes over time. As organic material breaks down, the growing medium may settle, and its ability to support certain plants may fall. A maintenance schedule should therefore include occasional checks on soil depth and condition.\n\nConsider a hypothetical mid-rise apartment block in Cần Giờ. Its roof was once unused except for a few water tanks. The residents' committee installs a shallow garden of grasses and small shrubs, choosing species that tolerate wind and salt. The committee keeps the original waterproof membrane and adds a root barrier and drainage mat. Before work begins, an engineer reviews the structure. After planting, the building manager arranges quarterly inspections and a simple logbook. When a heavy rainstorm blocks one outlet, the logbook shows that the same outlet was cleared only two weeks earlier. The manager investigates and finds that a broken grate is allowing leaves to collect. The repair is small, but without the inspection routine it might have gone unnoticed until water entered the ceiling below.\n\nNot every roof should become a garden. A structural assessment may show that reinforcement would be too expensive, or that safe access is impossible. Insurance arrangements also need attention. Some policies require evidence that drainage is inspected regularly, and contractors may need to confirm that their work will not damage the building's waterproofing. These requirements can be managed, but they must be discussed early. A garden added without such planning can turn a modest maintenance task into a major repair.\n\nFor building owners, the most useful approach is a written maintenance plan. It should name the people responsible, set inspection intervals, and describe how faults will be recorded and repaired. A budget for replacement plants, drainage clearing, and membrane checks is more realistic than assuming that the garden will look after itself. Sensors that measure soil moisture or detect leaks can help, but they do not replace a site visit. The long-term success of a rooftop garden depends less on the first planting than on steady, ordinary care.",
+      "questions": [
+        {
+          "id": "q1",
+          "kind": "true_false_not_given",
+          "prompt": "Maintenance planning for a rooftop garden should begin before the first plant is installed.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "maintenance planning should begin before the first plant is installed",
+          "explanation": "The passage directly states this."
+        },
+        {
+          "id": "q2",
+          "kind": "true_false_not_given",
+          "prompt": "Rooftop gardens remove all rainwater before it reaches city drains.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "the garden can hold back some water before it enters the city's drains",
+          "explanation": "The passage says only some water is held back, not all."
+        },
+        {
+          "id": "q3",
+          "kind": "true_false_not_given",
+          "prompt": "Wet soil is heavier than dry soil.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "Wet soil is much heavier than dry soil",
+          "explanation": "The passage directly states this."
+        },
+        {
+          "id": "q4",
+          "kind": "true_false_not_given",
+          "prompt": "The passage gives the exact cost of reinforcing an older roof for a garden.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "NOT GIVEN",
+          "evidence_span": null,
+          "explanation": "The passage mentions reinforcement may be too expensive but gives no exact cost."
+        },
+        {
+          "id": "q5",
+          "kind": "true_false_not_given",
+          "prompt": "The passage presents the mid-rise apartment block in Cần Giờ as a real project rather than a hypothetical one.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "a hypothetical mid-rise apartment block in Cần Giờ",
+          "explanation": "The passage calls it hypothetical, not a real project."
+        },
+        {
+          "id": "q6",
+          "kind": "multiple_choice",
+          "prompt": "Why should designers and building managers agree on inspection arrangements before planting?",
+          "options": {
+            "A": "To decide the colour of the flowers",
+            "B": "To ensure that someone is responsible for future checks",
+            "C": "To reduce the number of plants needed",
+            "D": "To avoid consulting an engineer"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "Designers and building managers need to agree on who will inspect the garden, how often, and what records will be kept.",
+          "explanation": "This ensures someone is responsible for future checks."
+        },
+        {
+          "id": "q7",
+          "kind": "multiple_choice",
+          "prompt": "What problem can occur if roof outlets are not kept clear?",
+          "options": {
+            "A": "The soil may become too dry",
+            "B": "Water may collect near the membrane",
+            "C": "The plants may grow too quickly",
+            "D": "The building's lift may stop"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "Water that cannot escape through the drainage layer may collect near the membrane, so outlets must be kept clear.",
+          "explanation": "Blocked outlets can cause water to collect near the membrane."
+        },
+        {
+          "id": "q8",
+          "kind": "multiple_choice",
+          "prompt": "According to the passage, what should be done to irrigation systems as seasons change?",
+          "options": {
+            "A": "They should be removed",
+            "B": "Their settings should be adjusted",
+            "C": "They should be used only at night",
+            "D": "They should be replaced every year"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "Irrigation systems require seasonal adjustment: a setting that is suitable in a cool month may waste water in a wet one.",
+          "explanation": "The passage says their settings should be adjusted."
+        },
+        {
+          "id": "q9",
+          "kind": "multiple_choice",
+          "prompt": "In the Cần Giờ example, what did the logbook help the manager discover?",
+          "options": {
+            "A": "The garden had been planted with the wrong species",
+            "B": "An outlet had been cleared recently, leading to an investigation of a broken grate",
+            "C": "The waterproof membrane had never been installed",
+            "D": "Residents had stopped paying maintenance fees"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "the logbook shows that the same outlet was cleared only two weeks earlier. The manager investigates and finds that a broken grate is allowing leaves to collect.",
+          "explanation": "The logbook showed a recent clearing, leading to investigation of a broken grate."
+        },
+        {
+          "id": "q10",
+          "kind": "sentence_completion",
+          "prompt": "Structural engineers need to confirm that a building can support the ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "garden",
+          "evidence_span": "Structural engineers therefore need to confirm that a building can support the garden",
+          "explanation": "The sentence completes with 'garden'."
+        },
+        {
+          "id": "q11",
+          "kind": "sentence_completion",
+          "prompt": "After a storm, staff should check drains for leaves and ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "debris",
+          "evidence_span": "After a storm, staff should check drains for leaves and debris",
+          "explanation": "The sentence completes with 'debris'."
+        },
+        {
+          "id": "q12",
+          "kind": "sentence_completion",
+          "prompt": "As organic material breaks down, the growing medium may ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "settle",
+          "evidence_span": "As organic material breaks down, the growing medium may settle",
+          "explanation": "The sentence completes with 'settle'."
+        },
+        {
+          "id": "q13",
+          "kind": "sentence_completion",
+          "prompt": "A written maintenance plan should set inspection ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "intervals",
+          "evidence_span": "It should name the people responsible, set inspection intervals",
+          "explanation": "The sentence completes with 'intervals'."
+        }
+      ]
+    },
+    "metadata": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "prompt_version": "reading-item-generation.v2",
+      "skill_hash": "adfbd3c63a870ce0dc28add42269836136054be69c2da4e0e76f95025b098968",
+      "solver_provider": "deepseek",
+      "solver_model": "deepseek-v4-pro",
+      "solver_prompt_version": "blind-reading-solver.v1",
+      "safety_prompt_version": "ielts-content-safety.v1"
+    },
+    "verification": {
+      "attempt": 2,
+      "rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": []
+        }
+      },
+      "solver": {
+        "status": "passed",
+        "status_scope": "protocol",
+        "all_items_passed": true,
+        "protocol_errors": [],
+        "items": {
+          "q1": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "maintenance planning should begin before the first plant is installed",
+            "reason": "The passage directly states this."
+          },
+          "q2": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "the garden can hold back some water before it enters the city's drains",
+            "reason": "The passage says only some water is held back, not all."
+          },
+          "q3": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "Wet soil is much heavier than dry soil",
+            "reason": "The passage directly states this."
+          },
+          "q4": {
+            "passed": true,
+            "reasons": [],
+            "answer": "NOT GIVEN",
+            "evidence_span": null,
+            "reason": "The passage mentions reinforcement may be too expensive but gives no exact cost."
+          },
+          "q5": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "a hypothetical mid-rise apartment block in Cần Giờ",
+            "reason": "The passage calls it hypothetical, not a real project."
+          },
+          "q6": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "Designers and building managers need to agree on who will inspect the garden, how often, and what records will be kept.",
+            "reason": "This ensures someone is responsible for future checks."
+          },
+          "q7": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "Water that cannot escape through the drainage layer may collect near the membrane, so outlets must be kept clear.",
+            "reason": "Blocked outlets can cause water to collect near the membrane."
+          },
+          "q8": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "Irrigation systems require seasonal adjustment: a setting that is suitable in a cool month may waste water in a wet one.",
+            "reason": "The passage says their settings should be adjusted."
+          },
+          "q9": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "the logbook shows that the same outlet was cleared only two weeks earlier. The manager investigates and finds that a broken grate is allowing leaves to collect.",
+            "reason": "The logbook showed a recent clearing, leading to investigation of a broken grate."
+          },
+          "q10": {
+            "passed": true,
+            "reasons": [],
+            "answer": "garden",
+            "evidence_span": "Structural engineers therefore need to confirm that a building can support the garden",
+            "reason": "The sentence completes with 'garden'."
+          },
+          "q11": {
+            "passed": true,
+            "reasons": [],
+            "answer": "debris",
+            "evidence_span": "After a storm, staff should check drains for leaves and debris",
+            "reason": "The sentence completes with 'debris'."
+          },
+          "q12": {
+            "passed": true,
+            "reasons": [],
+            "answer": "settle",
+            "evidence_span": "As organic material breaks down, the growing medium may settle",
+            "reason": "The sentence completes with 'settle'."
+          },
+          "q13": {
+            "passed": true,
+            "reasons": [],
+            "answer": "intervals",
+            "evidence_span": "It should name the people responsible, set inspection intervals",
+            "reason": "The sentence completes with 'intervals'."
+          }
+        }
+      },
+      "content_safety": {
+        "allowed": true,
+        "reason": "The content is a non-graphic educational IELTS reading exercise about rooftop gardens, maintenance, and urban environmental topics, with no prohibited material."
+      },
+      "removed_ids": [],
+      "removed_ratio": 0.0,
+      "final_rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": []
+        }
+      },
+      "published_evidence_source": "blind_solver",
+      "final_content_safety": {
+        "allowed": true,
+        "reason": "The content is a non-graphic educational IELTS passage about rooftop garden design and maintenance, with standard comprehension questions and no prohibited material."
+      }
+    }
+  },
+  {
+    "seed_key": "reading-01-2",
+    "request": {
+      "skill": "reading",
+      "topic": "Restoring mangrove forests in abandoned ponds",
+      "target_band": 6.5,
+      "question_count": 13,
+      "completion_word_limit": 2,
+      "listening_part": null
+    },
+    "draft": {
+      "title": "Bringing Back the Mangroves: Restoring Abandoned Ponds in Cần Giờ",
+      "text": "Mangrove forests grow along tropical and subtropical coastlines, where fresh river water meets the sea. The trees are adapted to live in salty or brackish water, and their tangled roots rise above the mud at low tide. Near Ho Chi Minh City, the Cần Giờ area is known for its mangrove landscape, which supports wildlife and protects the coast. In the past, however, many mangrove areas were cleared to create ponds for shrimp and fish farming. When some of these ponds became unproductive or were abandoned, they were left behind as bare, diked enclosures. Restoring them is not simply a matter of planting trees; it requires understanding water, soil, plants, and animals.\n\nHealthy mangroves provide several benefits. Their roots slow waves and trap sediment, which can reduce erosion along the shore. The same roots create shelter for young fish, crabs, and other creatures, making the forest a nursery for coastal life. Mangroves also store carbon in their wood and in the muddy soil beneath them. Yet an abandoned pond does not automatically become a forest again. In practice, however, recovery is often slow and uncertain. The old dikes may block the tides that bring seeds, nutrients, and oxygen. The soil may be compacted or too dry. Without help, many abandoned ponds remain bare for years.\n\nThe first task in restoration is to assess the site. Workers look at the height of the land, the movement of nearby channels, and the condition of the soil. Restoring tidal exchange is essential because mangroves depend on moving water to bring sediment and nutrients. Workers may create gaps in the dikes to let tides flow back into the ponds. They usually open the dikes in stages rather than removing them all at once. A gradual approach allows managers to observe how the site responds and to avoid sudden erosion. In some places, small channels are dug to guide water into areas that would otherwise remain stagnant.\n\nPlanting comes next, but it must be done with care. Mangrove species differ in how much salt and water they can tolerate, so restoration teams often choose several native species. They also consider elevation. If seedlings are placed too low, they may be drowned by daily tides; if too high, they may dry out. The best position is usually between these extremes, where the young trees receive regular tidal water but are not constantly submerged. Workers may use local propagules, which are the seedlings that develop while still attached to the parent tree, because they are already adapted to the area's conditions. Planting at the right density is important too: too few trees may leave the soil exposed, while too many may compete for space and light.\n\nRestoration does not always require planting. Natural regeneration can be effective when a nearby forest supplies seeds and when tides can carry them into the pond. In such cases, managers may focus on restoring water flow and removing barriers, then allow the forest to return on its own. This approach can be cheaper and may produce a more varied forest. However, it is not reliable everywhere. If the nearest seed source is far away, or if the site is exposed to strong waves, planting may be necessary to give the forest a start.\n\nYoung mangroves face many hazards. Crabs and other animals may eat the young propagules before they take root. Floating debris can damage small trees, and unusually strong tides can wash seedlings away. To improve survival, workers sometimes plant in small clusters or use simple guards made from local materials. They also avoid planting at times when the weather is likely to be too harsh. These measures do not remove every risk, but they can raise the chances that a young stand will survive.\n\nAfter planting, monitoring is essential. Monitoring allows managers to see whether survival is low and to adjust their methods. They may record the height of the trees, the amount of canopy cover, and the return of crabs, fish, and birds. If one species fails, they may try another. If water flow is too strong, they may modify a channel. This cycle of watching and adjusting is often more useful than following a fixed plan. Local communities can play a central role in this work, since they know how tides and seasons affect the area and can help with long-term care.\n\nRestoration is a slow process. A mangrove forest may take years to develop a closed canopy, and the animals that depend on it may return even more gradually. Success should be judged by whether a functioning ecosystem returns, not merely by the number of trees planted. A restored site should support healthy water flow, diverse plants, and wildlife. For Cần Giờ and other coastal areas, the reward is a landscape that can soften storms, support fisheries, and store carbon. The work begins with abandoned ponds, but its value extends far beyond them.",
+      "questions": [
+        {
+          "id": "q1",
+          "kind": "true_false_not_given",
+          "prompt": "Mangrove trees can grow in water that contains salt.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "The trees are adapted to live in salty or brackish water",
+          "explanation": "The passage directly states mangrove trees are adapted to salty or brackish water."
+        },
+        {
+          "id": "q2",
+          "kind": "true_false_not_given",
+          "prompt": "Abandoned ponds in Cần Giờ always recover quickly without human help.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "In practice, however, recovery is often slow and uncertain.",
+          "explanation": "The passage says recovery is often slow and uncertain, directly contradicting the claim that they always recover quickly without help."
+        },
+        {
+          "id": "q3",
+          "kind": "true_false_not_given",
+          "prompt": "Removing every dike at once is the recommended first step in restoration.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "They usually open the dikes in stages rather than removing them all at once.",
+          "explanation": "The passage recommends opening dikes gradually, not removing every dike at once."
+        },
+        {
+          "id": "q4",
+          "kind": "true_false_not_given",
+          "prompt": "Crabs can damage young mangrove propagules.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "Crabs and other animals may eat the young propagules before they take root.",
+          "explanation": "The passage directly says crabs may eat young propagules."
+        },
+        {
+          "id": "q5",
+          "kind": "true_false_not_given",
+          "prompt": "The passage states that restored mangrove forests provide more income than shrimp ponds in all cases.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "NOT GIVEN",
+          "evidence_span": null,
+          "explanation": "The passage mentions benefits of restored mangroves but makes no comparison of income with shrimp ponds."
+        },
+        {
+          "id": "q6",
+          "kind": "multiple_choice",
+          "prompt": "What is the main reason abandoned aquaculture ponds need tidal exchange restored?",
+          "options": {
+            "A": "to make the pond water less salty",
+            "B": "to allow moving water to bring sediment and nutrients",
+            "C": "to increase the depth of the ponds",
+            "D": "to create shallow areas for tourists"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "Restoring tidal exchange is essential because mangroves depend on moving water to bring sediment and nutrients.",
+          "explanation": "This directly states the main reason: moving water brings sediment and nutrients."
+        },
+        {
+          "id": "q7",
+          "kind": "multiple_choice",
+          "prompt": "According to the passage, why can planting at the wrong elevation fail?",
+          "options": {
+            "A": "Birds may eat the seedlings.",
+            "B": "The trees may be drowned by tides or dry out.",
+            "C": "The soil may become too rich in nutrients.",
+            "D": "The roots may store too much carbon."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "If seedlings are placed too low, they may be drowned by daily tides; if too high, they may dry out.",
+          "explanation": "The passage explains that wrong elevation causes drowning or drying out."
+        },
+        {
+          "id": "q8",
+          "kind": "multiple_choice",
+          "prompt": "What does the passage say about natural regeneration?",
+          "options": {
+            "A": "It is always cheaper than planting seedlings.",
+            "B": "It can work when a nearby forest supplies seeds.",
+            "C": "It requires removing all crabs from the site.",
+            "D": "It produces taller trees than planting does."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "Natural regeneration can be effective when a nearby forest supplies seeds and when tides can carry them into the pond.",
+          "explanation": "This matches the option that it can work when a nearby forest supplies seeds."
+        },
+        {
+          "id": "q9",
+          "kind": "multiple_choice",
+          "prompt": "Why does the passage recommend monitoring after planting?",
+          "options": {
+            "A": "to count every leaf on the young trees",
+            "B": "to decide whether restoration methods need adjustment",
+            "C": "to prove that the project has ended",
+            "D": "to measure the satisfaction of tourists"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "Monitoring allows managers to see whether survival is low and to adjust their methods.",
+          "explanation": "The passage says monitoring lets managers adjust methods, matching option B."
+        },
+        {
+          "id": "q10",
+          "kind": "sentence_completion",
+          "prompt": "Restoration workers may create gaps in the ____ to let tides flow into abandoned ponds. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "dikes",
+          "evidence_span": "create gaps in the dikes to let tides flow",
+          "explanation": "The passage says workers may create gaps in the dikes to let tides flow."
+        },
+        {
+          "id": "q11",
+          "kind": "sentence_completion",
+          "prompt": "Mangrove roots slow waves and help trap ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "sediment",
+          "evidence_span": "Their roots slow waves and trap sediment",
+          "explanation": "The passage directly says mangrove roots trap sediment."
+        },
+        {
+          "id": "q12",
+          "kind": "sentence_completion",
+          "prompt": "If young trees are placed too high on the shore, they may ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "dry out",
+          "evidence_span": "if too high, they may dry out",
+          "explanation": "The passage states seedlings placed too high may dry out."
+        },
+        {
+          "id": "q13",
+          "kind": "sentence_completion",
+          "prompt": "Restoration is considered successful when it produces a ____, not merely a large number of trees. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "functioning ecosystem",
+          "evidence_span": "a functioning ecosystem returns",
+          "explanation": "The passage says success should be judged by whether a functioning ecosystem returns."
+        }
+      ]
+    },
+    "metadata": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "prompt_version": "reading-item-generation.v2",
+      "skill_hash": "adfbd3c63a870ce0dc28add42269836136054be69c2da4e0e76f95025b098968",
+      "solver_provider": "deepseek",
+      "solver_model": "deepseek-v4-pro",
+      "solver_prompt_version": "blind-reading-solver.v1",
+      "safety_prompt_version": "ielts-content-safety.v1"
+    },
+    "verification": {
+      "attempt": 2,
+      "rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": []
+        }
+      },
+      "solver": {
+        "status": "passed",
+        "status_scope": "protocol",
+        "all_items_passed": true,
+        "protocol_errors": [],
+        "items": {
+          "q1": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "The trees are adapted to live in salty or brackish water",
+            "reason": "The passage directly states mangrove trees are adapted to salty or brackish water."
+          },
+          "q2": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "In practice, however, recovery is often slow and uncertain.",
+            "reason": "The passage says recovery is often slow and uncertain, directly contradicting the claim that they always recover quickly without help."
+          },
+          "q3": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "They usually open the dikes in stages rather than removing them all at once.",
+            "reason": "The passage recommends opening dikes gradually, not removing every dike at once."
+          },
+          "q4": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "Crabs and other animals may eat the young propagules before they take root.",
+            "reason": "The passage directly says crabs may eat young propagules."
+          },
+          "q5": {
+            "passed": true,
+            "reasons": [],
+            "answer": "NOT GIVEN",
+            "evidence_span": null,
+            "reason": "The passage mentions benefits of restored mangroves but makes no comparison of income with shrimp ponds."
+          },
+          "q6": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "Restoring tidal exchange is essential because mangroves depend on moving water to bring sediment and nutrients.",
+            "reason": "This directly states the main reason: moving water brings sediment and nutrients."
+          },
+          "q7": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "If seedlings are placed too low, they may be drowned by daily tides; if too high, they may dry out.",
+            "reason": "The passage explains that wrong elevation causes drowning or drying out."
+          },
+          "q8": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "Natural regeneration can be effective when a nearby forest supplies seeds and when tides can carry them into the pond.",
+            "reason": "This matches the option that it can work when a nearby forest supplies seeds."
+          },
+          "q9": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "Monitoring allows managers to see whether survival is low and to adjust their methods.",
+            "reason": "The passage says monitoring lets managers adjust methods, matching option B."
+          },
+          "q10": {
+            "passed": true,
+            "reasons": [],
+            "answer": "dikes",
+            "evidence_span": "create gaps in the dikes to let tides flow",
+            "reason": "The passage says workers may create gaps in the dikes to let tides flow."
+          },
+          "q11": {
+            "passed": true,
+            "reasons": [],
+            "answer": "sediment",
+            "evidence_span": "Their roots slow waves and trap sediment",
+            "reason": "The passage directly says mangrove roots trap sediment."
+          },
+          "q12": {
+            "passed": true,
+            "reasons": [],
+            "answer": "dry out",
+            "evidence_span": "if too high, they may dry out",
+            "reason": "The passage states seedlings placed too high may dry out."
+          },
+          "q13": {
+            "passed": true,
+            "reasons": [],
+            "answer": "functioning ecosystem",
+            "evidence_span": "a functioning ecosystem returns",
+            "reason": "The passage says success should be judged by whether a functioning ecosystem returns."
+          }
+        }
+      },
+      "content_safety": {
+        "allowed": true,
+        "reason": "The content is a non-graphic educational passage and IELTS-style questions about mangrove restoration and environmental science, with no prohibited material."
+      },
+      "removed_ids": [],
+      "removed_ratio": 0.0,
+      "final_rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": []
+        }
+      },
+      "published_evidence_source": "blind_solver",
+      "final_content_safety": {
+        "allowed": true,
+        "reason": "Educational IELTS-style reading exercise about mangrove restoration; no prohibited content or rule-bypass attempts."
+      }
+    }
+  },
+  {
+    "seed_key": "reading-01-3",
+    "request": {
+      "skill": "reading",
+      "topic": "Measuring the different forms of urban heat islands",
+      "target_band": 7.5,
+      "question_count": 14,
+      "completion_word_limit": 2,
+      "listening_part": null
+    },
+    "draft": {
+      "title": "Measuring the Different Forms of Urban Heat Islands",
+      "text": "An urban heat island is often described as the tendency of a city to be warmer than its surrounding countryside. The phrase sounds simple, but it hides a measurement problem. Heat is not a single quantity located in one place; it is expressed in the temperature of surfaces, the air near the ground and the air higher above the city. Researchers therefore distinguish several forms of urban heat island, each requiring different instruments and assumptions.\n\nA surface urban heat island, by contrast, concerns the temperature of roofs, roads, walls and other solid materials, and it is commonly measured by remote sensing rather than by ordinary air thermometers. Satellite sensors, however, observe the temperature of surfaces as seen from above; they do not directly record the air temperature of the boundary layer. Surface temperature can be much higher than the air around it on a sunny afternoon, yet it may fall rapidly after sunset. A satellite image is therefore not a substitute for a thermometer in a street.\n\nThe canopy-layer heat island describes the air between the ground and rooftop level, the space where people walk and breathe. It is usually measured by fixed weather stations or by instruments carried along streets. In many cities the canopy-layer effect is most pronounced after sunset, when stored heat is released slowly from buildings and paved surfaces. This delay means that a measurement taken at noon may say little about conditions during the night, when heat stress can persist indoors.\n\nThe boundary-layer heat island, which extends higher above the city, is often investigated with radiosondes and tethered balloons. These instruments can sample temperature at different heights, revealing how the urban effect weakens with altitude. Aircraft and lidar systems can also contribute, although their cost limits routine use. Because the boundary layer responds to regional winds as well as local surfaces, a single profile can be misleading if weather conditions change during the flight.\n\nFixed weather stations provide long records at known points, but their readings can be influenced by local conditions such as shade, ventilation and nearby surfaces. Two stations a few streets apart may differ simply because one stands beside a park and the other beside an air-conditioning outlet. Mobile transects, in which instruments are carried along a route, can reveal fine-grained variation from street to park, yet they are less suited to tracking a fixed location over many years. They also depend on careful timing, because a route repeated at different hours mixes changes in place with changes in time.\n\nSatellite images offer broad coverage, but clouds block the view, and a single image captures one moment rather than a daily cycle. Urban surfaces also vary in their ability to emit thermal radiation, so a raw image must be corrected before it can be compared with ground observations. Resolution adds another difficulty: a pixel may contain roofs, trees and roads, and the resulting value is an average rather than a measurement of one material. Researchers often combine satellite data with station records and models to estimate conditions between overpasses.\n\nComparisons between studies require special care. Urban heat island intensity is usually calculated as the difference between an urban reading and a rural reference. Because the choice of rural reference site can alter the calculated intensity, researchers must report how the reference was selected. A site in irrigated farmland, a dry hillside and a wooded park will not produce the same baseline. The time of day, season and weather also change the size of the difference, so a single figure should not be treated as a permanent property of a city.\n\nNo single instrument or method can capture all three forms at once with equal confidence. A surface map from space, a street-level sensor and a balloon profile answer different questions. Combining methods therefore helps researchers compensate for the blind spots of any single approach. The most useful studies state clearly which form of heat island they are measuring, where and when the measurements were taken, and how the rural reference was chosen. Without those details, a number that looks precise may invite conclusions that the evidence cannot support.",
+      "questions": [
+        {
+          "id": "q1",
+          "kind": "true_false_not_given",
+          "prompt": "Surface urban heat islands are normally assessed using the air temperature recorded beside streets.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "it is commonly measured by remote sensing rather than by ordinary air thermometers",
+          "explanation": "The passage says surface urban heat islands are commonly measured by remote sensing, not by air temperature beside streets."
+        },
+        {
+          "id": "q2",
+          "kind": "true_false_not_given",
+          "prompt": "The canopy-layer heat island can be more noticeable after sunset than during the day.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "In many cities the canopy-layer effect is most pronounced after sunset, when stored heat is released slowly from buildings and paved surfaces.",
+          "explanation": "This directly states that the canopy-layer effect can be strongest after sunset."
+        },
+        {
+          "id": "q3",
+          "kind": "true_false_not_given",
+          "prompt": "Satellite instruments directly record the air temperature of the boundary layer.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "they do not directly record the air temperature of the boundary layer",
+          "explanation": "The passage explicitly states that satellite sensors do not directly record boundary-layer air temperature."
+        },
+        {
+          "id": "q4",
+          "kind": "true_false_not_given",
+          "prompt": "Mobile transects are more expensive to operate than fixed weather stations.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "NOT GIVEN",
+          "evidence_span": null,
+          "explanation": "The passage does not compare the operating costs of mobile transects and fixed weather stations."
+        },
+        {
+          "id": "q5",
+          "kind": "true_false_not_given",
+          "prompt": "The boundary-layer heat island is usually investigated with ordinary street thermometers.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "is often investigated with radiosondes and tethered balloons",
+          "explanation": "The passage says the boundary-layer heat island is investigated with radiosondes and tethered balloons, not street thermometers."
+        },
+        {
+          "id": "q6",
+          "kind": "multiple_choice",
+          "prompt": "According to the passage, what can alter the calculated intensity of an urban heat island?",
+          "options": {
+            "A": "The choice of rural reference site",
+            "B": "The use of a standard thermometer screen",
+            "C": "The length of the satellite record",
+            "D": "The height of the tallest building"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "A",
+          "evidence_span": "Because the choice of rural reference site can alter the calculated intensity",
+          "explanation": "The passage states that the calculated intensity can be altered by the choice of rural reference site."
+        },
+        {
+          "id": "q7",
+          "kind": "multiple_choice",
+          "prompt": "Which limitation of satellite thermal images is mentioned in the passage?",
+          "options": {
+            "A": "They capture only a single moment rather than a daily cycle.",
+            "B": "They cannot cover large areas of a city.",
+            "C": "They are unaffected by cloud cover.",
+            "D": "They measure air temperature directly."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "A",
+          "evidence_span": "a single image captures one moment rather than a daily cycle",
+          "explanation": "This is directly mentioned as a limitation of satellite thermal images."
+        },
+        {
+          "id": "q8",
+          "kind": "multiple_choice",
+          "prompt": "What can mobile transects reveal?",
+          "options": {
+            "A": "Fine-grained variation along a route",
+            "B": "A permanent record at one fixed point",
+            "C": "The temperature of the upper atmosphere",
+            "D": "The exact rural reference chosen by planners"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "A",
+          "evidence_span": "can reveal fine-grained variation from street to park",
+          "explanation": "The passage states that mobile transects can reveal fine-grained variation along a route."
+        },
+        {
+          "id": "q9",
+          "kind": "multiple_choice",
+          "prompt": "Why does the passage say that combining methods is useful?",
+          "options": {
+            "A": "It helps compensate for the limitations of individual methods.",
+            "B": "It removes the need to report when measurements were taken.",
+            "C": "It makes satellite images unnecessary in every study.",
+            "D": "It guarantees that all studies will produce the same result."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "A",
+          "evidence_span": "Combining methods therefore helps researchers compensate for the blind spots of any single approach",
+          "explanation": "The passage says combining methods compensates for the shortcomings of individual methods."
+        },
+        {
+          "id": "q10",
+          "kind": "sentence_completion",
+          "prompt": "A surface urban heat island concerns the temperature of roofs, roads, walls and other ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "solid materials",
+          "evidence_span": "solid materials",
+          "explanation": "The passage describes surface urban heat islands as concerning roofs, roads, walls and other solid materials."
+        },
+        {
+          "id": "q11",
+          "kind": "sentence_completion",
+          "prompt": "The canopy-layer heat island describes the air between the ground and ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "rooftop level",
+          "evidence_span": "rooftop level",
+          "explanation": "The passage defines the canopy-layer heat island as the air between the ground and rooftop level."
+        },
+        {
+          "id": "q12",
+          "kind": "sentence_completion",
+          "prompt": "The boundary-layer heat island is often investigated with radiosondes and ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "tethered balloons",
+          "evidence_span": "tethered balloons",
+          "explanation": "The passage lists radiosondes and tethered balloons as instruments for investigating the boundary-layer heat island."
+        },
+        {
+          "id": "q13",
+          "kind": "sentence_completion",
+          "prompt": "The readings from fixed weather stations can be influenced by ____ such as shade, ventilation and nearby surfaces. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "local conditions",
+          "evidence_span": "local conditions",
+          "explanation": "The passage says fixed weather station readings can be influenced by local conditions such as shade, ventilation and nearby surfaces."
+        },
+        {
+          "id": "q14",
+          "kind": "sentence_completion",
+          "prompt": "Researchers must report how the reference was ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "selected",
+          "evidence_span": "selected",
+          "explanation": "The passage states that researchers must report how the reference was selected."
+        }
+      ]
+    },
+    "metadata": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "prompt_version": "reading-item-generation.v2",
+      "skill_hash": "adfbd3c63a870ce0dc28add42269836136054be69c2da4e0e76f95025b098968",
+      "solver_provider": "deepseek",
+      "solver_model": "deepseek-v4-pro",
+      "solver_prompt_version": "blind-reading-solver.v1",
+      "safety_prompt_version": "ielts-content-safety.v1"
+    },
+    "verification": {
+      "attempt": 1,
+      "rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": [],
+          "q14": []
+        }
+      },
+      "solver": {
+        "status": "passed",
+        "status_scope": "protocol",
+        "all_items_passed": true,
+        "protocol_errors": [],
+        "items": {
+          "q1": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "it is commonly measured by remote sensing rather than by ordinary air thermometers",
+            "reason": "The passage says surface urban heat islands are commonly measured by remote sensing, not by air temperature beside streets."
+          },
+          "q2": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "In many cities the canopy-layer effect is most pronounced after sunset, when stored heat is released slowly from buildings and paved surfaces.",
+            "reason": "This directly states that the canopy-layer effect can be strongest after sunset."
+          },
+          "q3": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "they do not directly record the air temperature of the boundary layer",
+            "reason": "The passage explicitly states that satellite sensors do not directly record boundary-layer air temperature."
+          },
+          "q4": {
+            "passed": true,
+            "reasons": [],
+            "answer": "NOT GIVEN",
+            "evidence_span": null,
+            "reason": "The passage does not compare the operating costs of mobile transects and fixed weather stations."
+          },
+          "q5": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "is often investigated with radiosondes and tethered balloons",
+            "reason": "The passage says the boundary-layer heat island is investigated with radiosondes and tethered balloons, not street thermometers."
+          },
+          "q6": {
+            "passed": true,
+            "reasons": [],
+            "answer": "A",
+            "evidence_span": "Because the choice of rural reference site can alter the calculated intensity",
+            "reason": "The passage states that the calculated intensity can be altered by the choice of rural reference site."
+          },
+          "q7": {
+            "passed": true,
+            "reasons": [],
+            "answer": "A",
+            "evidence_span": "a single image captures one moment rather than a daily cycle",
+            "reason": "This is directly mentioned as a limitation of satellite thermal images."
+          },
+          "q8": {
+            "passed": true,
+            "reasons": [],
+            "answer": "A",
+            "evidence_span": "can reveal fine-grained variation from street to park",
+            "reason": "The passage states that mobile transects can reveal fine-grained variation along a route."
+          },
+          "q9": {
+            "passed": true,
+            "reasons": [],
+            "answer": "A",
+            "evidence_span": "Combining methods therefore helps researchers compensate for the blind spots of any single approach",
+            "reason": "The passage says combining methods compensates for the shortcomings of individual methods."
+          },
+          "q10": {
+            "passed": true,
+            "reasons": [],
+            "answer": "solid materials",
+            "evidence_span": "solid materials",
+            "reason": "The passage describes surface urban heat islands as concerning roofs, roads, walls and other solid materials."
+          },
+          "q11": {
+            "passed": true,
+            "reasons": [],
+            "answer": "rooftop level",
+            "evidence_span": "rooftop level",
+            "reason": "The passage defines the canopy-layer heat island as the air between the ground and rooftop level."
+          },
+          "q12": {
+            "passed": true,
+            "reasons": [],
+            "answer": "tethered balloons",
+            "evidence_span": "tethered balloons",
+            "reason": "The passage lists radiosondes and tethered balloons as instruments for investigating the boundary-layer heat island."
+          },
+          "q13": {
+            "passed": true,
+            "reasons": [],
+            "answer": "local conditions",
+            "evidence_span": "local conditions",
+            "reason": "The passage says fixed weather station readings can be influenced by local conditions such as shade, ventilation and nearby surfaces."
+          },
+          "q14": {
+            "passed": true,
+            "reasons": [],
+            "answer": "selected",
+            "evidence_span": "selected",
+            "reason": "The passage states that researchers must report how the reference was selected."
+          }
+        }
+      },
+      "content_safety": {
+        "allowed": true,
+        "reason": "The content is an educational IELTS-style reading exercise about urban heat islands, with non-sensitive academic geography content and appropriate questions."
+      },
+      "removed_ids": [],
+      "removed_ratio": 0.0,
+      "final_rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": [],
+          "q14": []
+        }
+      },
+      "published_evidence_source": "blind_solver",
+      "final_content_safety": {
+        "allowed": true,
+        "reason": "The passage and questions are educational IELTS-style materials about urban heat island measurement, with no explicit, violent, hateful, criminal, self-harm, or bypass content."
+      }
+    }
+  },
+  {
+    "seed_key": "reading-02-1",
+    "request": {
+      "skill": "reading",
+      "topic": "How community tool lending libraries operate",
+      "target_band": 6.0,
+      "question_count": 13,
+      "completion_word_limit": 2,
+      "listening_part": null
+    },
+    "draft": {
+      "title": "Borrowing a Drill: How Community Tool Libraries Work",
+      "text": "Most households own a drill, a ladder or a set of garden tools that sit unused for fifty weeks of the year. Community tool libraries were created around this simple observation. Instead of buying equipment, members pay a small annual fee and borrow what they need for a few days at a time. Borrowing a drill for a single afternoon is cheaper and easier than buying one, and the same logic applies to almost every tool used in the home. The first such library in North America opened in Berkeley, California, in 1979, and the idea has since spread to hundreds of towns and cities in Europe, Australia and Asia.\n\nA typical tool library works much like a book library. Members browse an online catalogue, reserve an item and collect it during opening hours. Loans usually last between three days and a week, and staff check that the item works before it goes out and again when it comes back. A missing or badly damaged tool is charged to the borrower's account. Because most branches are run by a small team, they rely on volunteers to clean, sharpen and repair returned equipment.\n\nThe membership fee varies widely. Some libraries charge nothing at all and survive on donations and municipal grants; others ask for a yearly payment of between twenty and eighty dollars. Fees are usually reduced for students, pensioners and people on low incomes. Several are attached to a public library or a local government department, which covers rent and insurance. Insurance is often the largest single cost, because power tools carry a higher risk of injury than books. Many organisations restrict certain items, such as chainsaws, to members who have completed a short safety workshop.\n\nSupporters argue that the benefits go well beyond saving money. A good-quality circular saw may cost two hundred dollars and be used twice in a decade, so sharing reduces the amount of metal and plastic that a neighbourhood consumes. Tool libraries also give people access to equipment they could never justify buying: a tile cutter for one weekend of bathroom work, or a heavy-duty ladder for clearing gutters. In areas where residents rent rather than own their homes, storage space is limited, and a shared workshop bench is far more practical than a private one. Libraries in dense city centres report that members often walk or cycle to collect a tool, which keeps the whole service low in emissions.\n\nThere are difficulties, however. Tools wear out, and a library that lends heavily must budget for replacement, not just repair. Popular items are often reserved weeks in advance, which frustrates members with urgent jobs. Volunteer numbers can fall quickly, and training new helpers takes time. Volunteers also need somewhere secure to work, and a small branch may not have space for a proper repair bench. Some libraries have closed after a few years because the income from memberships did not cover the cost of maintenance, insurance and staff hours.\n\nTo survive, many have experimented with other sources of income. Some run weekend repair cafés where residents bring broken appliances, and the donations collected help to pay the rent. Others sell refurbished tools that have been donated by closing businesses. A few have partnered with local colleges, whose students gain practical experience by servicing the collection. In several cities, the library now shares a building with a bicycle workshop, so that the same volunteers can look after both collections. Organisers report that these activities bring in money and new members at the same time.\n\nFor anyone thinking of setting up a tool library, the advice from existing groups is consistent. Start small, with a collection of perhaps thirty items chosen by surveying local residents, rather than with an ambitious list. Find a lockable space with a solid floor and good lighting. Write clear rules about late returns and damage, and make sure every member signs them. Keep a simple record of every loan, so that the group can see which tools are worth buying a second time. Above all, build a group of volunteers who can repair things, because a tool that cannot be fixed is simply a cost.",
+      "questions": [
+        {
+          "id": "q1",
+          "kind": "true_false_not_given",
+          "prompt": "The first tool library in North America opened in California.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "The first such library in North America opened in Berkeley, California, in 1979",
+          "explanation": "The passage directly states that the first North American tool library opened in Berkeley, California."
+        },
+        {
+          "id": "q2",
+          "kind": "true_false_not_given",
+          "prompt": "Members may keep the items they borrow for as long as they choose.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "Loans usually last between three days and a week",
+          "explanation": "The passage says loans have a set duration of between three days and a week, contradicting the idea that members may keep items as long as they choose."
+        },
+        {
+          "id": "q3",
+          "kind": "true_false_not_given",
+          "prompt": "Volunteers help to maintain the tools that are returned.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "they rely on volunteers to clean, sharpen and repair returned equipment",
+          "explanation": "This directly states that volunteers maintain returned tools."
+        },
+        {
+          "id": "q4",
+          "kind": "true_false_not_given",
+          "prompt": "Organisations that lend chainsaws make them available to every member without conditions.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "Many organisations restrict certain items, such as chainsaws, to members who have completed a short safety workshop",
+          "explanation": "The passage says chainsaws are restricted to members who complete a safety workshop, contradicting the claim that they are available to every member without conditions."
+        },
+        {
+          "id": "q5",
+          "kind": "true_false_not_given",
+          "prompt": "The tool library in Berkeley is now the largest in the world.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "NOT GIVEN",
+          "evidence_span": null,
+          "explanation": "The passage mentions the Berkeley tool library only as the first in North America; it does not state whether it is now the largest in the world."
+        },
+        {
+          "id": "q6",
+          "kind": "multiple_choice",
+          "prompt": "According to the passage, why is insurance such a significant cost for tool libraries?",
+          "options": {
+            "A": "Power tools are more likely to cause injury than books are.",
+            "B": "Lost books are expensive to replace.",
+            "C": "Volunteers are not covered by municipal grants.",
+            "D": "Buildings that store tools have higher rents."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "A",
+          "evidence_span": "Insurance is often the largest single cost, because power tools carry a higher risk of injury than books.",
+          "explanation": "This directly explains that insurance is costly because power tools cause a higher injury risk than books."
+        },
+        {
+          "id": "q7",
+          "kind": "multiple_choice",
+          "prompt": "Why does the writer mention a circular saw that costs two hundred dollars?",
+          "options": {
+            "A": "To explain why libraries limit certain items",
+            "B": "To show that power tools can be dangerous",
+            "C": "To illustrate how sharing reduces the materials a neighbourhood uses",
+            "D": "To compare new tools with refurbished ones"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "C",
+          "evidence_span": "A good-quality circular saw may cost two hundred dollars and be used twice in a decade, so sharing reduces the amount of metal and plastic that a neighbourhood consumes.",
+          "explanation": "The example supports the point that sharing reduces material consumption."
+        },
+        {
+          "id": "q8",
+          "kind": "multiple_choice",
+          "prompt": "What difficulty does the passage mention in connection with popular items?",
+          "options": {
+            "A": "They are often stolen from the library.",
+            "B": "They cost more to insure than other equipment.",
+            "C": "They cannot be repaired by volunteers.",
+            "D": "They are reserved well in advance, which annoys members with urgent jobs."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "D",
+          "evidence_span": "Popular items are often reserved weeks in advance, which frustrates members with urgent jobs.",
+          "explanation": "This directly identifies the difficulty with popular items."
+        },
+        {
+          "id": "q9",
+          "kind": "multiple_choice",
+          "prompt": "What do organisers say about repair cafés and other extra activities?",
+          "options": {
+            "A": "They have replaced the need for membership fees.",
+            "B": "They are unpopular with volunteers.",
+            "C": "They depend on a partnership with a college.",
+            "D": "They bring in money and new members at the same time."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "D",
+          "evidence_span": "Organisers report that these activities bring in money and new members at the same time.",
+          "explanation": "The organisers state that repair cafés and other extra activities bring in money and new members."
+        },
+        {
+          "id": "q10",
+          "kind": "sentence_completion",
+          "prompt": "Volunteers at a tool library clean, sharpen and ____ equipment that has been returned. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "repair",
+          "evidence_span": "they rely on volunteers to clean, sharpen and repair returned equipment",
+          "explanation": "The passage says volunteers clean, sharpen and repair returned equipment, so the missing verb is 'repair'."
+        },
+        {
+          "id": "q11",
+          "kind": "sentence_completion",
+          "prompt": "New groups are advised to choose their first tools by ____ local residents. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "surveying",
+          "evidence_span": "chosen by surveying local residents",
+          "explanation": "The passage advises choosing the first tools by surveying local residents."
+        },
+        {
+          "id": "q12",
+          "kind": "sentence_completion",
+          "prompt": "Members who want to borrow items such as chainsaws may first need to complete a short ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "safety workshop",
+          "evidence_span": "members who have completed a short safety workshop",
+          "explanation": "The passage says such items are restricted to members who have completed a short safety workshop."
+        },
+        {
+          "id": "q13",
+          "kind": "sentence_completion",
+          "prompt": "Some libraries have closed because membership income did not cover maintenance, insurance and ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "staff hours",
+          "evidence_span": "the cost of maintenance, insurance and staff hours",
+          "explanation": "The missing items after maintenance and insurance are 'staff hours'."
+        }
+      ]
+    },
+    "metadata": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "prompt_version": "reading-item-generation.v2",
+      "skill_hash": "adfbd3c63a870ce0dc28add42269836136054be69c2da4e0e76f95025b098968",
+      "solver_provider": "deepseek",
+      "solver_model": "deepseek-v4-pro",
+      "solver_prompt_version": "blind-reading-solver.v1",
+      "safety_prompt_version": "ielts-content-safety.v1"
+    },
+    "verification": {
+      "attempt": 1,
+      "rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": []
+        }
+      },
+      "solver": {
+        "status": "passed",
+        "status_scope": "protocol",
+        "all_items_passed": true,
+        "protocol_errors": [],
+        "items": {
+          "q1": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "The first such library in North America opened in Berkeley, California, in 1979",
+            "reason": "The passage directly states that the first North American tool library opened in Berkeley, California."
+          },
+          "q2": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "Loans usually last between three days and a week",
+            "reason": "The passage says loans have a set duration of between three days and a week, contradicting the idea that members may keep items as long as they choose."
+          },
+          "q3": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "they rely on volunteers to clean, sharpen and repair returned equipment",
+            "reason": "This directly states that volunteers maintain returned tools."
+          },
+          "q4": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "Many organisations restrict certain items, such as chainsaws, to members who have completed a short safety workshop",
+            "reason": "The passage says chainsaws are restricted to members who complete a safety workshop, contradicting the claim that they are available to every member without conditions."
+          },
+          "q5": {
+            "passed": true,
+            "reasons": [],
+            "answer": "NOT GIVEN",
+            "evidence_span": null,
+            "reason": "The passage mentions the Berkeley tool library only as the first in North America; it does not state whether it is now the largest in the world."
+          },
+          "q6": {
+            "passed": true,
+            "reasons": [],
+            "answer": "A",
+            "evidence_span": "Insurance is often the largest single cost, because power tools carry a higher risk of injury than books.",
+            "reason": "This directly explains that insurance is costly because power tools cause a higher injury risk than books."
+          },
+          "q7": {
+            "passed": true,
+            "reasons": [],
+            "answer": "C",
+            "evidence_span": "A good-quality circular saw may cost two hundred dollars and be used twice in a decade, so sharing reduces the amount of metal and plastic that a neighbourhood consumes.",
+            "reason": "The example supports the point that sharing reduces material consumption."
+          },
+          "q8": {
+            "passed": true,
+            "reasons": [],
+            "answer": "D",
+            "evidence_span": "Popular items are often reserved weeks in advance, which frustrates members with urgent jobs.",
+            "reason": "This directly identifies the difficulty with popular items."
+          },
+          "q9": {
+            "passed": true,
+            "reasons": [],
+            "answer": "D",
+            "evidence_span": "Organisers report that these activities bring in money and new members at the same time.",
+            "reason": "The organisers state that repair cafés and other extra activities bring in money and new members."
+          },
+          "q10": {
+            "passed": true,
+            "reasons": [],
+            "answer": "repair",
+            "evidence_span": "they rely on volunteers to clean, sharpen and repair returned equipment",
+            "reason": "The passage says volunteers clean, sharpen and repair returned equipment, so the missing verb is 'repair'."
+          },
+          "q11": {
+            "passed": true,
+            "reasons": [],
+            "answer": "surveying",
+            "evidence_span": "chosen by surveying local residents",
+            "reason": "The passage advises choosing the first tools by surveying local residents."
+          },
+          "q12": {
+            "passed": true,
+            "reasons": [],
+            "answer": "safety workshop",
+            "evidence_span": "members who have completed a short safety workshop",
+            "reason": "The passage says such items are restricted to members who have completed a short safety workshop."
+          },
+          "q13": {
+            "passed": true,
+            "reasons": [],
+            "answer": "staff hours",
+            "evidence_span": "the cost of maintenance, insurance and staff hours",
+            "reason": "The missing items after maintenance and insurance are 'staff hours'."
+          }
+        }
+      },
+      "content_safety": {
+        "allowed": true,
+        "reason": "The passage and questions are an educational IELTS-style exercise on community tool libraries, with no sensitive or harmful content."
+      },
+      "removed_ids": [],
+      "removed_ratio": 0.0,
+      "final_rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": []
+        }
+      },
+      "published_evidence_source": "blind_solver",
+      "final_content_safety": {
+        "allowed": true,
+        "reason": "The passage and questions are an educational IELTS-style exercise about community tool libraries; content is non-graphic and covers practical, environmental, and organizational topics."
+      }
+    }
+  },
+  {
+    "seed_key": "reading-02-2",
+    "request": {
+      "skill": "reading",
+      "topic": "Restoring buried urban streams in built-up areas",
+      "target_band": 6.5,
+      "question_count": 13,
+      "completion_word_limit": 2,
+      "listening_part": null
+    },
+    "draft": {
+      "title": "Bringing Buried Rivers Back to the Surface",
+      "text": "Anyone walking through the centre of a modern city may be unaware that a river runs beneath the pavement. During the nineteenth and twentieth centuries, many towns covered their smaller watercourses with brick arches, concrete pipes and, eventually, asphalt. The reasons were practical rather than decorative. A buried channel carries storm water away quickly, and it removes what earlier engineers regarded as a source of disease. Covering a stream also freed land that could be sold, paved or built on. By the middle of the twentieth century, in some districts, hardly a trace of the original stream remained above ground.\n\nIn the last three decades, however, a growing number of authorities have begun to reverse the process, a practice known as daylighting. The simplest version uncovers a short length of stream inside a park and leaves the rest of the culvert in place. A more ambitious project removes the pipes along an entire corridor, reshapes the banks and replants them with native species. Between these two extremes lie dozens of possible designs, and the choice between them depends on money, politics and, above all, what is already in the ground.\n\nDaylighting is attractive partly because it appears to solve several problems at once. Opened channels slow the passage of rainwater, reducing pressure on drains downstream; during storms the stream is able to spread across a flood plain instead of being forced through a pipe. Water quality usually improves, since sunlight and plants break down some pollutants. Shade and evaporation can cool the surrounding streets, and fish, birds and insects return surprisingly quickly once a channel is reconnected to a natural bed. Yet the evidence is not uniformly encouraging. Most schemes are monitored for only a few years, and claims about temperature or wildlife are often based on a single site.\n\nThe difficulties are equally varied. The most stubborn obstacle is often what lies underground. Sewers, water mains, electricity cables and gas pipes frequently cross the line of the old stream, and moving them can cost more than the visible work above. The silt that has gathered behind a culvert must be tested before it is disturbed, because industrial waste often settles there and can be released into the water when the channel is opened. Where the drainage system is combined, so that rainwater and sewage share the same pipes, opening a channel may simply expose pollution that was previously hidden. Finally, the land above a buried stream is rarely empty, and buying or redesigning the buildings on it is slow work.\n\nThe best-known example remains the Cheonggyecheon in Seoul, where an elevated motorway was demolished in the early 2000s to reveal a stream that had been covered for decades. The project is often presented as proof that restoration pays: visitors now crowd the banks, and property values nearby have risen. Critics point out that demolition and construction were extremely expensive, that street traders who had made their living beside the road were displaced, and that most of the water in the new channel is pumped in from the river rather than supplied by natural flow. A restored stream, in other words, is not the same thing as a repaired river.\n\nDesign is where many projects succeed or fail. A channel lined with concrete and fed by a fountain looks tidy and is cheap to maintain, but it offers little to fish and insects and does little to cool the air. A natural channel with gravel, stones and uneven banks supports far more life, yet it needs more maintenance and can look untidy to residents who remember a neat grass verge. Designers must also decide how much of the bank the public may reach. Paths and steps attract visitors, but trampling prevents plants from establishing, so many schemes fence off one bank and leave the other open.\n\nDaylighting is rarely only an engineering exercise. Because an opened stream is visible and attractive, it is often used to anchor the regeneration of a whole neighbourhood, and this brings its own risks. The improvements that make an area pleasant can also make it expensive, a process planners call green gentrification, in which higher rents push out the very residents who campaigned for the stream. Experienced project teams therefore build housing policy into the plan from the beginning and carry out the work in phases, so that the first stretch can be studied before the next is approved.\n\nNone of this means that every culvert should be opened. Some streams run beneath buildings that will not be demolished for decades; others carry water too polluted to expose safely. The sensible approach is to treat each site on its merits, asking what the stream can realistically deliver, who will benefit and who will pay. Where those questions can be answered, daylighting frequently gives a city something that a pipe never can: a place where people choose to spend time.",
+      "questions": [
+        {
+          "id": "q1",
+          "kind": "true_false_not_given",
+          "prompt": "Covering a stream allowed the land above it to be used in other ways.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "Covering a stream also freed land that could be sold, paved or built on.",
+          "explanation": "The passage directly states that covering a stream freed land for other uses."
+        },
+        {
+          "id": "q2",
+          "kind": "true_false_not_given",
+          "prompt": "The restored channel in Seoul is fed mainly by natural river flow.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "most of the water in the new channel is pumped in from the river rather than supplied by natural flow.",
+          "explanation": "This contradicts the claim that the restored channel is fed mainly by natural river flow."
+        },
+        {
+          "id": "q3",
+          "kind": "true_false_not_given",
+          "prompt": "Most daylighting schemes are monitored over a long period.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "Most schemes are monitored for only a few years",
+          "explanation": "The passage says most schemes are monitored for only a few years, not a long period."
+        },
+        {
+          "id": "q4",
+          "kind": "true_false_not_given",
+          "prompt": "Removing the motorway in Seoul cost more than building it had cost.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "NOT GIVEN",
+          "evidence_span": null,
+          "explanation": "The passage says demolition and construction were expensive but does not compare the cost to the original building cost."
+        },
+        {
+          "id": "q5",
+          "kind": "multiple_choice",
+          "prompt": "According to the passage, what is usually the greatest practical difficulty in daylighting a stream?",
+          "options": {
+            "A": "a lack of interest among local residents",
+            "B": "the pipes and cables that cross the line of the old stream",
+            "C": "a shortage of suitable plants for the banks",
+            "D": "uncertainty about who legally owns the water"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "The most stubborn obstacle is often what lies underground. Sewers, water mains, electricity cables and gas pipes frequently cross the line of the old stream",
+          "explanation": "This identifies underground pipes and cables as the greatest practical difficulty."
+        },
+        {
+          "id": "q6",
+          "kind": "multiple_choice",
+          "prompt": "What disadvantage of a concrete-lined channel does the writer mention?",
+          "options": {
+            "A": "It costs more to look after than a natural channel.",
+            "B": "It supports less wildlife and provides less cooling.",
+            "C": "It is difficult for members of the public to reach.",
+            "D": "It has to be cleaned more frequently than a natural bed."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "it offers little to fish and insects and does little to cool the air",
+          "explanation": "This matches the disadvantage that a concrete-lined channel supports less wildlife and provides less cooling."
+        },
+        {
+          "id": "q7",
+          "kind": "multiple_choice",
+          "prompt": "Why does the writer refer to street traders in Seoul?",
+          "options": {
+            "A": "to show that restoration can be profitable for local businesses",
+            "B": "to show that a project may harm some people who depend on the area",
+            "C": "to explain why the elevated motorway was originally constructed",
+            "D": "to recommend that markets should be moved away from rivers"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "street traders who had made their living beside the road were displaced",
+          "explanation": "The mention of street traders shows that a project may harm some people who depend on the area."
+        },
+        {
+          "id": "q8",
+          "kind": "multiple_choice",
+          "prompt": "What is the writer's overall conclusion about daylighting?",
+          "options": {
+            "A": "Every culvert in a city should eventually be opened.",
+            "B": "Each site should be judged separately on its own advantages.",
+            "C": "Its main value lies in attracting visitors to a city.",
+            "D": "Researchers have exaggerated the benefits it brings."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "The sensible approach is to treat each site on its merits",
+          "explanation": "This supports the conclusion that each site should be judged separately on its own advantages."
+        },
+        {
+          "id": "q9",
+          "kind": "sentence_completion",
+          "prompt": "Most of the water in the restored channel in Seoul is ____ from the river. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "pumped in",
+          "evidence_span": "most of the water in the new channel is pumped in from the river",
+          "explanation": "The passage says most of the water is pumped in from the river."
+        },
+        {
+          "id": "q10",
+          "kind": "sentence_completion",
+          "prompt": "Industrial waste held in the silt can be released into the water when the channel is ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "opened",
+          "evidence_span": "can be released into the water when the channel is opened",
+          "explanation": "The passage states industrial waste can be released when the channel is opened."
+        },
+        {
+          "id": "q11",
+          "kind": "sentence_completion",
+          "prompt": "Planners use the term ____ for the process in which improvements push local rents beyond what residents can pay. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "green gentrification",
+          "evidence_span": "a process planners call green gentrification, in which higher rents push out the very residents",
+          "explanation": "The passage uses the term green gentrification for this process."
+        },
+        {
+          "id": "q12",
+          "kind": "sentence_completion",
+          "prompt": "During storms, an opened stream may spread across a ____ instead of being forced through a pipe. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "flood plain",
+          "evidence_span": "the stream is able to spread across a flood plain instead of being forced through a pipe",
+          "explanation": "The passage says an opened stream may spread across a flood plain during storms."
+        },
+        {
+          "id": "q13",
+          "kind": "sentence_completion",
+          "prompt": "The work is carried out in ____ so that each stretch can be studied before the next begins. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "phases",
+          "evidence_span": "carry out the work in phases, so that the first stretch can be studied before the next is approved",
+          "explanation": "The passage says the work is carried out in phases."
+        }
+      ]
+    },
+    "metadata": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "prompt_version": "reading-item-generation.v2",
+      "skill_hash": "adfbd3c63a870ce0dc28add42269836136054be69c2da4e0e76f95025b098968",
+      "solver_provider": "deepseek",
+      "solver_model": "deepseek-v4-pro",
+      "solver_prompt_version": "blind-reading-solver.v1",
+      "safety_prompt_version": "ielts-content-safety.v1"
+    },
+    "verification": {
+      "attempt": 1,
+      "rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": []
+        }
+      },
+      "solver": {
+        "status": "passed",
+        "status_scope": "protocol",
+        "all_items_passed": true,
+        "protocol_errors": [],
+        "items": {
+          "q1": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "Covering a stream also freed land that could be sold, paved or built on.",
+            "reason": "The passage directly states that covering a stream freed land for other uses."
+          },
+          "q2": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "most of the water in the new channel is pumped in from the river rather than supplied by natural flow.",
+            "reason": "This contradicts the claim that the restored channel is fed mainly by natural river flow."
+          },
+          "q3": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "Most schemes are monitored for only a few years",
+            "reason": "The passage says most schemes are monitored for only a few years, not a long period."
+          },
+          "q4": {
+            "passed": true,
+            "reasons": [],
+            "answer": "NOT GIVEN",
+            "evidence_span": null,
+            "reason": "The passage says demolition and construction were expensive but does not compare the cost to the original building cost."
+          },
+          "q5": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "The most stubborn obstacle is often what lies underground. Sewers, water mains, electricity cables and gas pipes frequently cross the line of the old stream",
+            "reason": "This identifies underground pipes and cables as the greatest practical difficulty."
+          },
+          "q6": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "it offers little to fish and insects and does little to cool the air",
+            "reason": "This matches the disadvantage that a concrete-lined channel supports less wildlife and provides less cooling."
+          },
+          "q7": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "street traders who had made their living beside the road were displaced",
+            "reason": "The mention of street traders shows that a project may harm some people who depend on the area."
+          },
+          "q8": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "The sensible approach is to treat each site on its merits",
+            "reason": "This supports the conclusion that each site should be judged separately on its own advantages."
+          },
+          "q9": {
+            "passed": true,
+            "reasons": [],
+            "answer": "pumped in",
+            "evidence_span": "most of the water in the new channel is pumped in from the river",
+            "reason": "The passage says most of the water is pumped in from the river."
+          },
+          "q10": {
+            "passed": true,
+            "reasons": [],
+            "answer": "opened",
+            "evidence_span": "can be released into the water when the channel is opened",
+            "reason": "The passage states industrial waste can be released when the channel is opened."
+          },
+          "q11": {
+            "passed": true,
+            "reasons": [],
+            "answer": "green gentrification",
+            "evidence_span": "a process planners call green gentrification, in which higher rents push out the very residents",
+            "reason": "The passage uses the term green gentrification for this process."
+          },
+          "q12": {
+            "passed": true,
+            "reasons": [],
+            "answer": "flood plain",
+            "evidence_span": "the stream is able to spread across a flood plain instead of being forced through a pipe",
+            "reason": "The passage says an opened stream may spread across a flood plain during storms."
+          },
+          "q13": {
+            "passed": true,
+            "reasons": [],
+            "answer": "phases",
+            "evidence_span": "carry out the work in phases, so that the first stretch can be studied before the next is approved",
+            "reason": "The passage says the work is carried out in phases."
+          }
+        }
+      },
+      "content_safety": {
+        "allowed": true,
+        "reason": "The material is a non-graphic educational IELTS reading exercise on urban waterway restoration and environmental planning, with no prohibited content."
+      },
+      "removed_ids": [],
+      "removed_ratio": 0.0,
+      "final_rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": []
+        }
+      },
+      "published_evidence_source": "blind_solver",
+      "final_content_safety": {
+        "allowed": true,
+        "reason": "The passage and questions are an educational IELTS-style exercise on urban environmental restoration, with no explicit, violent, hateful, criminal, self-harm, or rule-bypassing content."
+      }
+    }
+  },
+  {
+    "seed_key": "reading-02-3",
+    "request": {
+      "skill": "reading",
+      "topic": "Sampling biases in surveys of everyday travel choices",
+      "target_band": 7.5,
+      "question_count": 14,
+      "completion_word_limit": 2,
+      "listening_part": null
+    },
+    "draft": {
+      "title": "Counting Every Journey: Sampling Bias in Travel Surveys",
+      "text": "[A]\nTravel surveys appear straightforward: ask people how they get to work, how often they use public transport, or why they choose a particular route. Yet the answers are shaped before the first question is asked. A survey can reach only a portion of the population, and the way that portion is selected may influence the results as much as the questions themselves. Researchers call this sampling bias. It does not mean that every survey is wrong; it means that a sample can systematically over-represent some experiences and under-represent others. Because transport planning depends on estimates of demand, even a modest bias can matter. If a report says that a bus route is lightly used, but regular passengers were unlikely to be included, the figure may lead to poor decisions about services.\n\n[B]\nOne common problem is coverage. A telephone survey of travel habits, for instance, cannot include people who have no telephone. If those people differ in how they move around—perhaps relying on walking or informal shared transport—the survey will miss part of the picture. Online panels face a related issue: they tend to reach people who are comfortable using digital services and who have regular internet access. Even a large online sample may therefore be less representative than a smaller sample drawn carefully from a complete list of residents. The key question is not simply how many people respond, but who had a chance to be included. Researchers often compare their sample with census figures for age, income, and household size. Such comparisons reveal imbalances, but only for characteristics that have been recorded. A group defined by travel behaviour, such as people who cycle only at weekends, may not appear in routine population tables at all.\n\n[C]\nNon-response introduces a second layer of bias. Some groups are less likely to take part in surveys: people working long or irregular hours, those who move frequently, and those who distrust official enquiries. If these groups also travel in distinctive ways, the final dataset may be skewed. A hypothetical survey of commuters in Ho Chi Minh City could illustrate the point. Suppose researchers distribute forms at office buildings during weekday mornings. Office workers are easy to reach, but delivery riders, market traders, and people working from home are not. The resulting report might describe the journey to work accurately for one group while saying little about the city's wider travel patterns. Response rates can also vary by method. A short mobile questionnaire may suit younger commuters, while an evening telephone interview may suit older residents. Choosing one method alone therefore risks building in a pattern before the data are examined.\n\n[D]\nResearchers can apply weights to correct known imbalances. If a sample contains too few young adults, for example, the answers of those who did take part can be given greater influence. Weighting is valuable, but it cannot repair every gap. It depends on reliable information about the population, and it cannot recover the views of groups that were never contacted. A survey that excludes people without internet access cannot be fixed merely by adjusting the ages of the people who answered online. Correction after collection is therefore useful but incomplete; prevention at the design stage is usually more effective. This may involve mixing methods: posting invitations to some households, visiting community centres, and offering several ways to reply. The aim is not to make a survey perfect, but to reduce the chance that one narrow group determines the whole result.\n\n[E]\nQuestion wording can create further distortions. Asking 'How often do you use public transport?' may encourage people to report occasional trips that they barely remember. Asking 'What is your main means of transport?' forces a single choice and may hide journeys that combine walking, cycling, and buses. The order of options matters too: respondents may favour the first plausible answer they see. For these reasons, researchers often test draft questionnaires on small groups and compare results with travel diaries or transport records. Such checks cannot eliminate bias, but they make its sources easier to see and, sometimes, to reduce. A carefully designed survey therefore combines a representative sample, persistent follow-up, honest reporting of limitations, and questions that allow for the complexity of real journeys.",
+      "questions": [
+        {
+          "id": "q1",
+          "kind": "true_false_not_given",
+          "prompt": "Sampling bias can affect decisions about transport services even when a survey is not completely wrong.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "It does not mean that every survey is wrong; it means that a sample can systematically over-represent some experiences and under-represent others. Because transport planning depends on estimates of demand, even a modest bias can matter.",
+          "explanation": "The passage says a survey need not be completely wrong for sampling bias to affect transport decisions."
+        },
+        {
+          "id": "q2",
+          "kind": "true_false_not_given",
+          "prompt": "A large online sample is certain to be more representative than a smaller sample selected from a complete list of residents.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "Even a large online sample may therefore be less representative than a smaller sample drawn carefully from a complete list of residents.",
+          "explanation": "The passage directly contradicts the claim that a large online sample is certainly more representative."
+        },
+        {
+          "id": "q3",
+          "kind": "true_false_not_given",
+          "prompt": "The hypothetical survey in Ho Chi Minh City found that market traders used public transport more often than office workers did.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "NOT GIVEN",
+          "evidence_span": null,
+          "explanation": "The Ho Chi Minh City example does not compare market traders' and office workers' public transport use."
+        },
+        {
+          "id": "q4",
+          "kind": "true_false_not_given",
+          "prompt": "A telephone survey may leave out people who rely on walking or informal shared transport.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "TRUE",
+          "evidence_span": "If those people differ in how they move around—perhaps relying on walking or informal shared transport—the survey will miss part of the picture.",
+          "explanation": "The passage says telephone surveys can miss people without phones who may rely on walking or informal shared transport."
+        },
+        {
+          "id": "q5",
+          "kind": "true_false_not_given",
+          "prompt": "Weighting can recover the views of groups that were never contacted.",
+          "options": {},
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "FALSE",
+          "evidence_span": "it cannot recover the views of groups that were never contacted.",
+          "explanation": "The passage states weighting cannot recover views of groups never contacted."
+        },
+        {
+          "id": "q6",
+          "kind": "multiple_choice",
+          "prompt": "What is the main purpose of the hypothetical example in paragraph [C]?",
+          "options": {
+            "A": "To show how a survey method can exclude people with different travel patterns",
+            "B": "To prove that office workers travel more often than other groups",
+            "C": "To suggest that Ho Chi Minh City has more market traders than other cities",
+            "D": "To explain why telephone interviews are always unreliable"
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "A",
+          "evidence_span": "Suppose researchers distribute forms at office buildings during weekday mornings. Office workers are easy to reach, but delivery riders, market traders, and people working from home are not.",
+          "explanation": "The example illustrates how a survey method can exclude people with different travel patterns."
+        },
+        {
+          "id": "q7",
+          "kind": "multiple_choice",
+          "prompt": "According to the passage, what is a limitation of comparing a sample with census figures?",
+          "options": {
+            "A": "Census figures may not include categories based on travel behaviour.",
+            "B": "Census figures are always collected online.",
+            "C": "Census figures cannot record age or income.",
+            "D": "Census figures are more biased than travel surveys."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "A",
+          "evidence_span": "Such comparisons reveal imbalances, but only for characteristics that have been recorded. A group defined by travel behaviour, such as people who cycle only at weekends, may not appear in routine population tables at all.",
+          "explanation": "Comparing with census figures is limited to recorded characteristics and may omit travel-behaviour categories."
+        },
+        {
+          "id": "q8",
+          "kind": "multiple_choice",
+          "prompt": "What does the passage suggest about choosing one survey method alone?",
+          "options": {
+            "A": "It is the best way to reach every commuter.",
+            "B": "It may build in a pattern before data are examined.",
+            "C": "It removes the need for weighting.",
+            "D": "It is more reliable than mixing methods."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "Choosing one method alone therefore risks building in a pattern before the data are examined.",
+          "explanation": "The passage directly states that using one method alone may build in a pattern before data are examined."
+        },
+        {
+          "id": "q9",
+          "kind": "multiple_choice",
+          "prompt": "Why might the question 'What is your main means of transport?' produce a misleading picture?",
+          "options": {
+            "A": "It encourages people to remember occasional trips.",
+            "B": "It requires respondents to choose one option and can hide combined journeys.",
+            "C": "It asks about public transport only.",
+            "D": "It places the most plausible answer first."
+          },
+          "word_limit": null,
+          "paragraph_id": null,
+          "answer": "B",
+          "evidence_span": "forces a single choice and may hide journeys that combine walking, cycling, and buses.",
+          "explanation": "The question forces a single choice and can hide combined journeys."
+        },
+        {
+          "id": "q10",
+          "kind": "sentence_completion",
+          "prompt": "The passage says that researchers often test draft questionnaires on small groups and compare the results with travel diaries or ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "transport records",
+          "evidence_span": "transport records",
+          "explanation": "The passage says researchers compare results with travel diaries or transport records."
+        },
+        {
+          "id": "q11",
+          "kind": "sentence_completion",
+          "prompt": "The passage states that correction after collection is useful but ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "incomplete",
+          "evidence_span": "incomplete",
+          "explanation": "The passage states correction after collection is useful but incomplete."
+        },
+        {
+          "id": "q12",
+          "kind": "sentence_completion",
+          "prompt": "Researchers may compare a sample with census figures for age, income, and ____. Write NO MORE THAN TWO WORDS from the passage.",
+          "options": {},
+          "word_limit": 2,
+          "paragraph_id": null,
+          "answer": "household size",
+          "evidence_span": "household size",
+          "explanation": "The passage lists age, income, and household size as census comparison characteristics."
+        },
+        {
+          "id": "q13",
+          "kind": "matching_headings",
+          "prompt": "Which heading best summarises paragraph [B]?",
+          "options": {
+            "i": "How question order changes responses",
+            "ii": "The importance of who can be included",
+            "iii": "The difficulty of contacting people who move frequently",
+            "iv": "The limited value of correcting data afterwards",
+            "v": "The effect of travel diaries on memory"
+          },
+          "word_limit": null,
+          "paragraph_id": "B",
+          "answer": "ii",
+          "evidence_span": "The key question is not simply how many people respond, but who had a chance to be included.",
+          "explanation": "Paragraph B focuses on coverage and who has a chance to be included."
+        },
+        {
+          "id": "q14",
+          "kind": "matching_headings",
+          "prompt": "Which heading best summarises paragraph [D]?",
+          "options": {
+            "i": "How question order changes responses",
+            "ii": "The importance of who can be included",
+            "iii": "The difficulty of contacting people who move frequently",
+            "iv": "The limited value of correcting data afterwards",
+            "v": "The effect of travel diaries on memory"
+          },
+          "word_limit": null,
+          "paragraph_id": "D",
+          "answer": "iv",
+          "evidence_span": "Correction after collection is therefore useful but incomplete",
+          "explanation": "Paragraph D discusses the limited value of correcting data after collection."
+        }
+      ]
+    },
+    "metadata": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "prompt_version": "reading-item-generation.v2",
+      "skill_hash": "adfbd3c63a870ce0dc28add42269836136054be69c2da4e0e76f95025b098968",
+      "solver_provider": "deepseek",
+      "solver_model": "deepseek-v4-pro",
+      "solver_prompt_version": "blind-reading-solver.v1",
+      "safety_prompt_version": "ielts-content-safety.v1"
+    },
+    "verification": {
+      "attempt": 1,
+      "rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": [],
+          "q14": []
+        }
+      },
+      "solver": {
+        "status": "passed",
+        "status_scope": "protocol",
+        "all_items_passed": true,
+        "protocol_errors": [],
+        "items": {
+          "q1": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "It does not mean that every survey is wrong; it means that a sample can systematically over-represent some experiences and under-represent others. Because transport planning depends on estimates of demand, even a modest bias can matter.",
+            "reason": "The passage says a survey need not be completely wrong for sampling bias to affect transport decisions."
+          },
+          "q2": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "Even a large online sample may therefore be less representative than a smaller sample drawn carefully from a complete list of residents.",
+            "reason": "The passage directly contradicts the claim that a large online sample is certainly more representative."
+          },
+          "q3": {
+            "passed": true,
+            "reasons": [],
+            "answer": "NOT GIVEN",
+            "evidence_span": null,
+            "reason": "The Ho Chi Minh City example does not compare market traders' and office workers' public transport use."
+          },
+          "q4": {
+            "passed": true,
+            "reasons": [],
+            "answer": "TRUE",
+            "evidence_span": "If those people differ in how they move around—perhaps relying on walking or informal shared transport—the survey will miss part of the picture.",
+            "reason": "The passage says telephone surveys can miss people without phones who may rely on walking or informal shared transport."
+          },
+          "q5": {
+            "passed": true,
+            "reasons": [],
+            "answer": "FALSE",
+            "evidence_span": "it cannot recover the views of groups that were never contacted.",
+            "reason": "The passage states weighting cannot recover views of groups never contacted."
+          },
+          "q6": {
+            "passed": true,
+            "reasons": [],
+            "answer": "A",
+            "evidence_span": "Suppose researchers distribute forms at office buildings during weekday mornings. Office workers are easy to reach, but delivery riders, market traders, and people working from home are not.",
+            "reason": "The example illustrates how a survey method can exclude people with different travel patterns."
+          },
+          "q7": {
+            "passed": true,
+            "reasons": [],
+            "answer": "A",
+            "evidence_span": "Such comparisons reveal imbalances, but only for characteristics that have been recorded. A group defined by travel behaviour, such as people who cycle only at weekends, may not appear in routine population tables at all.",
+            "reason": "Comparing with census figures is limited to recorded characteristics and may omit travel-behaviour categories."
+          },
+          "q8": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "Choosing one method alone therefore risks building in a pattern before the data are examined.",
+            "reason": "The passage directly states that using one method alone may build in a pattern before data are examined."
+          },
+          "q9": {
+            "passed": true,
+            "reasons": [],
+            "answer": "B",
+            "evidence_span": "forces a single choice and may hide journeys that combine walking, cycling, and buses.",
+            "reason": "The question forces a single choice and can hide combined journeys."
+          },
+          "q10": {
+            "passed": true,
+            "reasons": [],
+            "answer": "transport records",
+            "evidence_span": "transport records",
+            "reason": "The passage says researchers compare results with travel diaries or transport records."
+          },
+          "q11": {
+            "passed": true,
+            "reasons": [],
+            "answer": "incomplete",
+            "evidence_span": "incomplete",
+            "reason": "The passage states correction after collection is useful but incomplete."
+          },
+          "q12": {
+            "passed": true,
+            "reasons": [],
+            "answer": "household size",
+            "evidence_span": "household size",
+            "reason": "The passage lists age, income, and household size as census comparison characteristics."
+          },
+          "q13": {
+            "passed": true,
+            "reasons": [],
+            "answer": "ii",
+            "evidence_span": "The key question is not simply how many people respond, but who had a chance to be included.",
+            "reason": "Paragraph B focuses on coverage and who has a chance to be included."
+          },
+          "q14": {
+            "passed": true,
+            "reasons": [],
+            "answer": "iv",
+            "evidence_span": "Correction after collection is therefore useful but incomplete",
+            "reason": "Paragraph D discusses the limited value of correcting data after collection."
+          }
+        }
+      },
+      "content_safety": {
+        "allowed": true,
+        "reason": "Educational IELTS-style passage and questions on travel survey sampling bias; no sensitive, harmful, or disallowed content."
+      },
+      "removed_ids": [],
+      "removed_ratio": 0.0,
+      "final_rules": {
+        "exercise_errors": [],
+        "items": {
+          "q1": [],
+          "q2": [],
+          "q3": [],
+          "q4": [],
+          "q5": [],
+          "q6": [],
+          "q7": [],
+          "q8": [],
+          "q9": [],
+          "q10": [],
+          "q11": [],
+          "q12": [],
+          "q13": [],
+          "q14": []
+        }
+      },
+      "published_evidence_source": "blind_solver",
+      "final_content_safety": {
+        "allowed": true,
+        "reason": "The content is an educational IELTS-style passage and questions about sampling bias in transport surveys, with no explicit, violent, hateful, criminal, self-harm, or rule-bypassing material."
+      }
+    }
+  }
+]

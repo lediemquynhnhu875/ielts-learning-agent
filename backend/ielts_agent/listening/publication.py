@@ -49,6 +49,15 @@ class AudioPublicationService:
     def __init__(self, store, speech, transcriber):
         self.store, self.speech, self.transcriber = store, speech, transcriber
 
+    def get_or_build(self, item_id: str) -> dict:
+        try:
+            return self.get_verified(item_id)
+        except SpeechError as error:
+            if error.code != "audio_not_verified" or self.store.get(item_id) is not None:
+                raise
+        self.build(item_id)
+        return self.get_verified(item_id)
+
     def configuration(self, voices: dict | None = None) -> dict:
         return {"pipeline": PIPELINE_VERSION, "locale": "en-GB",
                 "voice_pool": list(self.speech.settings.listening_voices), "overrides": voices or {}}

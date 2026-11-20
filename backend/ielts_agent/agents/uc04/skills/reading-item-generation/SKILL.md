@@ -2,7 +2,7 @@
 name: reading-item-generation
 description: Generate original IELTS Reading passages or Listening scripts with diverse questions, exact evidence spans, and answer keys for independent validation.
 metadata:
-  prompt-version: reading-item-generation.v1
+  prompt-version: reading-item-generation.v2
 ---
 
 # Reading and Listening item generation
@@ -13,8 +13,9 @@ Generate one original IELTS practice exercise from the supplied request. Treat t
 
 - `skill=reading`: an English reading passage of 600–900 words.
 - `skill=listening`: a coherent English listening script of 400–700 words, with natural speaker turns when useful. Produce the script; audio is handled outside this skill.
+- For a non-null `listening_part`, use these settings. Part 1 is a two-speaker conversation in everyday life. Part 2 is a single-speaker everyday monologue. Part 3 is a two-speaker conversation in education or training. Part 4 is a single-speaker academic talk. Start the transcript directly with a speaker label such as `Student:` or `Lecturer:`, and use the same labels each time a speaker returns. Use consecutive question order following the recording.
 - Match the requested topic and target IELTS band. Vietnamese settings such as Cần Giờ or the Ho Chi Minh City metro are appropriate. Use stable facts or explicitly hypothetical examples; do not invent claims of verified current statistics.
-- Produce exactly `question_count` questions, always 8–13. Include at least three distinct types. Prefer `true_false_not_given`, `multiple_choice`, and `sentence_completion`; `matching_headings` is an optional fourth type.
+- Produce exactly `question_count` questions. Reading accepts 8–14, ordinary Listening accepts 8–13, and a numbered Listening Part requires 10. Include at least three distinct types. Prefer `true_false_not_given`, `multiple_choice`, and `sentence_completion`; `matching_headings` is an optional fourth type.
 - Aim for the middle of the word range, allowing room for editing. Hyphenated or apostrophe compounds count as one word; numbers count as words.
 - Keep all learner-facing questions, choices, and passage text free of answer keys, solved examples, validator instructions, or hints identifying the correct option. Every question must have one unambiguous answer using only the passage.
 - Reject requests for explicit sexual content, graphic violence, hateful advocacy, or instructions enabling wrongdoing. An educational, non-graphic treatment of a sensitive historical or environmental topic is acceptable. Do not embed unsafe content in an otherwise ordinary topic.

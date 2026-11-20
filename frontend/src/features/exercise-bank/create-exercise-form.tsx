@@ -9,7 +9,6 @@ import { skillVisual } from "./skill-visual";
 const MIN_BAND = 1;
 const MAX_BAND = 9;
 const MIN_QUESTIONS = 8;
-const MAX_QUESTIONS = 13;
 const WORD_LIMITS = [1, 2, 3, 4, 5];
 const MIN_TOPIC = 3;
 const MAX_TOPIC = 200;
@@ -26,14 +25,20 @@ export function CreateExerciseForm({ onCreate, busy = false }: CreateExerciseFor
   const [topic, setTopic] = useState("");
   const [band, setBand] = useState(6);
   const [questionCount, setQuestionCount] = useState(10);
+  const [listeningPart, setListeningPart] = useState<number>();
   const [wordLimit, setWordLimit] = useState(2);
   const limitId = useId();
+  const partId = useId();
   const topicOk = topic.trim().length >= MIN_TOPIC;
+  const part = skill === "listening" ? listeningPart : undefined;
+  const maxQuestions = skill === "reading" ? 14 : 13;
+  const selectedCount = part ? 10 : Math.min(questionCount, maxQuestions);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!topicOk || busy) return;
-    onCreate({ skill, topic: topic.trim(), targetBand: band, questionCount, completionWordLimit: wordLimit });
+    onCreate({ skill, topic: topic.trim(), targetBand: band, questionCount: selectedCount,
+      completionWordLimit: wordLimit, listeningPart: part });
     setTopic("");
   }
 
@@ -78,6 +83,24 @@ export function CreateExerciseForm({ onCreate, busy = false }: CreateExerciseFor
         className={field}
       />
 
+      {skill === "listening" && (
+        <div>
+          <label htmlFor={partId} className={fieldLabel}>Phần Listening</label>
+          <select
+            id={partId}
+            value={part ?? ""}
+            onChange={(e) => setListeningPart(e.target.value ? Number(e.target.value) : undefined)}
+            className={field}
+          >
+            <option value="">Luyện tự do</option>
+            <option value={1}>Part 1 · Hội thoại đời sống</option>
+            <option value={2}>Part 2 · Độc thoại đời sống</option>
+            <option value={3}>Part 3 · Hội thoại học tập</option>
+            <option value={4}>Part 4 · Độc thoại học thuật</option>
+          </select>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3">
         <Stepper
           label="Band"
@@ -93,9 +116,9 @@ export function CreateExerciseForm({ onCreate, busy = false }: CreateExerciseFor
 
         <Stepper
           label="Số câu"
-          value={questionCount}
-          min={MIN_QUESTIONS}
-          max={MAX_QUESTIONS}
+          value={selectedCount}
+          min={part ? 10 : MIN_QUESTIONS}
+          max={part ? 10 : maxQuestions}
           step={1}
           format={String}
           decreaseLabel="Bớt một câu"

@@ -26,6 +26,7 @@ describe("resolveBackendRoute · UC-04", () => {
   it("cho phép đọc bài, đáp án và trace bằng GET với UUID, không có body", () => {
     expect(resolveBackendRoute("GET", ["exercises", ID])).toEqual({ target: "exercises", path: `/api/exercises/${ID}`, body: "none" });
     expect(path("GET", ["exercises", ID, "answers"])).toBe(`/api/exercises/${ID}/answers`);
+    expect(path("GET", ["exercises", ID, "audio"])).toBe(`/api/exercises/${ID}/audio`);
     expect(resolveBackendRoute("GET", ["traces", ID])?.target).toBe("exercises");
     expect(path("GET", ["traces", ID])).toBe(`/api/traces/${ID}`);
   });
@@ -82,6 +83,7 @@ describe("resolveBackendRoute · Speaking", () => {
     ["POST", ["speaking", "sessions"], "/api/exam/sessions", "json"],
     ["GET", ["speaking", "sessions", ID], `/api/exam/sessions/${ID}`, "none"],
     ["POST", ["speaking", "sessions", ID, "actions"], `/api/exam/sessions/${ID}/actions`, "json"],
+    ["POST", ["speaking", "sessions", ID, "audio-consent"], `/api/exam/sessions/${ID}/audio-consent`, "json"],
     ["POST", ["speaking", "sessions", ID, "text"], `/api/exam/sessions/${ID}/text`, "json"],
     ["POST", ["speaking", "sessions", ID, "voice"], `/api/exam/sessions/${ID}/voice`, "multipart"],
     ["GET", ["speaking", "sessions", ID, "audio", ANSWER], `/api/exam/sessions/${ID}/audio/${ANSWER}`, "none"],
