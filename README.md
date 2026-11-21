@@ -144,6 +144,8 @@ $env:OPENAI_API_KEY = 'your-api-key'
 python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
 ```
 
+Một tiến trình `ielts_agent.api.main:app` phục vụ Reading/Listening, Speaking và kế hoạch học UC-05/ôn tập UC-06 trên cổng **8000**. Trang `/` là luyện Speaking từng câu, `/exam` là thi thử Speaking, `/learning` là kế hoạch học và ôn thẻ, `/docs` chứa API của cả ba phần. Frontend Next.js chạy riêng tại cổng 3000 và gọi backend chung; Writing tiếp tục dùng prototype tại cổng 8765.
+
 Mở Swagger tại `http://127.0.0.1:8000/docs`. Xem [hướng dẫn cấu hình và API](docs/uc04.md), [cấu trúc agent theo UC](docs/architecture.md), [skill sinh bài](backend/ielts_agent/agents/uc04/skills/reading-item-generation/SKILL.md).
 
 Backend đã có [luồng làm bài và chấm Reading/Listening](docs/reading-listening-practice.md): bắt đầu lượt, lưu nháp, mở lại và nộp để chấm theo key bằng code. Khi khởi động, API tự chạy các migration còn thiếu, bao gồm `002_practice.sql` trên CSDL đã tồn tại. Mỗi lượt dùng token riêng; bài ngắn trả số câu đúng/tỷ lệ đúng, chưa quy đổi band.
@@ -154,7 +156,7 @@ Backend đã có [luồng làm bài và chấm Reading/Listening](docs/reading-l
 
 Có thể sao chép [.env.example](.env.example) thành `.env` và điền cấu hình thay cho các biến PowerShell; biến đã có trong shell được ưu tiên. [Migration tự động](docs/database-migrations.md) mặc định bật qua `DATABASE_AUTO_MIGRATE=true`; Docker tạo database, API quản lý schema. PostgreSQL được ánh xạ ra cổng host **55432**, giữ cổng container 5432.
 
-Mã backend và test nằm trong `backend/`. UC-04 có agent điều phối và các agent chuyên trách sinh bài, giải độc lập, kiểm tra an toàn; UC mới được thêm dưới `agents/`. `frontend/` dành cho ứng dụng giao diện sẽ phát triển sau, chưa chọn framework và chưa có giao diện chạy được.
+Mã backend và test nằm trong `backend/`. UC-04 có agent điều phối và các agent chuyên trách sinh bài, giải độc lập, kiểm tra an toàn; UC mới được thêm dưới `agents/`. `frontend/` chứa giao diện Next.js; xem [hướng dẫn frontend](frontend/README.md).
 
 ```powershell
 docker compose exec db psql -U ielts -d postgres -c "CREATE DATABASE ielts_test;"
@@ -175,14 +177,22 @@ trích nguyên văn transcript, và lệch từ 1.0 band thì chuyển giáo vi�
 ```powershell
 python -m pip install -e '.[speaking,dev]'
 python -m ielts_agent.agents.speaking.ingest_rubric   # nạp band descriptors, chạy một lần
-python -m uvicorn ielts_agent.agents.speaking.server:app --host 127.0.0.1 --port 8010
+python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
 python -m pytest backend/tests/speaking
 ```
 
-Mở `http://127.0.0.1:8010/exam`. Cần `GROQ_API_KEY` và `SPEAKING_GRADER_MODEL`
+Mở `http://127.0.0.1:8000/exam`. Cần `GROQ_API_KEY` và `SPEAKING_GRADER_MODEL`
 trong `.env`; thiếu thì phiên thi vẫn chạy nhưng mọi band là null kèm lý do.
 
 Xem [tài liệu agent Speaking](docs/speaking/README.md) và
 [hướng dẫn demo UC-04](docs/speaking/demo-uc04.md). Bộ test không gọi Groq.
 Test cần bản thu thật sẽ tự bỏ qua; trỏ `SPEAKING_TEST_FIXTURES` tới thư mục
 chứa `sample-01.m4a` và `part2-skill-test-01.webm` nếu muốn chạy đủ.
+
+## Kế hoạch học và ôn tập UC-05/UC-06
+
+Mở `http://127.0.0.1:8000/learning` (hoặc `/learning/`) để dùng giao diện kế hoạch học, duyệt/từ chối kế hoạch, ôn thẻ SRS, chat và tạo thẻ. Không cần khởi động thêm `app.demo_uc05_uc06`: router `api/routes/personalization.py` chuyển các API hiện có của demo vào cùng FastAPI, gồm `/api/uc05/*`, `/api/uc06/*`, `/api/dashboard`, `/api/overview` và các endpoint chat/thẻ.
+
+Điền `OPENAI_API_KEY` và `LLM_MODEL=openai/gpt-4.1-mini` trong `.env` để dùng model cho kế hoạch học và ôn tập; tên model theo dạng `provider/model` của LiteLLM. `PERSONALIZATION_DATA_DIR` mặc định `.demo_uc05_uc06`, lưu kế hoạch, thẻ, memory và checkpoint qua các lần khởi động. Giữ nguyên thư mục này để tiếp tục phiên đã tạm dừng và quyết định duyệt kế hoạch.
+
+Phần cá nhân hóa vẫn dùng `demo-learner`, memory và bài làm mẫu của demo. Việc dùng chung server chưa nối các bài làm Reading/Listening hay đánh giá Speaking thật vào hồ sơ học này. Speaking vẫn cung cấp `GET /api/exam/sessions/{id}/weakness-profile` để tích hợp sau. Entrypoint `ielts_agent.agents.speaking.server:app` vẫn được giữ cho script cũ cần chạy Speaking độc lập.
