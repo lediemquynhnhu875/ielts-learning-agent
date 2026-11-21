@@ -9,7 +9,7 @@ export type ForwardConfig = {
   token: string;
   /** Speaking dùng BACKEND_URL, có thể ghi đè bằng SPEAKING_BACKEND_URL. */
   speakingUrl: string;
-  /** Địa chỉ prototype Writing (WRITING_BACKEND_URL). */
+  /** Writing dùng BACKEND_URL, có thể ghi đè bằng WRITING_BACKEND_URL. */
   writingUrl: string;
   /** Chế độ chấm Writing do route trung gian quyết định (WRITING_MODE); trình duyệt không chọn được. */
   writingMode: WritingMode;

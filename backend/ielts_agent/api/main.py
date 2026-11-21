@@ -34,6 +34,7 @@ from .routes.mock_exam import create_mock_router
 from .routes.demo import create_demo_router
 from ..infrastructure.db.synthetic import SyntheticStore
 from .routes.personalization import create_personalization_router
+from .routes.writing import create_writing_router
 from ..practice.service import PracticeError, PracticeService
 from ..practice.mock_exam import MockExamService
 from ..practice.mock_grading import MockGraders
@@ -144,6 +145,7 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
     app.include_router(create_demo_router(store), dependencies=[Depends(authenticate)])
     install_speaking(app)
     app.include_router(create_personalization_router(personalization_service))
+    app.include_router(create_writing_router())
     return app
 
 

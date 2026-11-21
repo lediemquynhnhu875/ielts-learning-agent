@@ -9,7 +9,7 @@ export function backendConfig(): ForwardConfig {
     backendUrl,
     token: process.env.API_TOKEN ?? "",
     speakingUrl: process.env.SPEAKING_BACKEND_URL || backendUrl,
-    writingUrl: process.env.WRITING_BACKEND_URL || "http://127.0.0.1:8765",
+    writingUrl: process.env.WRITING_BACKEND_URL || backendUrl,
     // Chỉ đúng chữ "demo" mới bật chế độ mô phỏng; mọi giá trị khác là chấm thật.
     writingMode: process.env.WRITING_MODE === "demo" ? "demo" : "live",
     timeoutMs: 300_000,

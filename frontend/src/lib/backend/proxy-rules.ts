@@ -1,10 +1,10 @@
 /**
  * Danh sách endpoint backend mà route trung gian `/api/backend/...` được phép chuyển tiếp.
- * Các nhóm endpoint trên server chung và prototype Writing:
+ * Các nhóm endpoint trên server chung:
  * - `exercises`, `traces`, `attempts`, `mock-exams`: UC-04/UC-09 (docs/uc04.md, docs/reading-listening-practice.md), cổng 8000;
  *   kèm lượt người nói và audio đã kiểm chứng của bài Listening (docs/listening-speaker-turns.md, docs/listening-azure-speech.md).
  * - `speaking/...`: Speaking trên cùng server (`/api/exam/...`), có thể cấu hình địa chỉ riêng.
- * - `writing/...`: prototype Writing, cổng 8765.
+ * - `writing/...`: Writing trên cùng server, có thể cấu hình địa chỉ riêng.
  * - `demo/...`: dữ liệu sinh giả lập trong schema `synthetic_demo` (GET, và PATCH hồ sơ từ Cài đặt), cũng ở cổng 8000.
  * Mọi đường dẫn khác bị từ chối. `id` phải là UUID (backend cũng khai báo kiểu UUID), chặn chèn đường dẫn.
  *

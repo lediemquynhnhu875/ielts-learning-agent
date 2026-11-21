@@ -25,6 +25,16 @@ def test_speaking_defaults_to_unified_server_and_respects_overrides(monkeypatch)
     assert MockGraders().speaking_url == "https://speaking.test"
 
 
+def test_writing_defaults_to_unified_server_and_respects_overrides(monkeypatch):
+    monkeypatch.delenv("WRITING_BACKEND_URL", raising=False)
+    monkeypatch.delenv("BACKEND_URL", raising=False)
+    assert MockGraders().writing_url == "http://127.0.0.1:8000"
+    monkeypatch.setenv("BACKEND_URL", "http://127.0.0.1:9000/")
+    assert MockGraders().writing_url == "http://127.0.0.1:9000"
+    monkeypatch.setenv("WRITING_BACKEND_URL", "https://writing.test/")
+    assert MockGraders().writing_url == "https://writing.test"
+
+
 def test_writing_sends_both_live_tasks_and_weights_task2_twice():
     requests = []
 

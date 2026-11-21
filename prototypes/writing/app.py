@@ -6,7 +6,10 @@ from urllib.request import Request, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from settings import load_env, model_config
+if __package__:
+    from .settings import load_env, model_config
+else:
+    from settings import load_env, model_config
 from urllib.error import HTTPError
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -469,6 +472,11 @@ def assess(data):
         con.execute('INSERT INTO runs VALUES (?,?)', (run_id, json.dumps(result, ensure_ascii=False)))
     return result
 
+def writing_status():
+    """Report configuration without initializing SQLite or calling a model."""
+    return {'version':'openrouter-free-5-task1-rag-sample', 'capabilities':{'suggested_answer':True}, 'models':{r:model_config(r)[1] for r in ('A','B','MODERATOR')}, 'rubric_ready':(ROOT/'rubric.json').exists(), 'task1_rubric_ready':(ROOT/'rubric-task1.json').exists()}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
     def send_json(self, code, obj):
@@ -476,7 +484,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header('Content-Type', 'application/json; charset=utf-8'); self.end_headers(); self.wfile.write(raw)
     def do_GET(self):
         if self.path == '/api/status':
-            return self.send_json(200, {'version':'openrouter-free-5-task1-rag-sample', 'capabilities':{'suggested_answer':True}, 'models':{r:model_config(r)[1] for r in ('A','B','MODERATOR')}, 'rubric_ready':(ROOT/'rubric.json').exists(), 'task1_rubric_ready':(ROOT/'rubric-task1.json').exists()})
+            return self.send_json(200, writing_status())
         if self.path not in ('/', '/index.html'):
             return self.send_json(404, {'error': 'Not found'})
         raw = (ROOT / 'index.html').read_bytes()
