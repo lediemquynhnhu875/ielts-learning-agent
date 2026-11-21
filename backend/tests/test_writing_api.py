@@ -74,7 +74,7 @@ def test_health_page_and_openapi_do_not_import_writing_engine(monkeypatch):
     assert dict(os.environ) == env
 
 
-def test_status_reports_readiness_and_models_without_creating_database(client, engine, monkeypatch):
+def test_status_reports_validated_rubric_readiness_and_models(client, engine, monkeypatch):
     monkeypatch.setenv("WRITING_A_MODEL", "offline-a")
     monkeypatch.setenv("WRITING_B_MODEL", "offline-b")
     response = client.get("/api/status")
@@ -86,6 +86,13 @@ def test_status_reports_readiness_and_models_without_creating_database(client, e
     assert not (engine.ROOT / "local.sqlite3").exists()
     (engine.ROOT / "rubric.json").write_text("{}", encoding="utf-8")
     (engine.ROOT / "rubric-task1.json").write_text("{}", encoding="utf-8")
+    assert client.get("/api/status").json()["rubric_ready"] is False
+    for task, filename in engine.RUBRIC_FILES.items():
+        (engine.ROOT / filename).write_text(json.dumps({
+            "source_url": "https://example.test/rubric", "license": "test-only",
+            "version": "offline-test-v1", "test_part": task,
+            "chunks": engine.get_writing_rubric("demo"),
+        }), encoding="utf-8")
     assert client.get("/api/status").json()["rubric_ready"] is True
     assert client.get("/api/status").json()["task1_rubric_ready"] is True
 
@@ -98,7 +105,14 @@ def test_demo_assessment_returns_null_band_and_persists_run(client, engine):
     assert all(evidence["verified"] for row in result["criteria"] for evidence in row["evidence"])
     with engine.connect() as db:
         stored = db.execute("SELECT payload FROM runs WHERE run_id=?", (result["run_id"],)).fetchone()
-    assert json.loads(stored[0]) == result
+    persisted = json.loads(stored[0])
+    assert persisted["run_id"] == result["run_id"]
+    assert persisted["status"] == result["status"]
+    for row in persisted["criteria"]:
+        for evidence in row["evidence"]:
+            assert "quote" not in evidence
+            assert evidence["quote_hash"]
+    assert result["criteria"][0]["evidence"][0]["quote"]
 
 
 def test_task1_requires_visual_and_accepts_valid_demo(client, engine):
@@ -195,7 +209,7 @@ def test_live_provider_failure_stays_failed_with_null_band_and_redacted_secret(c
 def test_live_assessment_uses_existing_engine_with_stubbed_model(client, engine, monkeypatch):
     rubric = engine.get_writing_rubric("demo")
     (engine.ROOT / "rubric.json").write_text(json.dumps({
-        "source_url": "https://example.test/rubric", "version": "offline-test-v1", "chunks": rubric,
+        "source_url": "https://example.test/rubric", "license": "test-only", "version": "offline-test-v1", "chunks": rubric,
     }), encoding="utf-8")
     calls = []
 

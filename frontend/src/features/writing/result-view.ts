@@ -13,6 +13,8 @@ export type CriterionView = {
   /** Hai giám khảo lệch ≥ 1.0 band ở tiêu chí này, điểm do bước đối chiếu quyết định. */
   disputed: boolean;
   comment: string | null;
+  descriptorEvidence: string | null;
+  descriptorRefs: string[];
 };
 
 export type CorrectionView = { category: string; original: string; suggestion: string; reason: string };
@@ -63,6 +65,8 @@ export function toResultView(result: WritingAssessment, task: WritingTask): Resu
     b: band(judgeB.get(code)),
     disputed: disputed.has(code),
     comment: rows.get(code)?.comment ?? null,
+    descriptorEvidence: rows.get(code)?.descriptor_evidence ?? null,
+    descriptorRefs: rows.get(code)?.descriptor_refs ?? [],
   }));
 
   const spans = result.status === "failed" ? [] : ORDER.flatMap((code) =>
@@ -70,7 +74,7 @@ export function toResultView(result: WritingAssessment, task: WritingTask): Resu
   );
 
   const corrections = (result.corrections ?? []).map((c) => ({
-    category: category[c.criterion] ?? c.criterion,
+    category: c.criterion === "TR" && task === "task1" ? "Task Achievement" : category[c.criterion] ?? c.criterion,
     original: c.quote,
     suggestion: c.suggestion,
     reason: c.reason,
@@ -79,6 +83,8 @@ export function toResultView(result: WritingAssessment, task: WritingTask): Resu
   const flags = result.flags.map((flag) => {
     if (flag === "under_length") return `Bài dưới ${minWords[task]} từ.`;
     if (flag === "injection_detected") return "Bài có câu giống chỉ dẫn gửi người chấm.";
+    if (flag === "off_topic") return "Bài có dấu hiệu chưa trả lời đúng yêu cầu đề; điểm TA/TR đã được giới hạn.";
+    if (flag === "possible_plagiarism") return "Có đoạn tương đồng với mẫu trong corpus; cần người học/giáo viên kiểm tra nguồn.";
     return flag;
   });
 

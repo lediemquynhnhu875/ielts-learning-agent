@@ -32,13 +32,27 @@ thích; không chạy thêm tiến trình này khi đã dùng backend chung.
 
 ```powershell
 python -m pip install pypdf
-python import_rubric.py "C:\duong-dan\ielts-writing-band-descriptors.pdf"
+python import_rubric.py "C:\duong-dan\ielts-writing-band-descriptors.pdf" --license "<điều khoản đã được nhóm rà soát>"
 ```
 
-Importer giữ nguyên các bảng Task 2 đầy đủ, không tự dựng descriptor theo band.
-Mỗi tiêu chí nhận cùng bảng đầy đủ và yêu cầu dùng đúng cột. Cần kiểm tra rubric.json
-thủ công vì PDF có thể trích xuất sai thứ tự cột. Không công bố raw PDF/rubric lên
-repo khi chưa kiểm tra điều kiện sử dụng. Không có rubric thật thì live từ chối chấm.
+Để nhập Task 1, dùng cùng PDF và chỉ rõ các trang có bảng Task Achievement:
+
+```powershell
+python import_rubric.py "C:\duong-dan\ielts-writing-band-descriptors.pdf" --task 1 --pages <trang> --license "<điều khoản đã được nhóm rà soát>"
+```
+
+PDF importer giữ nguyên bảng gốc và đánh dấu `band=all`; do PDF không đảm bảo trích
+đúng từng ô, đây là chế độ dự phòng, cần rà soát thủ công thứ tự cột. Để dùng chunk
+đúng `test_part × criterion × band`, chuẩn bị JSON đã rà soát gồm 9 chunk mỗi tiêu chí
+(band 1–9), mỗi chunk có `test_part`, `criterion`, `band`, `version`, `text`, rồi nhập:
+
+```powershell
+python import_rubric.py --task 1 --chunks-json .\task1-rubric-chunks.json --license "<điều khoản đã được nhóm rà soát>"
+```
+
+Importer lưu rubric Task 1 riêng ở `rubric-task1.json`. Không công bố raw
+PDF/rubric lên repo khi chưa kiểm tra điều kiện sử dụng. Thiếu rubric đúng task thì
+backend từ chối chấm, không dùng rubric Task 2 thay cho Task 1.
 
 4. Từ thư mục `prototypes/writing`, với OpenRouter, làm theo OPENROUTER.md: chạy setup_openrouter.py để tạo .env.
    App tự đọc .env. Một OPENROUTER_API_KEY dùng chung cho ba model.
@@ -57,24 +71,32 @@ thức này cần adapter riêng. Feedback dùng model A. Chưa chạy kiểm ch
 
 ## Chức năng đã triển khai
 
-- Giao diện nhập đề/bài, đếm từ, xem điểm tiêu chí và evidence, tải JSON/trace.
+- Giao diện prototype nhập đề/bài, đếm từ, xem điểm tiêu chí và evidence, tải JSON/trace.
+- API nhận Task 1 kèm mô tả số liệu/biểu đồ, dùng ngưỡng 150 từ và rubric Task 1;
+  Task 2 dùng ngưỡng 250 từ và rubric Task 2. Frontend nhóm gửi Task 1 cùng dữ liệu
+  bảng số liệu sang API thật, không dùng kết quả mẫu.
 - Hai giám khảo độc lập; tối đa 1 lượt đầu + 2 lần sửa đầu ra không hợp lệ.
-- Local metadata-filtered RAG: trước khi chấm, lấy rubric chunks đúng Task và đủ bốn criterion; ghi chunk IDs/version vào trace; thiếu rubric phù hợp thì dừng, không fallback sang Task khác.
-- Bài mẫu gợi ý Task 2 theo yêu cầu: endpoint riêng truy xuất cùng rubric qua RAG, sinh câu trả lời mới theo band mục tiêu, kiểm 250–320 từ và alignment TR/CC/LR/GRA với chunk IDs; tối đa 3 lần sinh/sửa.
+- Local RAG: lọc task/criterion/band, embed feature-hash và xếp hạng qua vector SQLite; ghi chunk IDs/version/score vào trace; thiếu rubric phù hợp thì dừng, không fallback sang Task khác.
+- Bài mẫu gợi ý cho cả Task 1 và Task 2: endpoint riêng truy xuất rubric đúng task qua RAG; Task 1 nhận dữ liệu biểu đồ, tạo report 150–190 từ và nêu overview/comparisons, Task 2 tạo essay 250–320 từ; cả hai kiểm alignment TR/CC/LR/GRA với chunk IDs và tối đa 3 lần sinh/sửa.
 - Bài mẫu và trace được lưu trong runs, không ghi vào bảng errors/hồ sơ người học; UI ghi rõ đây là ví dụ AI tham khảo, không phải đáp án chính thức.
-- Kiểm đủ tiêu chí, band, quote, vị trí và mã rubric đúng tiêu chí.
+- Kiểm đủ tiêu chí, band, quote/vị trí trong bài và descriptor quote/ID đúng rubric đã truy xuất.
+- Gắn cờ bài dưới độ dài, prompt injection, bài có dấu hiệu lạc đề; chặn Task Response/
+  Task Achievement ở tối đa 5.0 khi hai giám khảo đồng ý lạc đề (hoặc moderator kết luận).
+- Tool so khớp 5-gram với `plagiarism_corpus.json` nếu corpus có mẫu kèm source/license;
+  nếu corpus chưa có dữ liệu thì trace báo `unavailable`, không khẳng định bài sạch.
+- Corpus cục bộ có dạng `{"samples":[{"sample_id":"…","text":"…","source":"URL","license":"CC BY 4.0"}]}`; chỉ thêm mẫu được phép dùng, file được ignore để tránh đẩy nội dung mẫu lên Git.
 - Đối chiếu khi một tiêu chí lệch >=1.0; lệch >=1.5 có điểm tạm cần người xem.
 - Feedback tối đa hai câu, kiểm quote trước khi lưu lỗi vào SQLite local.
 - Hai tool get_writing_rubric, save_writing_errors; tài liệu quy trình skill riêng.
-- Lưu runs và lỗi không trùng theo attempt_id + error_code + quote.
+- Lưu runs đã khử quote và lỗi không trùng theo attempt_id + error_code + quote hash.
 
 ## Chính sách và tích hợp
 
 - Offset là Unicode code points, đầu bao gồm/cuối không bao gồm. Frontend JS cần
   dùng Array.from(text) khi tô sáng thay vì String.slice trên code units.
-- Giữ điểm trung bình tiêu chí dạng thô (có thể .25/.75). Điểm Task 2 hiển thị
+- Giữ điểm trung bình tiêu chí dạng thô (có thể .25/.75). Điểm Task 1/Task 2 hiển thị
   làm tròn half-up 0.5 đúng một lần, là chính sách sản phẩm chưa hiệu chỉnh.
-- overall_band ở đây chỉ là ước lượng bài Task 2, không phải điểm toàn Writing.
+- overall_band là ước lượng của task được nộp, không phải điểm toàn Writing.
 - Schema outbound hiện là DTO prototype, chưa khớp hoàn toàn database của nhóm.
   Adapter cần ánh xạ ASSESSMENT, GRADING, GRADING_CRITERION, EVIDENCE_SPAN,
   CRITERION_REF, RECONCILIATION, FINAL_SCORE; Planning tiếp nhận lỗi để tạo memory.
@@ -92,16 +114,19 @@ python -m unittest -v test_app test_openrouter
 Unit tests kiểm demo, validator, retry loop, RAG metadata-filter và adapter
 OpenRouter bằng mock; không gọi model thật và không phải benchmark độ chính xác band.
 
-RAG cho chấm bài và sinh bài mẫu hiện dùng lọc metadata cục bộ (`task_type` + `criterion`) trên rubric.json;
-chưa dùng embeddings/vector database. Task 1 cần `rubric-task1.json`; nếu thiếu
-rubric đúng task, hệ thống dừng với `retrieval_failed` thay vì dùng nhầm descriptor. Trace ghi method, version, query
-hash và selected chunk IDs, không ghi nguyên câu hỏi vào event retrieval.
+RAG lọc metadata (`test_part` + `criterion` + `band`), tạo embedding feature-hash cục bộ và lưu
+vector vào SQLite; truy xuất/ranking chạy trong máy, không gửi bài người học tới embedding
+provider. Đây là embedding lexical nhẹ, không phải model ngữ nghĩa pretrained. Trace ghi
+method, version, query hash, điểm tương đồng và selected chunk IDs, không ghi nguyên câu hỏi.
+Task 1 chỉ chấm Live sau khi
+nhập và rà soát `rubric-task1.json`; status API báo sẵn sàng riêng cho từng task.
 
 ## Chưa hoàn thiện
 
-Task 1 đã có backend cho UC-09 nhưng cần rubric và dữ liệu hình phù hợp; màn Next.js
-Task 1 hiện vẫn dùng kết quả mẫu. Chưa có sinh đề, đếm giờ, giáo viên duyệt, đồng bộ Planning, telemetry chi phí,
-dataset có nhãn, hiệu chỉnh điểm, CI trong repo nhóm. Quy trình skill chưa được đăng
+Chưa có pretrained semantic embedding, corpus mẫu hợp lệ để đo phát hiện đạo văn,
+sinh đề, giáo viên duyệt, đồng bộ Planning, telemetry chi phí, benchmark đủ nhãn,
+hiệu chỉnh điểm, CI trong repo nhóm.
+Task 1 phụ thuộc file rubric chính thức do người dùng nhập và rà soát. Quy trình skill chưa được đăng
 ký theo framework của nhóm. Đây là bản local cho phát triển, không triển khai public.
 Không nhập dữ liệu nhạy cảm khi gửi bài qua provider bên ngoài.
 
@@ -119,7 +144,7 @@ Backend thi thử gọi `POST /api/assess` với `mode="live"` cho từng task. 
 nếu có ảnh. URL ảnh dùng HTTPS hoặc dữ liệu inline PNG, JPEG, WebP. Các model A, B và
 moderator dùng cho Task 1 phải hỗ trợ ảnh đầu vào và JSON đầu ra. Task 2 dùng luồng hiện có.
 
-Nhập thêm `rubric-task1.json` bằng `python import_rubric.py OFFICIAL_PDF --task 1 --pages PAGE_LIST`.
+Nhập thêm `rubric-task1.json` bằng `python import_rubric.py OFFICIAL_PDF --task 1 --pages PAGE_LIST --license "<điều khoản đã được nhóm rà soát>"`.
 Thay `PAGE_LIST` bằng các số trang chứa bảng Task Achievement của PDF. Task 2 tiếp tục
 dùng `rubric.json`. Đặt hai file rubric cạnh `app.py`, cấu hình model trong `.env`
 cùng thư mục và khởi động lại backend chung. UC-09 mặc định gọi Writing trên
