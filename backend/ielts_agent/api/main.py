@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 import psycopg
 
 from ..infrastructure.db.bank import Bank, BankNotInitializedError
+from ..infrastructure.db.speaking import PostgresSessionStore
 from ..infrastructure.db.practice import PostgresAttemptStore
 from ..infrastructure.db.migrations import MigrationError
 from ..infrastructure.azure_speech import AzureSpeech
@@ -56,6 +57,8 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
     verifier = audio_verifier if audio_verifier is not None else ListeningAudioVerifier(speech_service, transcriber)
     publication = audio_publication if audio_publication is not None else AudioPublicationService(ListeningAudioStore(bank), speech_service, transcriber)
     jobs = ListeningAudioJobs(bank, publication) if isinstance(bank, Bank) else None
+    shared_database_url = settings.database_url if isinstance(bank, Bank) else None
+    speaking_store = PostgresSessionStore(shared_database_url) if shared_database_url else None
     if mock_exam is None and isinstance(bank, Bank):
         mock_exam = MockExamService(MockCatalog(bank), PostgresMockSessions(bank), MockGraders())
 
@@ -103,6 +106,8 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
                 workers.append(asyncio.create_task(process_audio_jobs()))
             yield
         finally:
+            if speaking_store is not None:
+                speaking_store.close()
             for worker in workers:
                 worker.cancel()
             await asyncio.gather(*workers, return_exceptions=True)
@@ -143,9 +148,9 @@ def create_app(*, settings: Settings | None = None, bank=None, agents=None, atte
         app.include_router(create_mock_router(mock_exam), dependencies=[Depends(authenticate)])
     store = synthetic_store if synthetic_store is not None else SyntheticStore(bank)
     app.include_router(create_demo_router(store), dependencies=[Depends(authenticate)])
-    install_speaking(app)
-    app.include_router(create_personalization_router(personalization_service))
-    app.include_router(create_writing_router())
+    install_speaking(app, session_store=speaking_store)
+    app.include_router(create_personalization_router(personalization_service, database_url=shared_database_url))
+    app.include_router(create_writing_router(database_url=shared_database_url))
     return app
 
 

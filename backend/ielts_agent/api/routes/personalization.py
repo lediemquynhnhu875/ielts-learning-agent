@@ -22,7 +22,7 @@ POST_PATHS = (
 )
 
 
-def create_personalization_router(service: "DemoService | None" = None) -> APIRouter:
+def create_personalization_router(service: "DemoService | None" = None, *, database_url: str | None = None) -> APIRouter:
     """Install the local demo without initializing its runtime until requested.
 
     The demo intentionally retains its single simulated learner and local state;
@@ -39,7 +39,7 @@ def create_personalization_router(service: "DemoService | None" = None) -> APIRo
                 # not run initialization while unrelated modules are starting.
                 from app.demo_uc05_uc06 import DemoService
 
-                current = DemoService()
+                current = DemoService(database_url=database_url) if database_url else DemoService()
             return current
 
     @asynccontextmanager

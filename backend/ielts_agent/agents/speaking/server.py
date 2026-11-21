@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 from io import BytesIO
 import json
 import os
@@ -23,7 +24,7 @@ from ielts_agent.agents.speaking.pronunciation import assess_audio, capabilities
 from ielts_agent.agents.speaking.grading import load_descriptors
 from ielts_agent.agents.speaking.rag import search as rubric_search
 from ielts_agent.agents.speaking.test_whisper import groq_stt_model, transcribe_groq
-from ielts_agent.agents.speaking.exam_api import install_exam_routes, stamped_page
+from ielts_agent.agents.speaking.exam_api import install_exam_routes, request_store, stamped_page
 from ielts_agent.agents.speaking.database import SCHEMA_VERSION, TABLE_MODELS, practice_export
 from pydantic import BaseModel, Field
 from uuid import UUID
@@ -307,13 +308,32 @@ def re_safe_sample(sample):
     return bool(re.fullmatch(r"sample-\d{2}", sample))
 
 
-def install_speaking(app: FastAPI) -> None:
+def install_speaking(app: FastAPI, *, session_store=None) -> None:
     """Install Speaking APIs, pages and upload protection on a shared server."""
     app.include_router(router)
     app.mount("/static", Revalidated(directory=PKG / "web"), name="static")
     app.middleware("http")(limit_declared_upload)
+    if session_store is not None:
+        @app.middleware("http")
+        async def bind_session_store(request, call_next):
+            token = request_store.set(session_store)
+            try:
+                return await call_next(request)
+            finally:
+                request_store.reset(token)
+
+    app.state.speaking_store = session_store
 
 
 # Compatibility entrypoint for existing scripts and Speaking-only clients.
-app = FastAPI(title="Speaking Agent — Practice & Mock Exam", version="0.5.0")
+@asynccontextmanager
+async def standalone_lifespan(_app):
+    try:
+        yield
+    finally:
+        from ielts_agent.agents.speaking.exam_api import store
+        store.close()
+
+
+app = FastAPI(title="Speaking Agent — Practice & Mock Exam", version="0.5.0", lifespan=standalone_lifespan)
 install_speaking(app)

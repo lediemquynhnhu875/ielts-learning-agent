@@ -17,6 +17,11 @@ def main():
     parser = argparse.ArgumentParser(description="Manage the IELTS development PostgreSQL database")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init", help="Apply pending database migrations")
+    local_parser = commands.add_parser("import-local", help="Copy former local stores into PostgreSQL without deleting originals")
+    for source in ("speaking-db", "speaking-checkpoints", "writing-db", "writing-vectors", "personalization-dir"):
+        local_parser.add_argument(f"--{source}", type=Path)
+    local_parser.add_argument("--trust-local-checkpoints", action="store_true",
+                              help="Trust only local checkpoints previously written by this application")
     commands.add_parser("assemble-mock", help="Assemble mock exam sections from verified bank content")
     import_parser = commands.add_parser("import-mock-content", help="Import reviewed Writing and Speaking content")
     import_parser.add_argument("path", type=Path, help="JSON file containing reviewed source records")
@@ -31,6 +36,18 @@ def main():
     if args.command == "init":
         bank.initialize()
         print("IELTS development schema initialized.")
+        return
+    if args.command == "import-local":
+        from .local_import import import_local
+        try:
+            result = import_local(bank.database_url, speaking_db=args.speaking_db,
+                                  speaking_checkpoints=args.speaking_checkpoints,
+                                  writing_db=args.writing_db, writing_vectors=args.writing_vectors,
+                                  personalization_dir=args.personalization_dir,
+                                  trust_local_checkpoints=args.trust_local_checkpoints)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        print(json.dumps(result, ensure_ascii=False))
         return
     catalog = MockCatalog(bank)
     try:

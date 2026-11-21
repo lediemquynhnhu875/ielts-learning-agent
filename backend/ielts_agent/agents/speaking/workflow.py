@@ -6,7 +6,7 @@
 ``grade`` runs both examiners (each one its own tool loop) and reconciles them.
 When the two disagree by one band or more, or their evidence fails validation,
 ``route`` sends the run to ``teacher_review``. That node calls ``interrupt()``:
-the graph stops and its state is saved in a SQLite checkpoint. It can wait for
+the graph stops and its state is saved in a database checkpoint. It can wait for
 a teacher across server restarts, and ``Command(resume=review)`` continues it
 from exactly that point.
 
@@ -104,6 +104,9 @@ class GradingWorkflow:
         self.conn = sqlite3.connect(str(path), check_same_thread=False)
         self.graph = build_graph(grader, resolver, SqliteSaver(self.conn))
 
+    def close(self):
+        self.conn.close()
+
     @staticmethod
     def config(thread_id):
         return {"configurable": {"thread_id": thread_id}}
@@ -143,13 +146,45 @@ class GradingWorkflow:
         return {**self._summary(thread_id, snapshot.values), "checkpoints": list(reversed(history))}
 
 
-_WORKFLOWS: dict[str, GradingWorkflow] = {}
+_WORKFLOWS: dict[str | tuple, GradingWorkflow] = {}
 _LOCK = threading.Lock()
 
 
+class PostgresGradingWorkflow(GradingWorkflow):
+    """Persistent LangGraph checkpoints in the shared PostgreSQL database.
+
+    Numbered application migrations install PostgresSaver's tables. Never run
+    saver.setup() here: request handling must not perform schema migrations.
+    """
+
+    def __init__(self, database_url, schema, grader, resolver):
+        import psycopg
+        from psycopg import sql
+        from psycopg.rows import dict_row
+        from langgraph.checkpoint.postgres import PostgresSaver
+
+        self.conn = psycopg.connect(database_url, autocommit=True,
+                                    prepare_threshold=0, row_factory=dict_row)
+        try:
+            self.conn.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema)))
+            self.graph = build_graph(grader, resolver, PostgresSaver(self.conn))
+        except Exception:
+            self.conn.close()
+            raise
+
+
 def workflow_for(path, grader, resolver):
-    key = str(path)
+    key = path if isinstance(path, tuple) else str(path)
     with _LOCK:
         if key not in _WORKFLOWS:
-            _WORKFLOWS[key] = GradingWorkflow(path, grader, resolver)
+            _WORKFLOWS[key] = (PostgresGradingWorkflow(path[0], path[1], grader, resolver)
+                               if isinstance(path, tuple) else GradingWorkflow(path, grader, resolver))
         return _WORKFLOWS[key]
+
+
+def close_workflow(target):
+    key = target if isinstance(target, tuple) else str(target)
+    with _LOCK:
+        workflow = _WORKFLOWS.pop(key, None)
+    if workflow is not None:
+        workflow.close()

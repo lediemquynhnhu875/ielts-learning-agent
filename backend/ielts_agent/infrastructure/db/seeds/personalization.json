@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "learner_id": "demo-learner",
+  "weaknesses": [
+    {
+      "key": "REA.CAT.KA",
+      "skill": "Reading",
+      "weakness": "Finding paraphrases in True/False/Not Given"
+    },
+    {
+      "key": "REA.CAT.KB",
+      "skill": "Reading",
+      "weakness": "Distinguishing inference from stated evidence"
+    },
+    {
+      "key": "REA.CAT.KC",
+      "skill": "Reading",
+      "weakness": "Managing time on matching headings"
+    },
+    {
+      "key": "WRT.GRA.TENSE",
+      "skill": "Writing",
+      "weakness": "Using consistent verb tenses in Task 2"
+    },
+    {
+      "key": "WRT.COH.LINK",
+      "skill": "Writing",
+      "weakness": "Connecting paragraphs without overusing linking words"
+    },
+    {
+      "key": "LIS.DET.NUMBER",
+      "skill": "Listening",
+      "weakness": "Recognising dates, prices and plural endings"
+    },
+    {
+      "key": "SPK.FLU.PAUSE",
+      "skill": "Speaking",
+      "weakness": "Extending answers without long pauses"
+    },
+    {
+      "key": "SPK.LEX.COLLOC",
+      "skill": "Speaking",
+      "weakness": "Using natural topic collocations"
+    },
+    {
+      "key": "REA.VOC.ACADEMIC",
+      "skill": "Reading",
+      "weakness": "Understanding academic vocabulary from context"
+    },
+    {
+      "key": "WRT.TASK.OVERVIEW",
+      "skill": "Writing",
+      "weakness": "Writing a clear overview for Task 1"
+    }
+  ],
+  "baseline_plan": {
+    "id": "baseline-plan",
+    "rationale": "Kế hoạch đang áp dụng trước khi tạo đề xuất mới.",
+    "items": [
+      {
+        "week": 1,
+        "day": 1,
+        "skill": "Reading",
+        "activity": "Baseline drill",
+        "duration_min": 60
+      }
+    ]
+  },
+  "cards": [
+    {
+      "word": "mitigate",
+      "meaning": "to make something less severe",
+      "example": "Public transport can mitigate urban pollution."
+    },
+    {
+      "word": "allocate",
+      "meaning": "to distribute resources for a purpose",
+      "example": "The city should allocate funds to public libraries."
+    }
+  ]
+}

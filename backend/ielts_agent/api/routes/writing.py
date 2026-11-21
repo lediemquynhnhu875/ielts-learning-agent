@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
+from ...infrastructure.db.writing import WritingStorageError
 
 
 MAX_REQUEST_BYTES = 4_500_000
@@ -48,8 +49,16 @@ async def _read_json(request: Request) -> dict:
     return data
 
 
-def create_writing_router() -> APIRouter:
+def create_writing_router(*, database_url: str | None = None) -> APIRouter:
     router = APIRouter(tags=["Writing"])
+
+    def storage_call(function, *args):
+        if database_url is None:
+            # Explicit offline factory injection, never used by the real Bank.
+            return function(*args)
+        from prototypes.writing.app import database_context
+        with database_context(database_url):
+            return function(*args)
 
     @router.get("/writing", response_class=FileResponse, include_in_schema=False)
     @router.get("/writing/", response_class=FileResponse, include_in_schema=False)
@@ -61,7 +70,11 @@ def create_writing_router() -> APIRouter:
 
     @router.get("/api/status")
     async def status():
-        return JSONResponse(await run_in_threadpool(_status), headers={"Cache-Control": "no-store"})
+        try:
+            result = await run_in_threadpool(storage_call, _status)
+        except WritingStorageError:
+            return JSONResponse({"error": "database_unavailable", "message": "Writing PostgreSQL storage is unavailable."}, status_code=503)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     async def handle(request: Request, operation: str):
         # Keep the prototype's same-origin protection before importing its
@@ -71,9 +84,11 @@ def create_writing_router() -> APIRouter:
             return JSONResponse({"error": "Origin rejected"}, status_code=403)
         try:
             data = await _read_json(request)
-            code, result = await run_in_threadpool(_dispatch, operation, data)
+            code, result = await run_in_threadpool(storage_call, _dispatch, operation, data)
         except (ValueError, TypeError) as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
+        except WritingStorageError:
+            return JSONResponse({"error": "database_unavailable", "message": "Writing PostgreSQL storage is unavailable."}, status_code=503)
         return JSONResponse(result, status_code=code, headers={"Cache-Control": "no-store"})
 
     @router.post("/api/assess", openapi_extra=JSON_BODY)

@@ -1,15 +1,14 @@
-"""Local browser demo for UC-05 and UC-06.
+"""Browser demo for UC-05 and UC-06, hosted with shared PostgreSQL storage.
 
-It uses the real UC-05/UC-06 LangGraph graphs and configured LLM, with local
-demo data and checkpoint adapters instead of PostgreSQL.
+It uses the real UC-05/UC-06 LangGraph graphs and configured LLM. Explicit
+directory-based runtime injection remains available for offline adapter tests.
 
 Run from the repository root::
 
     .\\.venv\\Scripts\\python.exe -m app.demo_uc05_uc06
 
-Then visit http://127.0.0.1:8765.  The ``.demo_uc05_uc06`` folder is local
-demo data.  Stop the server with Ctrl+C and run the command again to verify
-that a paused ``thread_id`` can still be resumed.
+Then visit http://127.0.0.1:8765. DATABASE_URL and the shared database migrations
+are required. The shared FastAPI entrypoint serves this UI at /learning.
 """
 from __future__ import annotations
 
@@ -294,12 +293,13 @@ class DemoLLM:
 
 
 class DemoRuntime:
-    def __init__(self, directory: Path, *, llm: Any | None = None) -> None:
+    def __init__(self, directory: Path, *, llm: Any | None = None,
+                 repository=None, cards=None, saver=None) -> None:
         self.directory = directory
         self._injected_llm = llm
-        self.repo = DemoRepository(directory / "domain.json")
-        self.cards = DemoCardStore(directory / "cards.json")
-        self.saver = FileMemorySaver(directory / "langgraph-checkpoints.pkl")
+        self.repo = repository if repository is not None else DemoRepository(directory / "domain.json")
+        self.cards = cards if cards is not None else DemoCardStore(directory / "cards.json")
+        self.saver = saver if saver is not None else FileMemorySaver(directory / "langgraph-checkpoints.pkl")
         settings = Settings.from_env()
         llm = llm if llm is not None else LLMClient(settings)
         self.llm = llm
@@ -315,7 +315,7 @@ class DemoRuntime:
     def overview(self) -> dict[str, Any]:
         plans = [{"id": p.id, "version": p.version, "status": p.status.value, "thread_id": p.review_thread_id, "reject_reason": p.reject_reason} for p in sorted(self.repo.plans.values(), key=lambda x: x.version)]
         cards = [{"id": c.id, "word": c.word, "due_date": str(c.due_date), "interval_days": c.interval_days, "repetitions": c.repetitions} for c in self.cards.get_all_cards(LEARNER_ID)]
-        return {"model": self.model, "plans": plans, "cards": cards, "context_compression": self.context_report(), "checkpoint_file": str((self.directory / "langgraph-checkpoints.pkl").resolve())}
+        return {"model": self.model, "plans": plans, "cards": cards, "context_compression": self.context_report(), "checkpoint_file": getattr(self, "checkpoint_file", str((self.directory / "langgraph-checkpoints.pkl").resolve()))}
 
     def dashboard(self) -> dict[str, Any]:
         entries = list(self.repo.memory.iter_all(LEARNER_ID))
@@ -509,32 +509,64 @@ class DemoService:
     SRS semantics stay identical when the demo shares the main FastAPI process.
     """
 
-    def __init__(self, directory: Path | None = None, *, runtime: DemoRuntime | None = None) -> None:
+    def __init__(self, directory: Path | None = None, *, runtime: DemoRuntime | None = None,
+                 database_url: str | None = None, llm=None) -> None:
         self.directory = directory or (runtime.directory if runtime is not None else
                                       Path(os.environ.get("PERSONALIZATION_DATA_DIR") or ".demo_uc05_uc06"))
         self._runtime = runtime
         self._lock = threading.RLock()
+        self.database_url = database_url
+        self._pg_llm = llm
+        self._pg_state = None
 
     @property
     def runtime(self) -> DemoRuntime:
         with self._lock:
             if self._runtime is None:
+                if self.database_url:
+                    raise RuntimeError("PostgreSQL runtime must be used inside a request transaction")
                 self._runtime = DemoRuntime(self.directory)
             return self._runtime
 
     def close(self) -> None:
         with self._lock:
-            if self._runtime is not None:
-                flush = getattr(self._runtime.llm, "flush", None)
+            client = self._pg_llm if self.database_url else (self._runtime.llm if self._runtime else None)
+            if client is not None:
+                flush = getattr(client, "flush", None)
                 if callable(flush):
                     flush()
 
     def _rebuild(self) -> None:
         previous = self.runtime
+        if self._pg_state is not None:
+            self._pg_state.capture(previous)
+            self._runtime = self._pg_state.runtime(self.directory, self._pg_llm)
+            return
         self.close()
         self._runtime = DemoRuntime(self.directory, llm=previous._injected_llm)
 
     def request(self, method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
+        if self.database_url:
+            from app.db.demo_postgres import PostgresDemoState
+            with self._lock, PostgresDemoState.transaction(self.database_url) as state:
+                if self._pg_llm is None:
+                    self._pg_llm = LLMClient(Settings.from_env())
+                self._pg_state = state
+                try:
+                    self._runtime = state.runtime(self.directory, self._pg_llm)
+                    result = self._request(method, path, body)
+                    state.capture(self._runtime)
+                    state.track_threads(result[1])
+                    if method == "POST" and path not in ("/api/uc05/state", "/api/restart", "/api/reset"):
+                        state.payload["modified"] = True
+                    state.save()
+                    return result
+                finally:
+                    self._runtime = None
+                    self._pg_state = None
+        return self._request(method, path, body)
+
+    def _request(self, method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
         with self._lock:
             try:
                 if method == "GET":
@@ -620,6 +652,10 @@ class DemoService:
             else:
                 result = self.runtime.uc06._turn(thread_id) if thread_id else {"status": "restarted"}
         elif path == "/api/reset":
+            if self._pg_state is not None:
+                self._pg_state.reset()
+                self._runtime = self._pg_state.runtime(self.directory, self._pg_llm)
+                return {"status": "reset"}
             directory = self.runtime.directory
             for filename in ("domain.json", "cards.json", "reviews.json", "langgraph-checkpoints.pkl"):
                 target = directory / filename
@@ -679,7 +715,8 @@ class Handler(BaseHTTPRequestHandler):
         with type(self)._runtime_lock:
             service = self.service()
             status, result = service.request("POST", self.path, body)
-            type(self).runtime = service.runtime
+            if not service.database_url:
+                type(self).runtime = service.runtime
             self._json(status, result)
 
 
@@ -688,11 +725,15 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data-dir", type=Path, default=Path(".demo_uc05_uc06"))
     args = parser.parse_args()
-    Handler.runtime = DemoRuntime(args.data_dir.resolve())
+    settings = Settings.from_env()
+    if not settings.database_url:
+        parser.error("DATABASE_URL is required; run the shared migrations first")
+    Handler.runtime = None
+    Handler._service = DemoService(args.data_dir.resolve(), database_url=settings.database_url)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"UC05/UC06 demo: http://127.0.0.1:{args.port}")
-    print(f"Local demo state: {args.data_dir.resolve()}")
-    print(f"LLM model: {Handler.runtime.model}")
+    print("Demo state: shared PostgreSQL")
+    print(f"LLM model: {settings.model}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
