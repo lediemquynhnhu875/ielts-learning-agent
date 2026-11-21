@@ -15,8 +15,8 @@ hai giám khảo, validator, moderator và log. **Không đánh giá band của 
 
 Backend chung phục vụ `GET /api/status`, `POST /api/assess` và
 `POST /api/suggested-answer`; không cần tiến trình Writing tại cổng 8765.
-`/docs` của server chung liệt kê các API. Logic demo/live, SQLite và cấu hình model
-của prototype được giữ nguyên. Writing chỉ nạp khi sử dụng, không thay biến môi
+`/docs` của server chung liệt kê các API. Logic demo/live và cấu hình model của prototype được giữ nguyên; API chung lưu
+runs/errors/vector vào PostgreSQL theo `DATABASE_URL` được backend truyền vào. Writing chỉ nạp khi sử dụng, không thay biến môi
 trường của các module khác ngay lúc API chung khởi động.
 
 Cách chạy độc lập cũ vẫn dùng được: `cd prototypes/writing`, rồi `python app.py`
@@ -76,7 +76,7 @@ thức này cần adapter riêng. Feedback dùng model A. Chưa chạy kiểm ch
   Task 2 dùng ngưỡng 250 từ và rubric Task 2. Frontend nhóm gửi Task 1 cùng dữ liệu
   bảng số liệu sang API thật, không dùng kết quả mẫu.
 - Hai giám khảo độc lập; tối đa 1 lượt đầu + 2 lần sửa đầu ra không hợp lệ.
-- Local RAG: lọc task/criterion/band, embed feature-hash và xếp hạng qua vector SQLite; ghi chunk IDs/version/score vào trace; thiếu rubric phù hợp thì dừng, không fallback sang Task khác.
+- Local RAG: lọc task/criterion/band, embed feature-hash và xếp hạng qua vector PostgreSQL trong API chung; ghi chunk IDs/version/score vào trace; thiếu rubric phù hợp thì dừng, không fallback sang Task khác.
 - Bài mẫu gợi ý cho cả Task 1 và Task 2: endpoint riêng truy xuất rubric đúng task qua RAG; Task 1 nhận dữ liệu biểu đồ, tạo report 150–190 từ và nêu overview/comparisons, Task 2 tạo essay 250–320 từ; cả hai kiểm alignment TR/CC/LR/GRA với chunk IDs và tối đa 3 lần sinh/sửa.
 - Bài mẫu và trace được lưu trong runs, không ghi vào bảng errors/hồ sơ người học; UI ghi rõ đây là ví dụ AI tham khảo, không phải đáp án chính thức.
 - Kiểm đủ tiêu chí, band, quote/vị trí trong bài và descriptor quote/ID đúng rubric đã truy xuất.
@@ -86,7 +86,7 @@ thức này cần adapter riêng. Feedback dùng model A. Chưa chạy kiểm ch
   nếu corpus chưa có dữ liệu thì trace báo `unavailable`, không khẳng định bài sạch.
 - Corpus cục bộ có dạng `{"samples":[{"sample_id":"…","text":"…","source":"URL","license":"CC BY 4.0"}]}`; chỉ thêm mẫu được phép dùng, file được ignore để tránh đẩy nội dung mẫu lên Git.
 - Đối chiếu khi một tiêu chí lệch >=1.0; lệch >=1.5 có điểm tạm cần người xem.
-- Feedback tối đa hai câu, kiểm quote trước khi lưu lỗi vào SQLite local.
+- Feedback tối đa hai câu, kiểm quote trước khi lưu lỗi qua adapter persistence.
 - Hai tool get_writing_rubric, save_writing_errors; tài liệu quy trình skill riêng.
 - Lưu runs đã khử quote và lỗi không trùng theo attempt_id + error_code + quote hash.
 
@@ -100,7 +100,7 @@ thức này cần adapter riêng. Feedback dùng model A. Chưa chạy kiểm ch
 - Schema outbound hiện là DTO prototype, chưa khớp hoàn toàn database của nhóm.
   Adapter cần ánh xạ ASSESSMENT, GRADING, GRADING_CRITERION, EVIDENCE_SPAN,
   CRITERION_REF, RECONCILIATION, FINAL_SCORE; Planning tiếp nhận lỗi để tạo memory.
-- errors hiện lưu local; không gọi Planning API. Mã lỗi do model tạo phải được
+- errors của API chung lưu trong schema `writing` cùng database; không gọi Planning API. Mã lỗi do model tạo phải được
   ánh xạ taxonomy chung trước khi tích hợp. Regrade/retraction chưa xử lý.
 - final nghĩa là pipeline hoàn tất, không có nghĩa đã được giáo viên duyệt.
 - Evidence tồn tại không chứng minh nhận xét đúng; cần đánh giá có người chấm.
@@ -115,7 +115,7 @@ Unit tests kiểm demo, validator, retry loop, RAG metadata-filter và adapter
 OpenRouter bằng mock; không gọi model thật và không phải benchmark độ chính xác band.
 
 RAG lọc metadata (`test_part` + `criterion` + `band`), tạo embedding feature-hash cục bộ và lưu
-vector vào SQLite; truy xuất/ranking chạy trong máy, không gửi bài người học tới embedding
+vector vào PostgreSQL của backend chung; truy xuất/ranking chạy trong máy, không gửi bài người học tới embedding
 provider. Đây là embedding lexical nhẹ, không phải model ngữ nghĩa pretrained. Trace ghi
 method, version, query hash, điểm tương đồng và selected chunk IDs, không ghi nguyên câu hỏi.
 Task 1 chỉ chấm Live sau khi
@@ -134,7 +134,7 @@ Không nhập dữ liệu nhạy cảm khi gửi bài qua provider bên ngoài.
 
 1. Chạy demo, kiểm JSON cùng bạn Speaking và Planning.
 2. Nhập rubric, cấu hình provider nhóm, chạy 3–5 bài thật.
-3. Ánh xạ schema/taxonomy và thay persistence bằng repository/API chung.
+3. Hoàn thiện ánh xạ taxonomy và luồng đồng bộ nghiệp vụ với Planning khi có đặc tả.
 4. Đánh giá trên dev/test có điểm người chấm, sau đó mới báo MAE/QWK.
 
 ## Chấm Writing cho UC-09
@@ -158,8 +158,27 @@ lại Next.js nếu muốn dùng server chung. `WRITING_MODE=live|demo` phía Ne
 nguyên cách server chọn chế độ chấm; không tự chuyển sang demo khi model lỗi.
 
 Wheel chứa package `prototypes.writing` và `index.html`. Rubric chính thức,
-`prototypes/writing/.env` và SQLite local không được đóng gói; môi trường cài mới
+`prototypes/writing/.env` và file SQLite cũ không được đóng gói; môi trường cài mới
 phải cung cấp các file/config cần thiết để chấm live. Shared API giữ kiểm tra
 Origin cho POST và giới hạn body JSON của prototype. Không thay schema/điểm,
 không tạo đồng bộ errors sang hồ sơ Planning, và không xác nhận chất lượng band
 chỉ từ việc các test kỹ thuật chạy thành công.
+
+## PostgreSQL và dữ liệu Writing cũ
+
+API chung truyền cùng `DATABASE_URL` đang dùng cho các kỹ năng khác vào Writing.
+Migration `010_writing_postgres.sql` tạo `writing.runs`, `writing.errors` và
+`writing.rubric_vectors`; migration startup dùng runner backend hiện có, không
+DDL trong request và không tự fallback sang SQLite. Logic đếm từ, rubric Task 1/2,
+model, validator, moderation, redaction và cách dedup lỗi không đổi.
+
+Rubric JSON chính thức vẫn là nguồn nội dung được nhập và rà soát; vector tạo từ
+rubric nằm trong PostgreSQL. Không đưa rubric/key vào seed hay wheel. File SQLite
+cũ chỉ là nguồn import; CLI `import-local --writing-db PATH --writing-vectors PATH`
+nhập runs/errors/vector vào database chung, chạy lại không nhân bản và từ chối
+bản ghi trùng khóa khác nội dung. File gốc được giữ nguyên. Xem
+[hướng dẫn chuyển dữ liệu](../../docs/database-migrations.md).
+
+Các fixture/test offline vẫn có thể chọn store local rõ ràng. Cấu hình đó không
+làm API chung lưu file khi PostgreSQL chưa sẵn sàng. Chuyển storage không tạo
+đồng bộ errors với Planning và không thay chất lượng/ý nghĩa band.

@@ -65,7 +65,7 @@ thi thử, `/writing` và `/writing/` phục vụ Writing, `/learning` và `/lea
 phục vụ giao diện kế hoạch học/ôn thẻ,
 còn `/docs` liệt kê chung API. Entrypoint Speaking riêng được giữ cho script cũ.
 Vòng đời migration PostgreSQL và worker audio Listening vẫn thuộc `api/main.py`;
-Speaking tiếp tục dùng SQLite để lưu checkpoint phiên.
+Speaking dùng PostgreSQL được truyền từ cấu hình `DATABASE_URL` của API chung.
 
 `api/routes/personalization.py:create_personalization_router` giữ 14 endpoint
 của demo UC-05/UC-06: overview/dashboard, bắt đầu và quyết định kế hoạch,
@@ -74,8 +74,8 @@ restart/reset. Adapter gọi `app.demo_uc05_uc06.DemoService` trong cùng proces
 khởi tạo khi có request đầu tiên và đóng dịch vụ trong lifespan. Các graph
 LangGraph, LiteLLM và template HTML được đóng gói cùng ứng dụng.
 
-`PERSONALIZATION_DATA_DIR` mặc định `.demo_uc05_uc06`, giữ repository local,
-memory, thẻ và checkpoint để resume sau restart. `LLM_MODEL` chọn model theo
+Cá nhân hóa lưu repository snapshot JSONB, memory, thẻ và checkpoint PostgreSQL
+để resume sau restart; thư mục local cũ chỉ là nguồn import/fixture. `LLM_MODEL` chọn model theo
 dạng `provider/model`, mặc định `openai/gpt-4.1-mini`; key provider đọc từ `.env`.
 Demo vẫn dùng `demo-learner` và dữ liệu mẫu, không tự nhận kết quả Reading/Listening
 hay Speaking thật. `GET /api/exam/sessions/{id}/weakness-profile` vẫn là contract
@@ -83,15 +83,16 @@ xuất thông tin điểm yếu của Speaking; việc nối vào hồ sơ UC-05
 
 Writing được đưa vào cùng FastAPI qua adapter giữ các endpoint `GET /api/status`,
 `POST /api/assess` và `POST /api/suggested-answer`. Adapter gọi lại logic Task 1/2,
-RAG rubric, hai grader/moderator và SQLite trong `prototypes.writing`; không tạo
+RAG rubric và hai grader/moderator trong `prototypes.writing`; runs/errors/vector
+dùng adapter PostgreSQL cùng `DATABASE_URL`; không tạo
 server HTTP ngầm. Import Writing được trì hoãn tới khi sử dụng, để `.env` riêng
 và quy tắc ưu tiên model của prototype không chạy khi khởi động module khác.
 Body JSON có giới hạn kích thước và POST giữ kiểm tra Origin cùng server.
 
-HTML được đóng gói; rubric Task 1/2 chính thức, `.env` và dữ liệu SQLite local
+HTML được đóng gói; rubric Task 1/2 chính thức, `.env` và file dữ liệu local cũ
 không được đưa vào wheel. Live dùng `prototypes/writing/.env`, các biến
 `WRITING_A_*`, `WRITING_B_*`, `WRITING_MODERATOR_*` hoặc key/base URL OpenRouter.
-Việc chuyển route không nối errors local vào Planning, không thay DTO prototype
+Việc dùng chung database không nối errors Writing vào Planning, không thay DTO prototype
 hay chính sách chấm band. Standalone `prototypes/writing/app.py` vẫn có thể chạy
 riêng khi cần tương thích.
 
@@ -99,3 +100,34 @@ Frontend mặc định dùng `BACKEND_URL` cho Reading/Listening, Speaking và W
 `SPEAKING_BACKEND_URL`, `WRITING_BACKEND_URL` là ghi đè tùy chọn. Backend thi thử
 UC-09 mặc định gọi Speaking và Writing tại server chung cổng 8000. Next.js tiếp tục
 chạy cổng 3000, PostgreSQL host 55432. Đổi cấu hình frontend cần khởi động lại Next.js.
+
+## Persistence PostgreSQL chung
+
+`api/main.py` truyền cùng giá trị cấu hình `DATABASE_URL` vào Speaking, Writing và
+cá nhân hóa. Reading/Listening, thi thử và `synthetic_demo` giữ schema/logic cũ.
+Các schema mới tách nghiệp vụ trong cùng database:
+
+| Schema | Dữ liệu |
+|---|---|
+| `speaking` | Sáu bảng phiên, câu trả lời/audio BYTEA, grading, review, UC-09 link và lịch sử chấm; thứ tự trả lời/lịch sử ổn định. |
+| `speaking_workflow` | Checkpoint chính thức cho workflow chấm Speaking. |
+| `personalization` | `runtime_state`: snapshot JSONB theo learner, giữ ID và semantics repository/memory/SRS hiện có. |
+| `personalization_workflow` | Checkpoint chính thức cho graph UC-05/UC-06. |
+| `writing` | Runs, lỗi dedup theo attempt/code/quote và vector rubric. |
+
+Migration `008`–`011` quản lý schema và DDL của `PostgresSaver` 3.2.1 qua ledger
+hiện có; request không tự chạy DDL. Advisory lock giữ việc cập nhật đồng thời
+như serialization cũ; snapshot cá nhân hóa và checkpoint được ghi trong cùng
+transaction nghiệp vụ. Không có fallback im lặng sang file/SQLite.
+
+Seed cá nhân hóa nằm trong `infrastructure/db/seeds/personalization.json`, giữ
+10 điểm yếu mẫu, baseline plan và hai thẻ. Loader seed backend hiện có dưới
+`EXERCISE_BANK_AUTO_SEED` được mở rộng để dùng seed này; lần truy cập cá nhân hóa
+đầu tiên cũng chỉ seed nếu chưa có trạng thái. Seed Reading/Listening và dữ liệu
+đã có không thay đổi. CLI `import-local` chuyển dữ liệu cũ, idempotent, từ chối
+xung đột và giữ nguyên file gốc; checkpoint pickle cần opt-in tin cậy rõ ràng.
+
+Shared database không đồng nghĩa hợp nhất schema nghiệp vụ hoặc tự kết nối mọi
+điểm chấm vào Planning. Learner demo, taxonomy, payload API, band policy và nội
+dung seed giữ nguyên; chỉ adapter persistence thay đổi. Local store chỉ dùng khi
+được chọn rõ cho test offline. Xem [vận hành migration/import](database-migrations.md).

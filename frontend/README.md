@@ -30,7 +30,7 @@ Muốn tạo bài và xem chi tiết bài thật, chạy backend chung Reading/L
 
 Chỉ cần chạy `python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000` từ root cho Reading/Listening, Speaking, Writing và kế hoạch học/ôn tập UC-05/UC-06. Nếu `.env.local` cũ có `SPEAKING_BACKEND_URL=http://127.0.0.1:8010`, xóa giá trị đó để dùng server chung. Tương tự, xóa `WRITING_BACKEND_URL=http://127.0.0.1:8765` nếu còn trong `.env.local`, rồi khởi động lại Next.js.
 
-Giao diện kế hoạch học/ôn thẻ hiện nằm tại `http://127.0.0.1:8000/learning`, do backend chung phục vụ trực tiếp; giao diện thi thử Speaking nằm tại `http://127.0.0.1:8000/exam`. Giao diện Writing nằm tại `http://127.0.0.1:8000/writing`. Không cần server Writing hay UC-05/UC-06 riêng. Next.js vẫn chạy tại cổng 3000; sau khi đổi `.env.local`, khởi động lại `npm run dev`. Phần kế hoạch học giữ `demo-learner`, bài làm mẫu và trạng thái local; chưa lấy kết quả Reading/Listening hoặc Speaking thật.
+Giao diện kế hoạch học/ôn thẻ hiện nằm tại `http://127.0.0.1:8000/learning`, do backend chung phục vụ trực tiếp; giao diện thi thử Speaking nằm tại `http://127.0.0.1:8000/exam`. Giao diện Writing nằm tại `http://127.0.0.1:8000/writing`. Không cần server Writing hay UC-05/UC-06 riêng. Next.js vẫn chạy tại cổng 3000; sau khi đổi `.env.local`, khởi động lại `npm run dev`. Phần kế hoạch học giữ `demo-learner` và bài làm mẫu, nhưng trạng thái backend được lưu PostgreSQL cùng các module khác; chưa lấy kết quả Reading/Listening hoặc Speaking thật. Các kho `localStorage` của giao diện giữ nguyên chức năng ghi nhớ token/lựa chọn phía trình duyệt.
 
 Chấm Writing live cần cấu hình rubric/model/key ở backend theo [README Writing](../prototypes/writing/README.md). `WRITING_MODE` của frontend giữ chính sách hiện có: mặc định `live`, chỉ giá trị `demo` mới bật mô phỏng. Bản HTML `/writing` có lựa chọn demo/live riêng như prototype.
 
@@ -141,6 +141,6 @@ API key OpenAI/DeepSeek chỉ ở backend; `API_TOKEN` chỉ ở server của Ne
 
 ## Speaking trong UI nhóm
 
-Từ Kho đề chọn Speaking đã phát hành (ví dụ `/exercises/sp-002`). Toàn bộ phiên nằm trong AppShell Next.js; agent ở cổng 8010 chỉ nhận API qua `/api/backend/speaking/...`. Luyện chữ dùng `kind=practice`; thi thử chỉ ghi âm. Part 2 có thời gian chuẩn bị và ghi chú local. Phiên được lưu theo thẻ đề trong localStorage và mở lại bằng API sau reload. Transcript chỉ hiện khi phiên đã kết thúc. Kết quả hiển thị band A/B và dẫn chứng có thể bấm để tô sáng theo Unicode code points. Người học không có nút force regrade.
+Từ Kho đề chọn Speaking đã phát hành (ví dụ `/exercises/sp-002`). Toàn bộ phiên nằm trong AppShell Next.js; agent trên backend chung cổng 8000 nhận API qua `/api/backend/speaking/...`. Luyện chữ dùng `kind=practice`; thi thử chỉ ghi âm. Part 2 có thời gian chuẩn bị và ghi chú local. Phiên được lưu theo thẻ đề trong localStorage và mở lại bằng API sau reload. Transcript chỉ hiện khi phiên đã kết thúc. Kết quả hiển thị band A/B và dẫn chứng có thể bấm để tô sáng theo Unicode code points. Người học không có nút force regrade.
 
 Ghi âm dùng MediaRecorder, giải phóng track micro và object URL khi rời màn; cho nghe thử trước khi gửi, hoặc chọn audio tối đa 24 MB. Góp ý phát âm Azure cần đồng ý riêng. Màn `/reviews` vẫn mock; proxy chưa mở API duyệt giáo viên.
