@@ -42,15 +42,25 @@ describe("createServerFetch", () => {
 describe("backendConfig", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("mặc định: UC-04 :8000, Speaking :8010, Writing :8765, mode live", () => {
+  it("mặc định: UC-04 và Speaking :8000, Writing :8765, mode live", () => {
     for (const name of ["BACKEND_URL", "API_TOKEN", "SPEAKING_BACKEND_URL", "WRITING_BACKEND_URL", "WRITING_MODE"]) vi.stubEnv(name, "");
     expect(backendConfig()).toMatchObject({
       backendUrl: "http://127.0.0.1:8000",
       token: "",
-      speakingUrl: "http://127.0.0.1:8010",
+      speakingUrl: "http://127.0.0.1:8000",
       writingUrl: "http://127.0.0.1:8765",
       writingMode: "live",
     });
+  });
+
+  it("Speaking dùng BACKEND_URL khi không cấu hình server riêng", async () => {
+    vi.stubEnv("BACKEND_URL", "http://127.0.0.1:9000");
+    vi.stubEnv("SPEAKING_BACKEND_URL", "");
+    const backend = fakeBackend();
+    const config = { ...backendConfig(), fetchImpl: backend.fetchImpl };
+    await createServerFetch(config)("/api/backend/speaking/capabilities");
+    expect(config.speakingUrl).toBe("http://127.0.0.1:9000");
+    expect(backend.calls).toEqual([{ url: "http://127.0.0.1:9000/api/exam/capabilities", auth: null }]);
   });
 
   it("đọc địa chỉ từ biến môi trường phía server", () => {

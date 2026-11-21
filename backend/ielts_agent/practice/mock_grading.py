@@ -18,7 +18,7 @@ def valid_band(value) -> bool:
 class MockGraders:
     def __init__(self, *, transport: httpx.BaseTransport | None = None):
         self.writing_url = (os.getenv("WRITING_BACKEND_URL") or "http://127.0.0.1:8765").rstrip("/")
-        self.speaking_url = (os.getenv("SPEAKING_BACKEND_URL") or "http://127.0.0.1:8010").rstrip("/")
+        self.speaking_url = (os.getenv("SPEAKING_BACKEND_URL") or os.getenv("BACKEND_URL") or "http://127.0.0.1:8000").rstrip("/")
         self.speaking_public_url = (os.getenv("UC09_SPEAKING_PUBLIC_URL") or self.speaking_url).rstrip("/")
         self.speaking_token = os.getenv("UC09_SPEAKING_TOKEN", "")
         self.transport = transport
