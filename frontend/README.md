@@ -18,19 +18,21 @@ Quy tắc giao diện của nhóm: [docs/ui-rules.md](../docs/ui-rules.md).
 
 ## Nối backend
 
-Muốn tạo bài và xem chi tiết bài thật, chạy backend chung Reading/Listening, Speaking và kế hoạch học theo [docs/uc04.md](../docs/uc04.md) (PostgreSQL bằng Docker, provider và API key, uvicorn ở `127.0.0.1:8000`). Cấu hình trong `.env.local`:
+Muốn tạo bài và xem chi tiết bài thật, chạy backend chung Reading/Listening, Speaking, Writing và kế hoạch học theo [docs/uc04.md](../docs/uc04.md) (PostgreSQL bằng Docker, provider và API key, uvicorn ở `127.0.0.1:8000`). Cấu hình trong `.env.local`:
 
 | Biến | Ý nghĩa |
 |---|---|
 | `BACKEND_URL` | Địa chỉ backend, mặc định `http://127.0.0.1:8000`. |
 | `API_TOKEN` | Trùng với `API_TOKEN` của backend; để trống nếu backend không bật. Chỉ gửi tới backend UC-04. |
 | `SPEAKING_BACKEND_URL` | Để trống để dùng chung `BACKEND_URL`; chỉ điền khi chạy Speaking riêng. |
-| `WRITING_BACKEND_URL` | Địa chỉ prototype Writing, mặc định `http://127.0.0.1:8765`. |
+| `WRITING_BACKEND_URL` | Để trống để dùng chung `BACKEND_URL`; chỉ điền khi chạy Writing riêng. |
 | `WRITING_MODE` | `live` (mặc định, chấm thật) hoặc `demo` (điểm mô phỏng, chỉ để dev). Server tự đặt `mode` của mỗi lần chấm, trình duyệt không chọn được. |
 
-Chỉ cần chạy `python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000` từ root cho Reading/Listening, Speaking và kế hoạch học/ôn tập UC-05/UC-06; Writing vẫn là prototype riêng. Nếu `.env.local` cũ có `SPEAKING_BACKEND_URL=http://127.0.0.1:8010`, xóa giá trị đó để dùng server chung, rồi khởi động lại Next.js.
+Chỉ cần chạy `python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000` từ root cho Reading/Listening, Speaking, Writing và kế hoạch học/ôn tập UC-05/UC-06. Nếu `.env.local` cũ có `SPEAKING_BACKEND_URL=http://127.0.0.1:8010`, xóa giá trị đó để dùng server chung. Tương tự, xóa `WRITING_BACKEND_URL=http://127.0.0.1:8765` nếu còn trong `.env.local`, rồi khởi động lại Next.js.
 
-Giao diện kế hoạch học/ôn thẻ hiện nằm tại `http://127.0.0.1:8000/learning`, do backend chung phục vụ trực tiếp; giao diện thi thử Speaking nằm tại `http://127.0.0.1:8000/exam`. Không cần server UC-05/UC-06 riêng. Next.js vẫn chạy tại cổng 3000; sau khi đổi `.env.local`, khởi động lại `npm run dev`. Phần kế hoạch học giữ `demo-learner`, bài làm mẫu và trạng thái local; chưa lấy kết quả Reading/Listening hoặc Speaking thật.
+Giao diện kế hoạch học/ôn thẻ hiện nằm tại `http://127.0.0.1:8000/learning`, do backend chung phục vụ trực tiếp; giao diện thi thử Speaking nằm tại `http://127.0.0.1:8000/exam`. Giao diện Writing nằm tại `http://127.0.0.1:8000/writing`. Không cần server Writing hay UC-05/UC-06 riêng. Next.js vẫn chạy tại cổng 3000; sau khi đổi `.env.local`, khởi động lại `npm run dev`. Phần kế hoạch học giữ `demo-learner`, bài làm mẫu và trạng thái local; chưa lấy kết quả Reading/Listening hoặc Speaking thật.
+
+Chấm Writing live cần cấu hình rubric/model/key ở backend theo [README Writing](../prototypes/writing/README.md). `WRITING_MODE` của frontend giữ chính sách hiện có: mặc định `live`, chỉ giá trị `demo` mới bật mô phỏng. Bản HTML `/writing` có lựa chọn demo/live riêng như prototype.
 
 Các biến này chỉ đọc phía server (không có tiền tố `NEXT_PUBLIC_`), nên token không xuất hiện trên trình duyệt.
 
@@ -40,7 +42,7 @@ Backend không bật CORS, nên trình duyệt gọi qua route trung gian `/api/
 |---|---|---|
 | `exercises`, `attempts`, `traces` | UC-04 (`BACKEND_URL`) | `POST exercises`, `GET exercises/{id}`, `GET exercises/{id}/answers`, `GET traces/{id}`; lượt làm Reading/Listening ([docs/reading-listening-practice.md](../docs/reading-listening-practice.md)): `POST exercises/{id}/attempts`, `GET attempts/{id}`, `PATCH attempts/{id}/answers`, `POST attempts/{id}/submit`; Listening ([lượt người nói](../docs/listening-speaker-turns.md), [audio](../docs/listening-azure-speech.md)): `GET exercises/{id}/listening-turns`, `GET exercises/{id}/audio` (WAV), `GET exercises/{id}/audio/timings` |
 | `speaking` | Server chung (`BACKEND_URL`, ghi đè bằng `SPEAKING_BACKEND_URL` nếu có) | `GET cue-cards`, `GET capabilities`, `POST sessions`, `GET sessions/{id}`, `POST sessions/{id}/actions`, `text`, `voice` (multipart, tối đa 24 MB), `assessment`, `GET sessions/{id}/audio/{answerId}` (nhị phân), `GET sessions/{id}/export` |
-| `writing` | Prototype Writing (`WRITING_BACKEND_URL`) | `GET status`, `POST assess` |
+| `writing` | Server chung (`BACKEND_URL`, ghi đè bằng `WRITING_BACKEND_URL` nếu có) | `GET status`, `POST assess` |
 
 Cố ý không mở: các `POST` tạo và kiểm chứng audio Listening (API biên soạn, dùng secret của server), `teacher-review` của Speaking (backend chưa kiểm quyền, mở khi có đăng nhập) và các endpoint tài liệu không có màn nhận (tra rubric, transcribe, samples, weakness-profile, attempt-audio, database-schema).
 
@@ -50,8 +52,8 @@ Cố ý không mở: các `POST` tạo và kiểm chứng audio Listening (API b
 | Chi tiết bài có id UUID | API thật: bài, đáp án, trace (5 chặng kiểm chứng, độ giống, model). Người học chỉ gọi bài, không gọi đáp án và trace. |
 | Danh sách bài Reading/Listening ở Kho đề (người học) và Thi thử | API thật: `GET /api/exercises` ([docs/uc04.md](../docs/uc04.md)), chỉ bài đã kiểm chứng, mới nhất trước. Lọc theo kỹ năng (`skill`) và ô tìm (`q`, tìm trong tiêu đề và chủ đề), mỗi lần 20 bài (`limit`, `offset`), nút "Xem thêm" theo `total`. Thẻ hiện số câu (`question_count`) và các dạng câu (`question_types`). Có trạng thái đang tải, rỗng và lỗi kèm Thử lại. |
 | Kho đề quản trị, bài Writing/Speaking, Câu bị báo sai, đăng nhập | Mock: backend chưa có endpoint (danh sách của backend chỉ có bài đã kiểm chứng, không đủ cho Kho đề quản trị). |
-| Màn viết Writing Task 2 (`/writing/[id]`) | API thật: `GET writing/status`, `POST writing/assess` (prototype Writing). Đề lấy từ mock. |
-| Màn viết Writing Task 1 | Mock: backend chưa chấm Task 1; nộp bài hiện kết quả mẫu (`sampleTask1Result`), có băng "Chế độ mô phỏng" như chế độ demo của Task 2. |
+| Màn viết Writing Task 2 (`/writing/[id]`) | API thật: `GET writing/status`, `POST writing/assess` (logic Writing trên server chung). Đề lấy từ mock. |
+| Màn viết Writing Task 1 | Mock trong màn frontend này; backend Writing đã có Task 1 cho UC-09 nhưng cần rubric và dữ liệu hình; nộp bài hiện kết quả mẫu (`sampleTask1Result`), có băng "Chế độ mô phỏng" như chế độ demo của Task 2. |
 | Làm bài Reading/Listening (Luyện `/exercises/[id]`, Thi `/mock/[id]`) | API thật, chỉ với bài UUID đã `verified`: tạo lượt, tự lưu đáp án (gom sau 1 giây ngưng thao tác, tối đa 40 câu mỗi request), nộp và chấm. Bài mẫu (`rl-…`) chưa làm được. |
 | Lượt làm Reading/Listening | Lưu trong trình duyệt (`localStorage`, khoá `rl-attempts:{luyện/thi}:{id}`, 5 lượt gần nhất mỗi bài): mã lượt, token (backend chỉ trả một lần), số lần nghe, đã nghe hết, đã nộp, số câu đúng (cho hàng chọn lượt). Gắn với trình duyệt, không gắn tài khoản, vì chưa có đăng nhập. Mất token thì không mở lại được lượt đó. |
 | Xem lại kết quả Writing, Làm lại | Lưu trong trình duyệt (`localStorage`, 5 lượt gần nhất mỗi đề), vì chưa có đăng nhập và backend Writing chưa có API lấy lại kết quả. Thẻ Writing đã chấm ở Kho đề của người học có nút "Xem kết quả" và "Làm lại". |

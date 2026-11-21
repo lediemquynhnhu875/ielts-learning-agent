@@ -1,16 +1,27 @@
-# Writing Task 2 — bản MVP độc lập
+# Writing — MVP Task 1/2 trên server chung
 
 ## Chạy ngay
 
-Yêu cầu Python >=3.10. Ứng dụng demo không cần cài thêm thư viện.
+Từ root của repo, dùng Python 3.11+ và môi trường backend:
 
 ```powershell
-cd <thu-muc-ielts-writing>
-python app.py
+docker compose up -d --wait
+python -m pip install -e '.[dev]'
+python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Mở http://127.0.0.1:8765, nhập bài và chọn Demo. Demo dùng điểm cố định để kiểm
+Mở `http://127.0.0.1:8000/writing` (hoặc `/writing/`), nhập bài và chọn Demo. Demo dùng điểm cố định để kiểm
 hai giám khảo, validator, moderator và log. **Không đánh giá band của người học.**
+
+Backend chung phục vụ `GET /api/status`, `POST /api/assess` và
+`POST /api/suggested-answer`; không cần tiến trình Writing tại cổng 8765.
+`/docs` của server chung liệt kê các API. Logic demo/live, SQLite và cấu hình model
+của prototype được giữ nguyên. Writing chỉ nạp khi sử dụng, không thay biến môi
+trường của các module khác ngay lúc API chung khởi động.
+
+Cách chạy độc lập cũ vẫn dùng được: `cd prototypes/writing`, rồi `python app.py`
+(Python 3.10+, thư viện chuẩn), mở `http://127.0.0.1:8765`. Đây là lựa chọn tương
+thích; không chạy thêm tiến trình này khi đã dùng backend chung.
 
 ## Chấm thật
 
@@ -29,7 +40,7 @@ Mỗi tiêu chí nhận cùng bảng đầy đủ và yêu cầu dùng đúng c�
 thủ công vì PDF có thể trích xuất sai thứ tự cột. Không công bố raw PDF/rubric lên
 repo khi chưa kiểm tra điều kiện sử dụng. Không có rubric thật thì live từ chối chấm.
 
-4. Với OpenRouter, làm theo OPENROUTER.md: chạy setup_openrouter.py để tạo .env.
+4. Từ thư mục `prototypes/writing`, với OpenRouter, làm theo OPENROUTER.md: chạy setup_openrouter.py để tạo .env.
    App tự đọc .env. Một OPENROUTER_API_KEY dùng chung cho ba model.
    Hoặc cấu hình biến môi trường riêng từng provider như ví dụ dưới.
    Ví dụ (không ghi key thật vào source hoặc commit):
@@ -40,7 +51,7 @@ $env:WRITING_A_MODEL = 'your-model-id'
 $env:WRITING_A_API_KEY = '<your-key>'
 ```
 
-Làm tương tự cho B và MODERATOR, khởi động lại app, chọn Live. Adapter dùng giao thức
+Làm tương tự cho B và MODERATOR, khởi động lại backend chung, chọn Live. Adapter dùng giao thức
 Chat Completions tương thích với JSON response_format. Provider không hỗ trợ giao
 thức này cần adapter riêng. Feedback dùng model A. Chưa chạy kiểm chứng provider thật.
 
@@ -82,13 +93,14 @@ Unit tests kiểm demo, validator, retry loop, RAG metadata-filter và adapter
 OpenRouter bằng mock; không gọi model thật và không phải benchmark độ chính xác band.
 
 RAG cho chấm bài và sinh bài mẫu hiện dùng lọc metadata cục bộ (`task_type` + `criterion`) trên rubric.json;
-chưa dùng embeddings/vector database. Rubric hiện có là Task 2; Task 1 sẽ dừng với
-`retrieval_failed` thay vì dùng nhầm descriptor. Trace ghi method, version, query
+chưa dùng embeddings/vector database. Task 1 cần `rubric-task1.json`; nếu thiếu
+rubric đúng task, hệ thống dừng với `retrieval_failed` thay vì dùng nhầm descriptor. Trace ghi method, version, query
 hash và selected chunk IDs, không ghi nguyên câu hỏi vào event retrieval.
 
 ## Chưa hoàn thiện
 
-Chưa có Task 1, sinh đề, đếm giờ, giáo viên duyệt, đồng bộ Planning, telemetry chi phí,
+Task 1 đã có backend cho UC-09 nhưng cần rubric và dữ liệu hình phù hợp; màn Next.js
+Task 1 hiện vẫn dùng kết quả mẫu. Chưa có sinh đề, đếm giờ, giáo viên duyệt, đồng bộ Planning, telemetry chi phí,
 dataset có nhãn, hiệu chỉnh điểm, CI trong repo nhóm. Quy trình skill chưa được đăng
 ký theo framework của nhóm. Đây là bản local cho phát triển, không triển khai public.
 Không nhập dữ liệu nhạy cảm khi gửi bài qua provider bên ngoài.
@@ -109,5 +121,20 @@ moderator dùng cho Task 1 phải hỗ trợ ảnh đầu vào và JSON đầu r
 
 Nhập thêm `rubric-task1.json` bằng `python import_rubric.py OFFICIAL_PDF --task 1 --pages PAGE_LIST`.
 Thay `PAGE_LIST` bằng các số trang chứa bảng Task Achievement của PDF. Task 2 tiếp tục
-dùng `rubric.json`. Đặt hai file rubric cạnh `app.py`, cấu hình model và chạy dịch vụ
-ở địa chỉ `WRITING_BACKEND_URL` của backend thi thử, mặc định `http://127.0.0.1:8765`.
+dùng `rubric.json`. Đặt hai file rubric cạnh `app.py`, cấu hình model trong `.env`
+cùng thư mục và khởi động lại backend chung. UC-09 mặc định gọi Writing trên
+`http://127.0.0.1:8000`; `WRITING_BACKEND_URL` chỉ cần điền khi chạy riêng.
+
+## Cấu hình, dữ liệu và giới hạn khi gộp
+
+Frontend cũng mặc định dùng `BACKEND_URL` cho Writing. Xóa giá trị cũ
+`WRITING_BACKEND_URL=http://127.0.0.1:8765` khỏi `frontend/.env.local` và khởi động
+lại Next.js nếu muốn dùng server chung. `WRITING_MODE=live|demo` phía Next.js giữ
+nguyên cách server chọn chế độ chấm; không tự chuyển sang demo khi model lỗi.
+
+Wheel chứa package `prototypes.writing` và `index.html`. Rubric chính thức,
+`prototypes/writing/.env` và SQLite local không được đóng gói; môi trường cài mới
+phải cung cấp các file/config cần thiết để chấm live. Shared API giữ kiểm tra
+Origin cho POST và giới hạn body JSON của prototype. Không thay schema/điểm,
+không tạo đồng bộ errors sang hồ sơ Planning, và không xác nhận chất lượng band
+chỉ từ việc các test kỹ thuật chạy thành công.

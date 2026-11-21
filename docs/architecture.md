@@ -53,15 +53,16 @@ Luồng [làm bài Reading/Listening](reading-listening-practice.md) có adapter
 
 Kế hoạch học UC-05 và ôn tập UC-06 hiện nằm trong package `app/`; adapter `api/routes/personalization.py` đưa demo hiện có vào API chung. Khi thêm UC khác, tạo module điều phối, vai trò, schema và công cụ riêng cho UC đó rồi đăng ký route và dependency tương ứng. Các phần kết nối LLM/CSDL thực sự dùng chung được tái sử dụng từ `infrastructure`, còn prompt và quyết định nghiệp vụ thuộc agent của UC. Các nghiệp vụ Writing/Speaking và cá nhân hoá không bị thay đổi để phục vụ UC-04. Schema nội dung theo [DATABASE_CONTEXT.md](../DATABASE_CONTEXT.md); phần chưa đủ đặc tả không được bổ sung ngầm.
 
-Frontend sẽ gọi contract HTTP và không truy cập PostgreSQL hay API key của model trực tiếp. Quy ước phát triển tiếp nằm trong [frontend/README.md](../frontend/README.md). Lệnh cài đặt vẫn chạy từ root bằng `python -m pip install -e '.[dev]'`; setuptools đóng gói cả `ielts_agent` trong `backend/` và `app/` cùng template HTML; kiểm thử các phần tương ứng nằm trong `backend/tests` và `tests`.
+Frontend sẽ gọi contract HTTP và không truy cập PostgreSQL hay API key của model trực tiếp. Quy ước phát triển tiếp nằm trong [frontend/README.md](../frontend/README.md). Lệnh cài đặt vẫn chạy từ root bằng `python -m pip install -e '.[dev]'`; setuptools đóng gói `ielts_agent` trong `backend/`, `app/` và `prototypes.writing` cùng template HTML; kiểm thử các phần tương ứng nằm trong `backend/tests` và `tests`.
 
-## Server chung Reading/Listening, Speaking và kế hoạch học
+## Server chung bốn kỹ năng và kế hoạch học
 
 `python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000`
-khởi động một tiến trình FastAPI cho cả ba phần. `agents/speaking/server.py`
+khởi động một tiến trình FastAPI cho Reading/Listening, Speaking, Writing và cá nhân hóa. `agents/speaking/server.py`
 khai báo `APIRouter`; `install_speaking(app)` đăng ký router, thư mục `/static`
 và middleware giới hạn audio. `/` giữ giao diện luyện Speaking, `/exam` giữ
-thi thử, `/learning` và `/learning/` phục vụ giao diện kế hoạch học/ôn thẻ,
+thi thử, `/writing` và `/writing/` phục vụ Writing, `/learning` và `/learning/`
+phục vụ giao diện kế hoạch học/ôn thẻ,
 còn `/docs` liệt kê chung API. Entrypoint Speaking riêng được giữ cho script cũ.
 Vòng đời migration PostgreSQL và worker audio Listening vẫn thuộc `api/main.py`;
 Speaking tiếp tục dùng SQLite để lưu checkpoint phiên.
@@ -80,7 +81,21 @@ Demo vẫn dùng `demo-learner` và dữ liệu mẫu, không tự nhận kết 
 hay Speaking thật. `GET /api/exam/sessions/{id}/weakness-profile` vẫn là contract
 xuất thông tin điểm yếu của Speaking; việc nối vào hồ sơ UC-05 chưa thuộc thay đổi này.
 
-Frontend mặc định dùng `BACKEND_URL` cho Reading/Listening và Speaking;
-`SPEAKING_BACKEND_URL` là ghi đè tùy chọn. Backend thi thử UC-09 cũng mặc định gọi
-Speaking tại server chung cổng 8000. Writing giữ prototype riêng cổng 8765;
-Next.js tiếp tục chạy cổng 3000. Đổi cấu hình frontend cần khởi động lại Next.js.
+Writing được đưa vào cùng FastAPI qua adapter giữ các endpoint `GET /api/status`,
+`POST /api/assess` và `POST /api/suggested-answer`. Adapter gọi lại logic Task 1/2,
+RAG rubric, hai grader/moderator và SQLite trong `prototypes.writing`; không tạo
+server HTTP ngầm. Import Writing được trì hoãn tới khi sử dụng, để `.env` riêng
+và quy tắc ưu tiên model của prototype không chạy khi khởi động module khác.
+Body JSON có giới hạn kích thước và POST giữ kiểm tra Origin cùng server.
+
+HTML được đóng gói; rubric Task 1/2 chính thức, `.env` và dữ liệu SQLite local
+không được đưa vào wheel. Live dùng `prototypes/writing/.env`, các biến
+`WRITING_A_*`, `WRITING_B_*`, `WRITING_MODERATOR_*` hoặc key/base URL OpenRouter.
+Việc chuyển route không nối errors local vào Planning, không thay DTO prototype
+hay chính sách chấm band. Standalone `prototypes/writing/app.py` vẫn có thể chạy
+riêng khi cần tương thích.
+
+Frontend mặc định dùng `BACKEND_URL` cho Reading/Listening, Speaking và Writing;
+`SPEAKING_BACKEND_URL`, `WRITING_BACKEND_URL` là ghi đè tùy chọn. Backend thi thử
+UC-09 mặc định gọi Speaking và Writing tại server chung cổng 8000. Next.js tiếp tục
+chạy cổng 3000, PostgreSQL host 55432. Đổi cấu hình frontend cần khởi động lại Next.js.

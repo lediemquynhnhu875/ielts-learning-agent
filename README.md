@@ -144,7 +144,7 @@ $env:OPENAI_API_KEY = 'your-api-key'
 python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Một tiến trình `ielts_agent.api.main:app` phục vụ Reading/Listening, Speaking và kế hoạch học UC-05/ôn tập UC-06 trên cổng **8000**. Trang `/` là luyện Speaking từng câu, `/exam` là thi thử Speaking, `/learning` là kế hoạch học và ôn thẻ, `/docs` chứa API của cả ba phần. Frontend Next.js chạy riêng tại cổng 3000 và gọi backend chung; Writing tiếp tục dùng prototype tại cổng 8765.
+Một tiến trình `ielts_agent.api.main:app` phục vụ Reading/Listening, Speaking, Writing và kế hoạch học UC-05/ôn tập UC-06 trên cổng **8000**. Trang `/` là luyện Speaking từng câu, `/exam` là thi thử Speaking, `/writing` là giao diện Writing, `/learning` là kế hoạch học và ôn thẻ, `/docs` chứa API dùng chung. Frontend Next.js chạy riêng tại cổng 3000 và gọi backend chung; không cần server Writing tại cổng 8765.
 
 Mở Swagger tại `http://127.0.0.1:8000/docs`. Xem [hướng dẫn cấu hình và API](docs/uc04.md), [cấu trúc agent theo UC](docs/architecture.md), [skill sinh bài](backend/ielts_agent/agents/uc04/skills/reading-item-generation/SKILL.md).
 
@@ -196,3 +196,11 @@ Mở `http://127.0.0.1:8000/learning` (hoặc `/learning/`) để dùng giao di�
 Điền `OPENAI_API_KEY` và `LLM_MODEL=openai/gpt-4.1-mini` trong `.env` để dùng model cho kế hoạch học và ôn tập; tên model theo dạng `provider/model` của LiteLLM. `PERSONALIZATION_DATA_DIR` mặc định `.demo_uc05_uc06`, lưu kế hoạch, thẻ, memory và checkpoint qua các lần khởi động. Giữ nguyên thư mục này để tiếp tục phiên đã tạm dừng và quyết định duyệt kế hoạch.
 
 Phần cá nhân hóa vẫn dùng `demo-learner`, memory và bài làm mẫu của demo. Việc dùng chung server chưa nối các bài làm Reading/Listening hay đánh giá Speaking thật vào hồ sơ học này. Speaking vẫn cung cấp `GET /api/exam/sessions/{id}/weakness-profile` để tích hợp sau. Entrypoint `ielts_agent.agents.speaking.server:app` vẫn được giữ cho script cũ cần chạy Speaking độc lập.
+
+## Writing trên server chung
+
+Mở `http://127.0.0.1:8000/writing` (hoặc `/writing/`). Các endpoint `GET /api/status`, `POST /api/assess` và `POST /api/suggested-answer` dùng lại logic, validator và SQLite của `prototypes/writing`. Demo dùng dữ liệu mô phỏng, không phải band đánh giá người học. Chấm live vẫn cần rubric Task 2 (`rubric.json`), Task 1 (`rubric-task1.json`) và cấu hình model/key trong `prototypes/writing/.env`; xem [hướng dẫn Writing](prototypes/writing/README.md).
+
+Frontend và backend thi thử UC-09 mặc định gọi Writing qua server chung. Để `WRITING_BACKEND_URL` trống; chỉ điền khi chủ động chạy Writing riêng. Nếu `.env.local` cũ trỏ Writing tới cổng 8765, xóa giá trị đó rồi khởi động lại Next.js. Entrypoint `python app.py` trong `prototypes/writing` được giữ cho cách chạy độc lập.
+
+HTML Writing được đóng gói cùng ứng dụng; `.env`, rubric chính thức và dữ liệu SQLite local không đi kèm wheel. Dùng chung server chưa đồng bộ lỗi Writing vào hồ sơ Planning và chưa hiệu chỉnh band với giáo viên.
