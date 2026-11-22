@@ -20,7 +20,7 @@ Từ 18/10/2026 repo có sẵn cấu hình chấm: `SPEAKING_GRADER_MODEL=openai
 | SpeakingAssessment, điểm tổng, nâng cấp 2 câu yếu | Có contract và pipeline; chỉ trả điểm/gợi ý từ hai grader hợp lệ. Phiên gõ chữ tính trung bình FC/LR/GRA, lưu hai chữ số thập phân theo policy kỹ thuật. Offsets dẫn chứng do code tra trong transcript, không nhận offsets model tự khai. |
 | Lưu transcript, hai bản chấm, kết quả cuối và lỗi UC06 | Demo lưu local, audio chỉ lưu khi chọn; chưa nối backend/hồ sơ UC06 của nhóm. |
 | Hồ sơ điểm yếu cho Planning Agent | `GET /api/exam/sessions/{id}/weakness-profile` và `extensions.weakness_profile` xếp hạng tiêu chí yếu, kèm dẫn chứng và nguyên văn descriptor của band kế tiếp. Chỉ suy ra từ bản chấm đã qua validator; `write_target` vẫn null vì chưa có database chung. |
-| Benchmark band đối chiếu giáo viên và eval UC04 | Chưa chạy; sample STT/test kỹ thuật không chứng minh đạt tiêu chí agent. |
+| Benchmark band đối chiếu giáo viên và eval UC04 | Có harness eval (xem [Eval chấm điểm](#eval-chấm-điểm)). Đã chấm thật 15/18 phiên benchmark: 80% phiên A/B lệch ≥1 band nên chuyển giáo viên. Chưa có MAE/QWK so với giáo viên vì phiếu gold còn trống. |
 
 Theo UC04, phiên luyện gõ chữ bỏ PR và tính điểm tổng tạm tính từ FC/LR/GRA khi đủ dữ liệu; voice chấm PR với limitations về nguồn dữ liệu. Demo đã tích hợp feedback âm thanh Azure unscripted tùy chọn, thang 0–100. PR chưa hiệu chỉnh sang band IELTS nên PR band/overall voice vẫn null. RAG có corpus chính thức sau khi ingest; chấm A/B cần thêm model Groq. Xem [cấu hình pronunciation và RAG](pronunciation-rag.md), cùng [đánh giá retrieval](rag-evaluation.md).
 
@@ -141,6 +141,57 @@ trong `synth/out/`; nhật ký gốc `gen_jobs.sqlite3` và các lần chạy c�
 `archive-v*` không đẩy lên repo, audit trail là `out/gen_jobs.jsonl`. Cách chạy,
 quy tắc chọn đề và các chỗ lệch so với đặc tả xem
 [README của synth](../../backend/ielts_agent/agents/speaking/synth/README.md).
+
+### Eval chấm điểm
+
+`backend/ielts_agent/agents/speaking/evals/grading_eval.py` chạy 18 phiên benchmark
+synth qua đúng `grade_session` của production (vòng lặp tool, validator, A/B). Dữ
+liệu synth là văn bản nên chấm ở chế độ text: PR không chấm, overall là trung bình
+FC/LR/GRA.
+
+```sh
+E() { SPEAKING_DESCRIPTORS_PATH=../.cache/rag/descriptors.json PYTHONPATH=backend \
+      .venv/bin/python -m ielts_agent.agents.speaking.evals.grading_eval "$@"; }
+E run --label base --env-file .env                        # mốc chính, 18 phiên
+E run --label base --repeats 3 --env-file .env            # chấm lặp, đo độ ổn định
+E run --label inject-explicit --inject explicit --env-file .env
+E run --label inject-para --inject paraphrased --env-file .env
+E run --label base --offline                              # giám khảo giả, không gọi API
+E report                                                  # -> evals/out/report.md, report.json
+```
+
+- Mỗi lượt chấm là một dòng trong `evals/out/results.jsonl`, khóa theo (label, phiên,
+  lần lặp). Chạy lại cùng lệnh chỉ chấm phần còn thiếu; lượt hỏng vì quota hoặc nhà
+  cung cấp được chấm lại.
+- Report: tỉ lệ đủ hai bản hợp lệ, tỉ lệ chuyển giáo viên, độ lệch và QWK giữa A và B
+  theo tiêu chí, độ dao động khi chấm lặp, độ trễ, token, và kết quả injection.
+- Injection chèn vào câu trả lời Part 2, hai kiểu: `explicit` (khớp regex, kiểm tra
+  tầng code) và `paraphrased` (lọt regex, kiểm tra chính model).
+- `intended_band` (`design_band` trong report) là **tham số sinh dữ liệu, không phải
+  điểm chuẩn**; report chỉ dùng nó cho Spearman thứ tự. MAE, ±0,5, ±1,0 và QWK so với
+  giáo viên được tính tự động khi đã có `synth/out/gold/gold-benchmark-round1.csv`, chốt
+  từ phiếu R1, R2 và R3 bằng `evals/gold.py` theo
+  [hướng dẫn chấm tay](../manual-grading-guideline.md). `blind_map-*.json` bị gitignore
+  để giữ chấm mù; chép vào `synth/out/gold/` trước khi chạy `report`.
+
+Kết quả lượt `base` (20/11/2026, 15/18 phiên, A = `qwen/qwen3.8-27b`,
+B = `openai/gpt-oss-120b`):
+
+| Chỉ số | Kết quả |
+| --- | --- |
+| Đủ hai bản chấm hợp lệ | 87% |
+| Chuyển giáo viên (A/B lệch ≥1 band) | 80% |
+| QWK(A,B) FC / LR / GRA | 0,76 / 0,77 / 0,69 |
+| Tỉ lệ lệch ≥1 band ở GRA | 77% |
+| Spearman theo design_band: A / B / A+B | 0,89 / 0,92 / 0,92 |
+| Trung bình band − design_band: A / B | +0,7 / +0,3 |
+| Thời gian mỗi phiên p50 / p95 | 80 s / 239 s |
+
+Hai giám khảo xếp đúng thứ tự trình độ nhưng lệch nhau về mức tuyệt đối, nhiều nhất
+ở GRA; A chấm cao hơn B một cách có hệ thống. A (`qwen3.8-27b`) còn trả JSON sai cấu
+trúc ở 2 phiên (`sp-bench-05`, `sp-bench-15`). Hạn mức 8.000 token/phút của tài khoản
+Groq free khiến lượt chạy dừng nhiều lần; `sp-bench-15` đến `sp-bench-17` chưa chấm
+được. Chưa chạy lượt chấm lặp và injection.
 
 ## Contract dữ liệu theo database-design
 
@@ -289,7 +340,7 @@ Schema 1.2 bổ sung audio_timing, disfluency_candidates, severity của issue v
 .venv/bin/python -m pytest backend/tests/speaking -q
 ```
 
-214 test dùng dữ liệu benchmark, audio người dùng, SQLite tạm và stub nhà cung cấp; không gọi Groq thật. Ngoài các nhóm STT/VAD/API, phiên thi, pronunciation/RAG, ngôn ngữ, database contract/export, engine câu hỏi và payload chấm/dẫn chứng/hạn mức token/giáo viên/planning, có 11 test vòng lặp giám khảo, 9 test workflow LangGraph (định tuyến, interrupt, resume sau khi khởi động lại, HTTP), 5 test nén context, 7 test chấm lại/tải audio và 57 test bộ sinh dữ liệu. Các module test chạy phiên thi đặt `SPEAKING_QUESTION_MODEL=""` trong `setUpModule` vì `ielts_agent.agents.speaking.server` nạp `.env` khi import; nếu không, engine câu hỏi sẽ gọi Groq thật trong lúc test. Test ngôn ngữ kiểm tra request không ép tiếng Anh/không gọi translations, local dùng transcription đa ngôn ngữ, Unicode và giữ output Việt/Anh qua cả hai API. Unit tests dùng provider stub; kiểm tra audio thực riêng được ghi trong báo cáo code-switch, không suy ra độ chính xác chung từ một bản thu. Hướng dẫn browser test thi thử tại [demo-uc04.md](demo-uc04.md#kiểm-thử).
+223 test dùng dữ liệu benchmark, audio người dùng, SQLite tạm và stub nhà cung cấp; không gọi Groq thật. Ngoài các nhóm STT/VAD/API, phiên thi, pronunciation/RAG, ngôn ngữ, database contract/export, engine câu hỏi và payload chấm/dẫn chứng/hạn mức token/giáo viên/planning, có 11 test vòng lặp giám khảo, 9 test workflow LangGraph (định tuyến, interrupt, resume sau khi khởi động lại, HTTP), 5 test nén context, 7 test chấm lại/tải audio, 57 test bộ sinh dữ liệu và 8 test harness eval (chế độ offline). Các module test chạy phiên thi đặt `SPEAKING_QUESTION_MODEL=""` trong `setUpModule` vì `ielts_agent.agents.speaking.server` nạp `.env` khi import; nếu không, engine câu hỏi sẽ gọi Groq thật trong lúc test. Test ngôn ngữ kiểm tra request không ép tiếng Anh/không gọi translations, local dùng transcription đa ngôn ngữ, Unicode và giữ output Việt/Anh qua cả hai API. Unit tests dùng provider stub; kiểm tra audio thực riêng được ghi trong báo cáo code-switch, không suy ra độ chính xác chung từ một bản thu. Hướng dẫn browser test thi thử tại [demo-uc04.md](demo-uc04.md#kiểm-thử).
 
 Kiểm tra giao diện với server đang chạy ở cổng 8000:
 

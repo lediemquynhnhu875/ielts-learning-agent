@@ -27,3 +27,4 @@ audio-sample/
 **/agents/speaking/synth/out/*.sqlite3*
 **/agents/speaking/synth/out/archive-v*/
 **/agents/speaking/synth/out/gold/blind_map-*.json
+**/ielts_synth/gold/blind_map-*.json
