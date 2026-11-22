@@ -25,6 +25,7 @@ sys.path.insert(0, str(HERE))
 import plan as planner   # noqa: E402
 
 OUT = HERE / "out"
+RATERS = ("R1", "R2")
 GOLD = OUT / "gold"
 
 COLUMNS = ["code", "FC", "LR", "GRA", "overall", "realism_1_5",
@@ -33,10 +34,14 @@ COLUMNS = ["code", "FC", "LR", "GRA", "overall", "realism_1_5",
 
 HEADER = """# Phiếu chấm Speaking — lượt {round}
 
-Thầy/cô chấm từng bài theo band descriptor của IELTS Speaking, thang 0–9 bước 0.5.
+Thầy/cô chấm từng bài theo band descriptor công khai chính thức của IELTS
+Speaking. Quy trình đầy đủ: `docs/manual-grading-guideline.md`.
 
-**Chấm ba tiêu chí**: FC (Fluency and Coherence), LR (Lexical Resource),
-GRA (Grammatical Range and Accuracy), cùng một điểm tổng.
+**Chấm ba tiêu chí, mỗi tiêu chí một số nguyên 0–9**: FC (Fluency and
+Coherence), LR (Lexical Resource), GRA (Grammatical Range and Accuracy).
+**Để trống cột overall**: điểm tổng do script tính theo cách làm tròn của IELTS.
+
+Chấm độc lập, không trao đổi với người chấm khác và không dùng công cụ AI.
 
 **Không chấm Pronunciation.** Đây là bản gỡ băng, không có file âm thanh, nên
 tiêu chí này không có dữ liệu. Cột đồng hồ dưới mỗi lượt là thời lượng nói tính
@@ -48,8 +53,9 @@ Thêm hai cột:
   1 = chắc chắn do máy viết, 5 = không phân biệt được.
 * **could_a_learner_have_said_this** — Có hoặc Không.
 
-Xin ghi **tên người chấm** và **ngày chấm** vào file `gold_label.csv`; đề tài
-bắt buộc hai trường này.
+Mỗi người chấm điền file của mình (`...-R1.csv` hoặc `...-R2.csv`), ghi
+**tên người chấm** và **ngày chấm** (YYYY-MM-DD) ở mọi dòng; đề tài bắt buộc
+hai trường này.
 
 Các bài đã được xáo trộn và đổi mã, không xếp theo trình độ.
 
@@ -68,7 +74,7 @@ như vậy trên giấy hay không:
 * **nhận dạng giọng kém** — bản gỡ băng có độ tin cậy thấp, chữ có thể sai lệch
   so với điều thí sinh thực sự nói.
 
-Với mỗi bài xin ghi vào `gold_label.csv`:
+Với mỗi bài xin ghi vào phiếu CSV của mình (`...-R1.csv` hoặc `...-R2.csv`):
 
 * **notes** — bài này thuộc kiểu nào trong ba kiểu trên, và chỗ nào cho thấy thế.
 * **could_a_learner_have_said_this** — Có hoặc Không.
@@ -125,7 +131,7 @@ def packet(dataset, codes, which):
             for turn in extra:
                 lines.append(f"**Thí sinh** _({clock(turn['duration_s'])})_: "
                              f"{turn['transcript']}\n")
-        lines.append(f"\n_Ghi kết quả cho bài {code} vào gold_label.csv._\n\n---")
+        lines.append(f"\n_Ghi kết quả cho bài {code} vào phiếu CSV của bạn._\n\n---")
     return "\n".join(lines)
 
 
@@ -188,12 +194,15 @@ def main(argv=None):
     GOLD.mkdir(parents=True, exist_ok=True)
     (GOLD / f"packet-{args.set}-round{args.round}.md").write_text(
         packet(dataset, codes, (args.round, args.set)), encoding="utf-8")
-    with (GOLD / f"gold_label-{args.set}-round{args.round}.csv").open(
-            "w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(COLUMNS)
-        for code in codes:
-            writer.writerow([code] + [""] * 8 + ["", args.round])
+    # Mỗi người chấm một file riêng để chấm độc lập; R3 chỉ nhận danh sách phân
+    # xử do evals/gold.py tạo, không nhận phiếu này.
+    for rater in RATERS:
+        with (GOLD / f"gold_label-{args.set}-round{args.round}-{rater}.csv").open(
+                "w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(COLUMNS)
+            for code in codes:
+                writer.writerow([code] + [""] * 8 + ["", args.round])
     (GOLD / f"blind_map-{args.set}-round{args.round}.json").write_text(
         json.dumps({c: k for c, (k, _) in codes.items()}, indent=1),
         encoding="utf-8")
@@ -201,7 +210,8 @@ def main(argv=None):
     print(f"{len(codes)} bài trong phiếu {args.set}, lượt {args.round}")
     who = "giáo viên" if args.set == "benchmark" else "người đã từng thi"
     print(f"  {GOLD / f'packet-{args.set}-round{args.round}.md'}      -> gửi {who}")
-    print(f"  {GOLD / f'gold_label-{args.set}-round{args.round}.csv'} -> {who} điền")
+    for rater in RATERS:
+        print(f"  {GOLD / f'gold_label-{args.set}-round{args.round}-{rater}.csv'} -> {rater} điền")
     print(f"  {GOLD / f'blind_map-{args.set}-round{args.round}.json'} -> KHÔNG gửi, giữ lại để ghép")
 
 

@@ -1,9 +1,13 @@
 # Phiếu chấm Speaking — lượt 2
 
-Thầy/cô chấm từng bài theo band descriptor của IELTS Speaking, thang 0–9 bước 0.5.
+Thầy/cô chấm từng bài theo band descriptor công khai chính thức của IELTS
+Speaking. Quy trình đầy đủ: `docs/manual-grading-guideline.md`.
 
-**Chấm ba tiêu chí**: FC (Fluency and Coherence), LR (Lexical Resource),
-GRA (Grammatical Range and Accuracy), cùng một điểm tổng.
+**Chấm ba tiêu chí, mỗi tiêu chí một số nguyên 0–9**: FC (Fluency and
+Coherence), LR (Lexical Resource), GRA (Grammatical Range and Accuracy).
+**Để trống cột overall**: điểm tổng do script tính theo cách làm tròn của IELTS.
+
+Chấm độc lập, không trao đổi với người chấm khác và không dùng công cụ AI.
 
 **Không chấm Pronunciation.** Đây là bản gỡ băng, không có file âm thanh, nên
 tiêu chí này không có dữ liệu. Cột đồng hồ dưới mỗi lượt là thời lượng nói tính
@@ -15,8 +19,9 @@ Thêm hai cột:
   1 = chắc chắn do máy viết, 5 = không phân biệt được.
 * **could_a_learner_have_said_this** — Có hoặc Không.
 
-Xin ghi **tên người chấm** và **ngày chấm** vào file `gold_label.csv`; đề tài
-bắt buộc hai trường này.
+Mỗi người chấm điền file của mình (`...-R1.csv` hoặc `...-R2.csv`), ghi
+**tên người chấm** và **ngày chấm** (YYYY-MM-DD) ở mọi dòng; đề tài bắt buộc
+hai trường này.
 
 Các bài đã được xáo trộn và đổi mã, không xếp theo trình độ.
 
@@ -93,7 +98,7 @@ Tổng thời lượng nói: **5:09** · số lượt: 14
 **Thí sinh** _(0:19)_: I think digital screen cannot replace physical gifts, because screen is cold, and you cannot hold it, the feeling is different.
 
 
-_Ghi kết quả cho bài R2-001 vào gold_label.csv._
+_Ghi kết quả cho bài R2-001 vào phiếu CSV của bạn._
 
 ---
 
@@ -171,7 +176,7 @@ The festival means a lot to me because it reminds me of the importance of family
 **Thí sinh** _(0:38)_: Technology definitely has the potential to reshape celebrations, for example, people might use apps to order mooncakes online, or project virtual lanterns onto buildings, which could make the festival more accessible to those living abroad. However, I worry that too much digital involvement could dilute the personal touch, like the feeling of physically hanging a paper lantern with family. Still, if used wisely, tech can help preserve traditions by sharing them with a wider audience, ensuring the cultural significance stays relevant even as society evolves.
 
 
-_Ghi kết quả cho bài R2-002 vào gold_label.csv._
+_Ghi kết quả cho bài R2-002 vào phiếu CSV của bạn._
 
 ---
 
@@ -245,7 +250,7 @@ Tổng thời lượng nói: **8:19** · số lượt: 14
 **Thí sinh** _(0:35)_: Technology is making animation more accessible, so more creators can produce short videos with high quality. Tools that combine sketching and motion, like the ones Linh uses, allow artists to add fluid movement without needing a big studio. Yet, there is a risk that over‑reliance on software could reduce the emphasis on storytelling, which is still the heart of any good animation.
 
 
-_Ghi kết quả cho bài R2-003 vào gold_label.csv._
+_Ghi kết quả cho bài R2-003 vào phiếu CSV của bạn._
 
 ---
 
@@ -319,6 +324,6 @@ Tổng thời lượng nói: **5:41** · số lượt: 14
 **Thí sinh** _(0:23)_: Sometimes I feel stressed because I see many notification. It is annoying. I need to turn off some alert. If I do not, I cannot focus on my work or rest.
 
 
-_Ghi kết quả cho bài R2-004 vào gold_label.csv._
+_Ghi kết quả cho bài R2-004 vào phiếu CSV của bạn._
 
 ---
