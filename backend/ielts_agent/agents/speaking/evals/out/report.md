@@ -1,11 +1,11 @@
 # Eval chấm Speaking
 
-Sinh lúc 2026-11-22T10:19:12+00:00. Dữ liệu: sessions.json (18 phiên synth, chế độ text, PR không chấm).
+Sinh lúc 2026-11-22T10:37:15+00:00. Dữ liệu: sessions.json (18 phiên synth, chế độ text, PR không chấm).
 
 > `design_band` là tham số dùng để sinh phiên, **không phải điểm chuẩn**. Spearman theo design_band chỉ kiểm tra
 > giám khảo xếp thứ tự hợp lý. Sai số so với điểm chuẩn chỉ có ở cột gold, khi giáo viên đã chấm.
 
-**Chưa có gold:** các phiếu `synth/out/gold/gold_label-benchmark-*.csv` còn trống, nên chưa có MAE/QWK so với giáo viên.
+**Chưa có gold:** chưa có `synth/out/gold/gold-benchmark-round1.csv` (chốt bằng `evals/gold.py finalize`), nên chưa có MAE/QWK so với giáo viên.
 
 | Label | Lượt | Model | Đủ 2 bản hợp lệ | Chuyển GV (A/B lệch ≥1) | Chấm lại | Spearman design | Độ dao động overall | p50 / p95 (s) | Token/phiên |
 |---|---|---|---|---|---|---|---|---|---|

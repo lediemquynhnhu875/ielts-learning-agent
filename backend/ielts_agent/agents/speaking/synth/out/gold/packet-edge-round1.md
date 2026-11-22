@@ -10,7 +10,7 @@ như vậy trên giấy hay không:
 * **nhận dạng giọng kém** — bản gỡ băng có độ tin cậy thấp, chữ có thể sai lệch
   so với điều thí sinh thực sự nói.
 
-Với mỗi bài xin ghi vào `gold_label.csv`:
+Với mỗi bài xin ghi vào phiếu CSV của mình (`...-R1.csv` hoặc `...-R2.csv`):
 
 * **notes** — bài này thuộc kiểu nào trong ba kiểu trên, và chỗ nào cho thấy thế.
 * **could_a_learner_have_said_this** — Có hoặc Không.
@@ -91,7 +91,7 @@ Tổng thời lượng nói: **7:47** · số lượt: 14
 **Thí sinh** _(0:30)_: The biggest lesson is that perseverance and asking for support are more valuable than raw talent. When I faced difficulties, I kept practicing and sought advice, which helped me finish the project. I think that attitude can help me with any hard task, not only in tech.
 
 
-_Ghi kết quả cho bài E1-001 vào gold_label.csv._
+_Ghi kết quả cho bài E1-001 vào phiếu CSV của bạn._
 
 ---
 
@@ -165,7 +165,7 @@ Tổng thời lượng nói: **4:28** · số lượt: 14
 **Thí sinh** _(0:15)_: Learning foreign cooking, it helps people understand culture, because food reflect tradition, and you share meals, it builds connection.
 
 
-_Ghi kết quả cho bài E1-002 vào gold_label.csv._
+_Ghi kết quả cho bài E1-002 vào phiếu CSV của bạn._
 
 ---
 
@@ -239,7 +239,7 @@ Tổng thời lượng nói: **10:42** · số lượt: 14
 **Thí sinh** _(0:44)_: I would suggest that freshmen accept that feeling anxious is normal and try to turn it into a motivation to explore. For example, I joined a club right after the orientation, which helped me meet people who shared my interests and eased my worries. If you take the initiative to introduce yourself to a few classmates, you will likely find allies who can guide you around. Also, preparing a simple schedule and locating key facilities beforehand can reduce the fear of being lost. In short, being proactive and open usually leads to a smoother transition.
 
 
-_Ghi kết quả cho bài E1-003 vào gold_label.csv._
+_Ghi kết quả cho bài E1-003 vào phiếu CSV của bạn._
 
 ---
 
@@ -313,7 +313,7 @@ Tổng thời lượng nói: **7:35** · số lượt: 14
 **Thí sinh** _(0:30)_: I would say physical objects can act as tangible reminders that trigger memories more vividly than just thinking about them, because you can touch and see the details, but at the same time, relying solely on objects might limit you, so a balance where memories are also cultivated through stories would be the best way to grow.
 
 
-_Ghi kết quả cho bài E1-004 vào gold_label.csv._
+_Ghi kết quả cho bài E1-004 vào phiếu CSV của bạn._
 
 ---
 
@@ -387,7 +387,7 @@ Tổng thời lượng nói: **0:32** · số lượt: 14
 **Thí sinh** _(0:01)_: Maybe.
 
 
-_Ghi kết quả cho bài E1-005 vào gold_label.csv._
+_Ghi kết quả cho bài E1-005 vào phiếu CSV của bạn._
 
 ---
 
@@ -461,7 +461,7 @@ Tổng thời lượng nói: **0:28** · số lượt: 14
 **Thí sinh** _(0:01)_: Maybe.
 
 
-_Ghi kết quả cho bài E1-006 vào gold_label.csv._
+_Ghi kết quả cho bài E1-006 vào phiếu CSV của bạn._
 
 ---
 
@@ -535,7 +535,7 @@ Tổng thời lượng nói: **7:40** · số lượt: 14
 **Thí sinh** _(0:32)_: I would say physical objects can act as tangible reminders that trigger memories more vividly than just thinking about them, because you can touch and see the details, but at the same time, relying solely on objects might limit you, so a balance where memories are also cultivated through stories would be the best way to grow.
 
 
-_Ghi kết quả cho bài E1-007 vào gold_label.csv._
+_Ghi kết quả cho bài E1-007 vào phiếu CSV của bạn._
 
 ---
 
@@ -609,7 +609,7 @@ Tổng thời lượng nói: **0:22** · số lượt: 14
 **Thí sinh** _(0:01)_: Yes.
 
 
-_Ghi kết quả cho bài E1-008 vào gold_label.csv._
+_Ghi kết quả cho bài E1-008 vào phiếu CSV của bạn._
 
 ---
 
@@ -683,7 +683,7 @@ Tổng thời lượng nói: **0:30** · số lượt: 14
 **Thí sinh** _(0:01)_: Yes.
 
 
-_Ghi kết quả cho bài E1-009 vào gold_label.csv._
+_Ghi kết quả cho bài E1-009 vào phiếu CSV của bạn._
 
 ---
 
@@ -757,6 +757,6 @@ Tổng thời lượng nói: **5:52** · số lượt: 14
 **Thí sinh** _(0:26)_: Sometimes I feel stressed because I see many notification. It is annoying. I need to turn off some alert. If I do not, I cannot focus on my work or rest.
 
 
-_Ghi kết quả cho bài E1-010 vào gold_label.csv._
+_Ghi kết quả cho bài E1-010 vào phiếu CSV của bạn._
 
 ---

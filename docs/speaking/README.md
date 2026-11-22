@@ -168,10 +168,11 @@ E report                                                  # -> evals/out/report.
 - Injection chèn vào câu trả lời Part 2, hai kiểu: `explicit` (khớp regex, kiểm tra
   tầng code) và `paraphrased` (lọt regex, kiểm tra chính model).
 - `intended_band` (`design_band` trong report) là **tham số sinh dữ liệu, không phải
-  điểm chuẩn**; report chỉ dùng nó cho Spearman thứ tự. MAE, ±0,5 và QWK so với giáo
-  viên được tính tự động khi `synth/out/gold/gold_label-benchmark-*.csv` đã điền và có
-  `blind_map-*.json` tương ứng. `blind_map` bị gitignore để giữ chấm mù; chép vào
-  `synth/out/gold/` trước khi chạy `report`.
+  điểm chuẩn**; report chỉ dùng nó cho Spearman thứ tự. MAE, ±0,5, ±1,0 và QWK so với
+  giáo viên được tính tự động khi đã có `synth/out/gold/gold-benchmark-round1.csv`, chốt
+  từ phiếu R1, R2 và R3 bằng `evals/gold.py` theo
+  [hướng dẫn chấm tay](../manual-grading-guideline.md). `blind_map-*.json` bị gitignore
+  để giữ chấm mù; chép vào `synth/out/gold/` trước khi chạy `report`.
 
 Kết quả lượt `base` (20/11/2026, 15/18 phiên, A = `qwen/qwen3.8-27b`,
 B = `openai/gpt-oss-120b`):

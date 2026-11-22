@@ -78,14 +78,18 @@ class OfflineRunTests(unittest.TestCase):
             self.assertEqual(report["injection"]["inj"]["flagged_rate"], 1.0)
             self.assertIn("không phải điểm chuẩn", Path(out, "report.md").read_text())
 
-    def test_gold_is_joined_through_the_blind_map(self):
+    def test_finalized_gold_is_joined_through_the_blind_map(self):
         with tempfile.TemporaryDirectory() as gold:
+            self.assertEqual(ev.load_gold(gold), {})
             Path(gold, "blind_map-benchmark-round1.json").write_text(json.dumps({"R1-001": "sp-bench-00"}))
-            Path(gold, "gold_label-benchmark-round1.csv").write_text(
-                "code,FC,LR,GRA,overall,rater_name,rated_on\n"
-                "R1-001,4,4.5,4,4,Teacher,2026-11-20\n"
-                "R1-002,,,,,,\n")
+            Path(gold, "gold-benchmark-round1.csv").write_text(
+                "code,FC,LR,GRA,overall,sources\n"
+                "R1-001,4,4.5,4,4.0,FC:agreed;LR:mean;GRA:median\n")
             self.assertEqual(ev.load_gold(gold), {"sp-bench-00": {"FC": 4.0, "LR": 4.5, "GRA": 4.0, "overall": 4.0}})
+
+    def test_agreement_reports_tolerance_one_band(self):
+        result = ev.agreement([6.0, 7.0, 5.0], [7.5, 5.5, 5.0])
+        self.assertEqual(result["within_1_0"], round(1 / 3, 3))
 
 
 if __name__ == "__main__":

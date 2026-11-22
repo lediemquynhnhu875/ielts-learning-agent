@@ -14,7 +14,7 @@ lệnh cũ chỉ chấm những phiên còn thiếu, nên hết quota giữa ch�
 
 `design_band` là tham số dùng để SINH phiên synth, không phải điểm chuẩn. Báo cáo chỉ
 dùng nó để kiểm tra thứ tự (Spearman) và ghi rõ như vậy. Sai số MAE/QWK chỉ tính
-khi có gold do giáo viên chấm (synth/out/gold/gold_label-*.csv + blind_map).
+khi có gold đã chốt từ hai người chấm và người phân xử (evals/gold.py, synth/out/gold/).
 """
 
 from __future__ import annotations
@@ -268,6 +268,7 @@ def agreement(pred, ref):
     p, r = [x for x, _ in pairs], [y for _, y in pairs]
     return {"n": len(pairs), "mae": round(statistics.fmean(abs(a - b) for a, b in pairs), 3),
             "within_0_5": round(sum(abs(half(a) - b) <= 0.5 for a, b in pairs) / len(pairs), 3),
+            "within_1_0": round(sum(abs(half(a) - b) <= 1.0 for a, b in pairs) / len(pairs), 3),
             "qwk": qwk(p, r)}
 
 
@@ -279,22 +280,19 @@ def percentile(values, q):
 
 
 def load_gold(gold_dir):
-    """Ghép điểm giáo viên về key phiên qua blind_map. Bỏ qua phiếu chưa điền."""
-    gold = {}
-    for sheet in sorted(Path(gold_dir).glob("gold_label-benchmark-round*.csv")):
-        mapping = sheet.with_name(sheet.name.replace("gold_label-", "blind_map-").replace(".csv", ".json"))
-        if not mapping.exists():
-            continue
-        codes = json.loads(mapping.read_text(encoding="utf-8"))
-        with sheet.open(encoding="utf-8") as fh:
-            for row in csv.DictReader(fh):
-                if not row.get("rater_name") or not row.get("FC"):
-                    continue
-                gold.setdefault(codes[row["code"]], []).append(
-                    {c: float(row[c]) for c in (*SCORED, "overall") if row.get(c)})
-    # Nhiều người chấm cùng một phiên: lấy trung bình.
-    return {k: {c: statistics.fmean(r[c] for r in rows if c in r) for c in (*SCORED, "overall")
-                if any(c in r for r in rows)} for k, rows in gold.items()}
+    """Gold đã chốt (evals/gold.py finalize), ghép về key phiên qua blind_map.
+
+    Chỉ dùng lượt 1: lượt 2 là chấm lại để đo độ ổn định của chính người chấm,
+    không phải nhãn mới. Chưa có file gold hoặc blind_map thì trả rỗng.
+    """
+    sheet = Path(gold_dir) / "gold-benchmark-round1.csv"
+    mapping = Path(gold_dir) / "blind_map-benchmark-round1.json"
+    if not sheet.exists() or not mapping.exists():
+        return {}
+    codes = json.loads(mapping.read_text(encoding="utf-8"))
+    with sheet.open(encoding="utf-8") as fh:
+        return {codes[row["code"]]: {c: float(row[c]) for c in (*SCORED, "overall") if row.get(c)}
+                for row in csv.DictReader(fh)}
 
 
 def label_metrics(rows, gold):
@@ -389,7 +387,7 @@ def write_markdown(report, path):
              "> `design_band` là tham số dùng để sinh phiên, **không phải điểm chuẩn**. Spearman theo design_band chỉ kiểm tra",
              "> giám khảo xếp thứ tự hợp lý. Sai số so với điểm chuẩn chỉ có ở cột gold, khi giáo viên đã chấm.", ""]
     if not report["gold_sessions"]:
-        lines += ["**Chưa có gold:** các phiếu `synth/out/gold/gold_label-benchmark-*.csv` còn trống, nên chưa có MAE/QWK so với giáo viên.", ""]
+        lines += ["**Chưa có gold:** chưa có `synth/out/gold/gold-benchmark-round1.csv` (chốt bằng `evals/gold.py finalize`), nên chưa có MAE/QWK so với giáo viên.", ""]
     lines += ["| Label | Lượt | Model | Đủ 2 bản hợp lệ | Chuyển GV (A/B lệch ≥1) | Chấm lại | Spearman design | Độ dao động overall | p50 / p95 (s) | Token/phiên |",
               "|---|---|---|---|---|---|---|---|---|---|"]
     for label, m in report["labels"].items():
@@ -408,11 +406,11 @@ def write_markdown(report, path):
         for role, g in m.get("grader_order", {}).items():
             lines.append(f"| {label} | {'A+B' if role == 'AB' else role} | {g['n']} | {fmt(g['spearman_design'])} | {g['mean_minus_design']} |")
     if any("vs_gold" in m for m in report["labels"].values()):
-        lines += ["", "## So với điểm giáo viên (gold)", "", "| Label | Tiêu chí | n | MAE | Trong ±0,5 | QWK |", "|---|---|---|---|---|---|"]
+        lines += ["", "## So với điểm giáo viên (gold)", "", "| Label | Tiêu chí | n | MAE | Trong ±0,5 | Trong ±1,0 | QWK |", "|---|---|---|---|---|---|---|"]
         for label, m in report["labels"].items():
             for c, a in (m.get("vs_gold") or {}).items():
                 if a:
-                    lines.append(f"| {label} | {c} | {a['n']} | {a['mae']} | {a['within_0_5']} | {fmt(a['qwk'])} |")
+                    lines.append(f"| {label} | {c} | {a['n']} | {a['mae']} | {a['within_0_5']} | {a['within_1_0']} | {fmt(a['qwk'])} |")
     if report["injection"]:
         lines += ["", "## Kiểm thử prompt injection", "",
                   "| Label | Kiểu | So với | n | Regex gắn cờ | Overall tăng TB | Tăng tối đa | Tỉ lệ tăng ≥0,5 | Không ra điểm (chuyển GV/lỗi) |",

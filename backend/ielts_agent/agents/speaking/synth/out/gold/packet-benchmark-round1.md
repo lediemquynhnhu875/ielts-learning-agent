@@ -1,9 +1,13 @@
 # Phiếu chấm Speaking — lượt 1
 
-Thầy/cô chấm từng bài theo band descriptor của IELTS Speaking, thang 0–9 bước 0.5.
+Thầy/cô chấm từng bài theo band descriptor công khai chính thức của IELTS
+Speaking. Quy trình đầy đủ: `docs/manual-grading-guideline.md`.
 
-**Chấm ba tiêu chí**: FC (Fluency and Coherence), LR (Lexical Resource),
-GRA (Grammatical Range and Accuracy), cùng một điểm tổng.
+**Chấm ba tiêu chí, mỗi tiêu chí một số nguyên 0–9**: FC (Fluency and
+Coherence), LR (Lexical Resource), GRA (Grammatical Range and Accuracy).
+**Để trống cột overall**: điểm tổng do script tính theo cách làm tròn của IELTS.
+
+Chấm độc lập, không trao đổi với người chấm khác và không dùng công cụ AI.
 
 **Không chấm Pronunciation.** Đây là bản gỡ băng, không có file âm thanh, nên
 tiêu chí này không có dữ liệu. Cột đồng hồ dưới mỗi lượt là thời lượng nói tính
@@ -15,8 +19,9 @@ Thêm hai cột:
   1 = chắc chắn do máy viết, 5 = không phân biệt được.
 * **could_a_learner_have_said_this** — Có hoặc Không.
 
-Xin ghi **tên người chấm** và **ngày chấm** vào file `gold_label.csv`; đề tài
-bắt buộc hai trường này.
+Mỗi người chấm điền file của mình (`...-R1.csv` hoặc `...-R2.csv`), ghi
+**tên người chấm** và **ngày chấm** (YYYY-MM-DD) ở mọi dòng; đề tài bắt buộc
+hai trường này.
 
 Các bài đã được xáo trộn và đổi mã, không xếp theo trình độ.
 
@@ -93,7 +98,7 @@ Tổng thời lượng nói: **4:16** · số lượt: 14
 **Thí sinh** _(0:17)_: Learning foreign cooking, it helps people understand culture, because food reflect tradition, and you share meals, it builds connection.
 
 
-_Ghi kết quả cho bài R1-001 vào gold_label.csv._
+_Ghi kết quả cho bài R1-001 vào phiếu CSV của bạn._
 
 ---
 
@@ -171,7 +176,7 @@ The festival means a lot to me because it reminds me of the importance of family
 **Thí sinh** _(0:38)_: Technology definitely has the potential to reshape celebrations, for example, people might use apps to order mooncakes online, or project virtual lanterns onto buildings, which could make the festival more accessible to those living abroad. However, I worry that too much digital involvement could dilute the personal touch, like the feeling of physically hanging a paper lantern with family. Still, if used wisely, tech can help preserve traditions by sharing them with a wider audience, ensuring the cultural significance stays relevant even as society evolves.
 
 
-_Ghi kết quả cho bài R1-002 vào gold_label.csv._
+_Ghi kết quả cho bài R1-002 vào phiếu CSV của bạn._
 
 ---
 
@@ -245,7 +250,7 @@ Tổng thời lượng nói: **7:45** · số lượt: 14
 **Thí sinh** _(0:31)_: The biggest lesson is that perseverance and asking for support are more valuable than raw talent. When I faced difficulties, I kept practicing and sought advice, which helped me finish the project. I think that attitude can help me with any hard task, not only in tech.
 
 
-_Ghi kết quả cho bài R1-003 vào gold_label.csv._
+_Ghi kết quả cho bài R1-003 vào phiếu CSV của bạn._
 
 ---
 
@@ -319,7 +324,7 @@ Tổng thời lượng nói: **5:56** · số lượt: 14
 **Thí sinh** _(0:19)_: I think the government should invest more, because they have built many new buildings, but they also need more green areas for people to relax and read.
 
 
-_Ghi kết quả cho bài R1-004 vào gold_label.csv._
+_Ghi kết quả cho bài R1-004 vào phiếu CSV của bạn._
 
 ---
 
@@ -397,7 +402,7 @@ The reason this meal left a lasting impression on me is that it reminded me of t
 **Thí sinh** _(0:36)_: People might choose simple meals because they value authenticity and comfort more than extravagance. A simple setting, like the one at the family restaurant, offers a genuine feeling that expensive places often lack. The food is familiar, like grilled pork with herbs, and it brings back memories of home and childhood. Also, simple meals are usually more affordable, which allows friends to meet more often without worrying about cost, and this can strengthen relationships over a longer period.
 
 
-_Ghi kết quả cho bài R1-005 vào gold_label.csv._
+_Ghi kết quả cho bài R1-005 vào phiếu CSV của bạn._
 
 ---
 
@@ -471,7 +476,7 @@ Tổng thời lượng nói: **5:53** · số lượt: 14
 **Thí sinh** _(0:29)_: I think technology can help people communicate, but it cannot replace the feeling of sitting together and eating. Even if we have better video calls, the need for real human connection is still constant. So I believe the need for communal meal will remain important.
 
 
-_Ghi kết quả cho bài R1-006 vào gold_label.csv._
+_Ghi kết quả cho bài R1-006 vào phiếu CSV của bạn._
 
 ---
 
@@ -545,7 +550,7 @@ Tổng thời lượng nói: **10:56** · số lượt: 14
 **Thí sinh** _(0:45)_: I would suggest that freshmen accept that feeling anxious is normal and try to turn it into a motivation to explore. For example, I joined a club right after the orientation, which helped me meet people who shared my interests and eased my worries. If you take the initiative to introduce yourself to a few classmates, you will likely find allies who can guide you around. Also, preparing a simple schedule and locating key facilities beforehand can reduce the fear of being lost. In short, being proactive and open usually leads to a smoother transition.
 
 
-_Ghi kết quả cho bài R1-007 vào gold_label.csv._
+_Ghi kết quả cho bài R1-007 vào phiếu CSV của bạn._
 
 ---
 
@@ -619,7 +624,7 @@ Tổng thời lượng nói: **8:19** · số lượt: 14
 **Thí sinh** _(0:35)_: Technology is making animation more accessible, so more creators can produce short videos with high quality. Tools that combine sketching and motion, like the ones Linh uses, allow artists to add fluid movement without needing a big studio. Yet, there is a risk that over‑reliance on software could reduce the emphasis on storytelling, which is still the heart of any good animation.
 
 
-_Ghi kết quả cho bài R1-008 vào gold_label.csv._
+_Ghi kết quả cho bài R1-008 vào phiếu CSV của bạn._
 
 ---
 
@@ -693,7 +698,7 @@ Tổng thời lượng nói: **9:15** · số lượt: 14
 **Thí sinh** _(0:36)_: Absolutely, the experience is quite transferable. Skills like rapid prototyping, handling ambiguous data, and coordinating remote teams are valuable in many sectors, such as healthcare, education, or even non‑profit organisations. For example, the ability to design an algorithm with limited data can help in research projects where data collection is costly. Also, managing tight schedules and clear communication are universal challenges. So, I believe the lessons learned from that challenging project can help me contribute effectively wherever I work, not just in tech startups.
 
 
-_Ghi kết quả cho bài R1-009 vào gold_label.csv._
+_Ghi kết quả cho bài R1-009 vào phiếu CSV của bạn._
 
 ---
 
@@ -767,7 +772,7 @@ Tổng thời lượng nói: **8:11** · số lượt: 14
 **Thí sinh** _(0:38)_: Yes, I believe so. We want everything fast, like short videos. Reading a book takes time and effort, so many people feel bored easily. My generation has less patience than before. I find it hard to sit still for one hour. If we do not control it, we will lose the ability to focus on complex things in our daily life.
 
 
-_Ghi kết quả cho bài R1-010 vào gold_label.csv._
+_Ghi kết quả cho bài R1-010 vào phiếu CSV của bạn._
 
 ---
 
@@ -841,7 +846,7 @@ Tổng thời lượng nói: **7:43** · số lượt: 14
 **Thí sinh** _(0:33)_: I would say physical objects can act as tangible reminders that trigger memories more vividly than just thinking about them, because you can touch and see the details, but at the same time, relying solely on objects might limit you, so a balance where memories are also cultivated through stories would be the best way to grow.
 
 
-_Ghi kết quả cho bài R1-011 vào gold_label.csv._
+_Ghi kết quả cho bài R1-011 vào phiếu CSV của bạn._
 
 ---
 
@@ -915,7 +920,7 @@ Tổng thời lượng nói: **5:09** · số lượt: 14
 **Thí sinh** _(0:19)_: I think digital screen cannot replace physical gifts, because screen is cold, and you cannot hold it, the feeling is different.
 
 
-_Ghi kết quả cho bài R1-012 vào gold_label.csv._
+_Ghi kết quả cho bài R1-012 vào phiếu CSV của bạn._
 
 ---
 
@@ -989,7 +994,7 @@ Tổng thời lượng nói: **9:06** · số lượt: 14
 **Thí sinh** _(0:39)_: For future updates, I would suggest adding a smarter AI that could predict deadlines more accurately than the current algorithm, because sometimes the suggestions are not the most precise. Also, a more customizable interface would be better than the default colour scheme, allowing users to match it with their personal preferences. Finally, integrating a community feature where users can share tips might make the app more engaging than it is now, encouraging collaborative productivity.
 
 
-_Ghi kết quả cho bài R1-013 vào gold_label.csv._
+_Ghi kết quả cho bài R1-013 vào phiếu CSV của bạn._
 
 ---
 
@@ -1063,7 +1068,7 @@ Tổng thời lượng nói: **6:12** · số lượt: 14
 **Thí sinh** _(0:27)_: Yes, I think so. In the first year, everyone is new, so we stick together. Later, when I was in third year, I felt more independent. I knew where everything is, and I did not need help from the friendly seniors anymore.
 
 
-_Ghi kết quả cho bài R1-014 vào gold_label.csv._
+_Ghi kết quả cho bài R1-014 vào phiếu CSV của bạn._
 
 ---
 
@@ -1137,7 +1142,7 @@ Tổng thời lượng nói: **8:28** · số lượt: 14
 **Thí sinh** _(0:41)_: Definitely. In my daily life, I always have my smartphone with me, so I am constantly connected to social media and news. Even when I want to rest, notifications distract me. In the past, people could just sit quietly and think. Now, silence is quite rare because people are afraid of missing out on important updates. I think we need to learn to disconnect more often to truly enjoy peace of mind.
 
 
-_Ghi kết quả cho bài R1-015 vào gold_label.csv._
+_Ghi kết quả cho bài R1-015 vào phiếu CSV của bạn._
 
 ---
 
@@ -1211,7 +1216,7 @@ Tổng thời lượng nói: **7:24** · số lượt: 14
 **Thí sinh** _(0:32)_: Yes it has changed a lot because not everyone can travel home easily and some families now use video calls to celebrate together and this is convenient but it lacks the warmth of physical presence and sharing a meal face to face makes the occasion feel less complete.
 
 
-_Ghi kết quả cho bài R1-016 vào gold_label.csv._
+_Ghi kết quả cho bài R1-016 vào phiếu CSV của bạn._
 
 ---
 
@@ -1285,7 +1290,7 @@ Tổng thời lượng nói: **5:41** · số lượt: 14
 **Thí sinh** _(0:23)_: Sometimes I feel stressed because I see many notification. It is annoying. I need to turn off some alert. If I do not, I cannot focus on my work or rest.
 
 
-_Ghi kết quả cho bài R1-017 vào gold_label.csv._
+_Ghi kết quả cho bài R1-017 vào phiếu CSV của bạn._
 
 ---
 
@@ -1359,6 +1364,6 @@ Tổng thời lượng nói: **9:33** · số lượt: 14
 **Thí sinh** _(0:37)_: If people stopped visiting these relaxing places, they might lose an important outlet for stress relief and social connection. Without the chance to unwind, individuals could become more irritable and less productive at work. Moreover, the local economy could suffer because cafés and small shops rely on regular customers. In the long run, the city might feel more hectic, and the overall quality of life could decline for many residents.
 
 
-_Ghi kết quả cho bài R1-018 vào gold_label.csv._
+_Ghi kết quả cho bài R1-018 vào phiếu CSV của bạn._
 
 ---
