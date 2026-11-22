@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api/errors";
 import { formatTime } from "@/lib/format";
 import { storageGet, storageSet } from "@/lib/storage";
 import { assessWriting, getWritingStatus, type WritingAssessment } from "@/lib/api/writing";
-import { sampleTask1Result, writingTaskInfo, writingTitle, type WritingExercise } from "@/mock-data/writing";
+import { writingTaskInfo, writingTitle, type WritingExercise } from "@/mock-data/writing";
 import { BarChart, ChartLegend, ChartTable } from "./bar-chart";
 import { draftKey, parseDraft, type WritingDraft } from "./draft";
 import { readAttempts, saveAttempt, type SavedResult } from "./saved-result";
@@ -30,24 +30,27 @@ function keepCurrent(list: SavedResult[], current: SavedResult): SavedResult[] {
   return list[0]?.result.attempt_id === current.result.attempt_id ? list : [current, ...list];
 }
 
-async function fetchGrader(): Promise<Grader> {
+async function fetchGrader(task: WritingExercise["task"]): Promise<Grader> {
   try {
     const status = await getWritingStatus();
-    return status.rubric_ready ? { state: "ready" } : { state: "blocked", message: "Hiện chưa chấm được bài Writing." };
+    const ready = task === "task1" ? status.task1_rubric_ready === true : status.rubric_ready;
+    return ready
+      ? { state: "ready" }
+      : { state: "blocked", message: task === "task1" ? "Chưa có rubric Task 1 đã nhập và kiểm tra; bài chưa được chấm." : "Chưa có rubric Task 2 đã nhập và kiểm tra; bài chưa được chấm." };
   } catch (error) {
     return { state: "blocked", message: error instanceof ApiError ? error.message : "Không kiểm tra được bộ chấm." };
   }
 }
 
 /**
- * Màn viết Writing: viết, đang chấm, kết quả, chấm lỗi.
- * Task 2 chấm qua backend Writing (route trung gian). Task 1 chưa có chấm ở backend:
- * nộp bài hiện kết quả mẫu trong `mock-data/writing.ts`, có ghi rõ không phải điểm bài của người học.
+ * Màn viết Writing: cả Task 1 và Task 2 đều đi qua backend Writing.
  */
 export function WritingSession({ exercise, mode }: { exercise: WritingExercise; mode: WritingMode }) {
   const info = writingTaskInfo[exercise.task];
   const title = writingTitle(exercise);
-  const usesBackend = exercise.task === "task2";
+  const chart = exercise.chart;
+  const task1DataReady = exercise.task !== "task1" || chart !== undefined;
+  const usesBackend = true;
 
   const [draft, setDraft] = useState<WritingDraft | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -89,22 +92,22 @@ export function WritingSession({ exercise, mode }: { exercise: WritingExercise; 
     return () => clearInterval(id);
   }, []);
 
-  // Task 2 chấm thật cần rubric ở backend: kiểm tra trước khi cho nộp. Demo và Task 1 không cần.
+  // Chỉ bật nút chấm thật khi backend có rubric đúng loại task.
   const needsCheck = usesBackend && mode === "live";
   useEffect(() => {
     if (!needsCheck) return;
     let cancelled = false;
-    void fetchGrader().then((next) => {
+    void fetchGrader(exercise.task).then((next) => {
       if (!cancelled) setGrader(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [needsCheck]);
+  }, [needsCheck, exercise.task]);
 
   async function recheckGrader() {
     setGrader({ state: "checking" });
-    setGrader(await fetchGrader());
+    setGrader(await fetchGrader(exercise.task));
   }
 
   const remaining = draft ? remainingSeconds(draft.startedAt, now, info.minutes) : info.minutes * 60;
@@ -125,18 +128,18 @@ export function WritingSession({ exercise, mode }: { exercise: WritingExercise; 
   async function submit() {
     if (!draft) return;
     const durationSec = Math.max(0, Math.round((Date.now() - draft.startedAt) / 1000));
-    if (!usesBackend) {
-      // Kết quả mẫu mang mã lượt của bài này để mỗi lần nộp là một lượt riêng.
-      const result = { ...sampleTask1Result.result, attempt_id: draft.attemptId };
-      const saved: SavedResult = { result, essay: sampleTask1Result.essay, sample: true, savedAt: Date.now(), durationSec };
-      setPhase({ name: "result", attempts: keepCurrent(saveAttempt(exercise.id, saved), saved) });
-      setAnnouncement("Đã hiện kết quả mẫu.");
-      return;
-    }
     setPhase({ name: "grading" });
     setAnnouncement("Đang chấm bài.");
     try {
-      const result = await assessWriting({ promptText: exercise.prompt, essayText: draft.text, attemptId: draft.attemptId });
+      const visual = exercise.task === "task1"
+        ? {
+            text: chart
+              ? [`Unit: ${chart.unit}`, `Categories: ${chart.categories.join(", ")}`,
+                 ...chart.series.map((series) => `${series.name}: ${chart.categories.map((category, index) => `${category}=${series.values[index]}`).join(", ")}`)].join("\n")
+              : "",
+          }
+        : undefined;
+      const result = await assessWriting({ task: exercise.task, promptText: exercise.prompt, essayText: draft.text, attemptId: draft.attemptId, ...(visual ? { visual } : {}) });
       if (result.status === "failed") {
         setPhase({ name: "failed", message: result.failure ?? "Chưa chấm được.", result });
         setAnnouncement("Chưa chấm được.");
@@ -187,8 +190,8 @@ export function WritingSession({ exercise, mode }: { exercise: WritingExercise; 
   const ratio = wordRatio(words, info.minWords);
   const savedLine = draft?.savedAt ? `Đã lưu nháp lúc ${formatTime(draft.savedAt)}` : "Nháp tự lưu trên máy này";
   const blockedLine =
-    grader.state === "checking" ? "Đang kiểm tra bộ chấm…" : grader.state === "blocked" ? grader.message : null;
-  const canSubmit = draft !== null && !grading && grader.state === "ready" && words > 0;
+    !task1DataReady ? "Đề Task 1 này chưa có bảng số liệu để chấm." : grader.state === "checking" ? "Đang kiểm tra bộ chấm…" : grader.state === "blocked" ? grader.message : null;
+  const canSubmit = draft !== null && !grading && grader.state === "ready" && words > 0 && task1DataReady;
 
   const header = (
     <WritingHeader
@@ -243,6 +246,16 @@ export function WritingSession({ exercise, mode }: { exercise: WritingExercise; 
           <ClockIcon size={18} className="shrink-0 text-status-rejected" />
           <b className="font-semibold text-status-rejected-text">Hết giờ.</b>
           <span className="text-muted">Bài đã khoá, bấm Nộp bài để chấm.</span>
+        </p>
+      )}
+      {exercise.task === "task1" && (needsCheck || !task1DataReady) && blockedLine && (
+        <p role={grader.state === "blocked" ? "alert" : "status"} className="glass flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-white/60 px-4 py-3 text-center text-sm">
+          <span>{blockedLine}</span>
+          {grader.state === "blocked" && (
+            <button type="button" onClick={recheckGrader} className="font-semibold underline underline-offset-2">
+              Kiểm tra lại
+            </button>
+          )}
         </p>
       )}
       {exercise.task === "task1" ? (

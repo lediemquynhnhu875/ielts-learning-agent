@@ -2,7 +2,7 @@
  * DỮ LIỆU GIẢ LẬP (mock) cho đề Writing, chưa lấy từ backend (backend chưa có API đề).
  * Thời gian, số từ tối thiểu và tiêu chí chấm theo UC-02 trong đề tài.
  * Đề Task 2 lấy từ ví dụ trong đề tài; đề Task 1 và số liệu biểu đồ viết tạm cho giao diện.
- * Kết quả mẫu Task 1 (`sampleTask1Result`) dùng cho màn kết quả Task 1 cho tới khi backend chấm được Task 1.
+ * Kết quả mẫu Task 1 cũ chỉ còn để đọc các fixture UI; WritingSession không dùng fixture này để trả điểm.
  */
 import type { WritingAssessment } from "@/lib/api/writing";
 import type { ContentItemBase } from "./types";
@@ -195,7 +195,7 @@ const judgeB = [
 
 /**
  * KẾT QUẢ MẪU cho màn kết quả Task 1, cùng hình dạng phản hồi của backend Writing (`POST /api/assess`).
- * Không phải điểm chấm bài của người học: backend chưa chấm Task 1 (chờ Người 4).
+ * Fixture cũ cho UI tests, không dùng trong luồng nộp bài hay kết quả người học.
  */
 export const sampleTask1Result: { essay: string; result: WritingAssessment } = {
   essay: sampleTask1Essay,
