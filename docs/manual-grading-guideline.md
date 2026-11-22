@@ -33,6 +33,48 @@ chấm và ngày chấm**. `intended_band` trong dữ liệu synth là tham số
 6. Mỗi dòng phiếu phải có `rater_name` và `rated_on` (YYYY-MM-DD). Thiếu một trong hai
    trường thì dòng đó không được dùng làm gold.
 
+## Chấm trong file nào
+
+Người chấm **đọc bài trong file `.md`** và **ghi điểm vào file `.csv` của mình**; mỗi
+bài có một mã (ví dụ `R1-001`, `W1-004`) xuất hiện ở cả hai file.
+
+### Speaking
+
+Thư mục: `backend/ielts_agent/agents/speaking/synth/out/gold/`
+
+| Đọc bài ở | Số bài | R1 ghi điểm vào | R2 ghi điểm vào |
+| --- | --- | --- | --- |
+| `packet-benchmark-round1.md` | 18 | `gold_label-benchmark-round1-R1.csv` | `gold_label-benchmark-round1-R2.csv` |
+| `packet-edge-round1.md` (không chấm band) | 10 | `gold_label-edge-round1-R1.csv` | `gold_label-edge-round1-R2.csv` |
+| `packet-benchmark-round2.md` (chấm lại sau 7 ngày) | 4 | `gold_label-benchmark-round2-R1.csv` | `gold_label-benchmark-round2-R2.csv` |
+
+### Writing
+
+Thư mục: `ielts_synth/gold/`
+
+| Đọc bài ở | Số bài | R1 ghi điểm vào | R2 ghi điểm vào |
+| --- | --- | --- | --- |
+| `packet-writing-round1.md` | 69 | `gold_label-writing-round1-R1.csv` | `gold_label-writing-round1-R2.csv` |
+| `packet-writing-round2.md` (chấm lại sau 7 ngày) | 14 | `gold_label-writing-round2-R1.csv` | `gold_label-writing-round2-R2.csv` |
+
+### R3
+
+R3 chưa có file khi bắt đầu. Sau khi R1, R2 nộp, điều phối chạy `adjudicate` để sinh
+`adjudication-benchmark-round1.csv` (Speaking) hoặc `adjudication-writing-round1.csv`
+(Writing). R3 đọc bài theo mã trong cùng file `packet-*.md` và điền cột `R3` của từng dòng.
+
+### Cách điền
+
+- **Speaking:** `FC`, `LR`, `GRA` là số nguyên 0–9; `realism_1_5` từ 1 đến 5;
+  `could_a_learner_have_said_this` là Có hoặc Không.
+- **Writing:** `TR`, `CC`, `LR`, `GRA` là số nguyên 0–9; `off_topic`,
+  `memorised_or_copied`, `under_length` là Có hoặc Không.
+- **Cả hai:** để trống `overall`; `notes` khi cần; bắt buộc `rater_name` và `rated_on`
+  (YYYY-MM-DD) ở mọi dòng.
+- Mở `.csv` bằng Excel hoặc Google Sheets. Khi lưu, chọn **CSV UTF-8** để không lỗi
+  tiếng Việt.
+- **Không nhận và không mở** `blind_map-*.json`: đó là bảng giải mã chỉ điều phối giữ.
+
 ## Quy trình
 
 Gold đi qua sáu bước; bài chấm hiệu chỉnh ở bước 2 không được tính vào gold.
@@ -131,10 +173,7 @@ Lưu ý: điểm tổng được làm tròn, nên hai tiêu chí cùng lệch 1 
 lệch đúng 1,0 và cả bài chuyển R3. Ví dụ R1 = 6, 6, 5 (tổng 5,5) và R2 = 7, 6, 6
 (tổng 6,5).
 
-## Phiếu và tên file
-
-Mỗi người chấm điền một file riêng, đặt tên theo vai trò. Phiếu Speaking nằm ở
-`backend/ielts_agent/agents/speaking/synth/out/gold/`, phiếu Writing nằm ở `ielts_synth/gold/`.
+## Cột của từng loại phiếu
 
 | File | Ai điền | Cột |
 | --- | --- | --- |
@@ -147,7 +186,7 @@ Ví dụ một dòng Writing của R1:
 
 ```csv
 code,task,TR,CC,LR,GRA,overall,off_topic,memorised_or_copied,under_length,notes,rater_name,rated_on,round
-W-017,task2,6,6,7,6,,No,No,No,"Đoạn 3 lặp ý đoạn 2",Nguyễn Văn A,2026-11-25,1
+W1-017,task2,6,6,7,6,,Không,Không,Không,"Đoạn 3 lặp ý đoạn 2",Nguyễn Văn A,2026-11-25,1
 ```
 
 `blind_map-*.json` (bảng giải mã mã bài sang bài thật) **chỉ điều phối giữ**, không gửi
