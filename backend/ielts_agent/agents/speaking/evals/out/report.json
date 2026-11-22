@@ -1,0 +1,63 @@
+{
+ "generated_at": "2026-11-22T10:19:12+00:00",
+ "dataset": "sessions.json",
+ "gold_sessions": 0,
+ "labels": {
+  "base": {
+   "runs": 15,
+   "sessions": 15,
+   "offline": false,
+   "models": [
+    "A:qwen/qwen3.8-27b",
+    "B:openai/gpt-oss-120b"
+   ],
+   "valid_pair_rate": 0.867,
+   "escalation_rate": 0.8,
+   "regrade_rate": 0.533,
+   "final_rate": 0.067,
+   "latency_s": {
+    "p50": 79.61,
+    "p95": 238.73
+   },
+   "tokens_per_session": 17656,
+   "ab_gap": {
+    "FC": {
+     "mean": 0.5,
+     "ge_1": 0.462
+    },
+    "LR": {
+     "mean": 0.462,
+     "ge_1": 0.385
+    },
+    "GRA": {
+     "mean": 0.769,
+     "ge_1": 0.769
+    }
+   },
+   "ab_qwk": {
+    "FC": 0.762,
+    "LR": 0.774,
+    "GRA": 0.688
+   },
+   "grader_order": {
+    "A": {
+     "n": 13,
+     "spearman_design": 0.894,
+     "mean_minus_design": 0.705
+    },
+    "B": {
+     "n": 15,
+     "spearman_design": 0.92,
+     "mean_minus_design": 0.311
+    },
+    "AB": {
+     "n": 13,
+     "spearman_design": 0.921,
+     "mean_minus_design": 0.494
+    }
+   },
+   "design_order_spearman": null
+  }
+ },
+ "injection": {}
+}
