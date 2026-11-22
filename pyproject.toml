@@ -7,7 +7,17 @@ name = "ielts-learning-agent"
 version = "0.1.0"
 description = "UC-04: independently verified IELTS practice generation"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "openai>=1.68,<3", "pydantic>=2.10,<3", "psycopg[binary]>=3.2,<4", "python-dotenv>=1,<2", "httpx>=0.28,<1"]
+dependencies = [
+    "fastapi>=0.115,<1", "uvicorn>=0.34,<1", "openai>=1.68,<3",
+    "pydantic>=2.10,<3", "psycopg[binary]>=3.2,<4", "python-dotenv>=1,<2",
+    "httpx>=0.28,<1", "python-multipart>=0.0.32,<0.1", "groq>=1.7,<2",
+    "numpy>=1.26,<3",
+    # PyAV 19 removes metadata_errors used by faster-whisper 1.2.
+    "av==16.0.1",
+    "langgraph>=1.2,<2", "langgraph-checkpoint-sqlite>=3,<4",
+    "langgraph-checkpoint-postgres==3.2.1",
+    "litellm>=1.60,<2",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "httpx>=0.28,<1"]
@@ -16,28 +26,30 @@ listening-stt = ["azure-cognitiveservices-speech>=1.52,<2"]
 speaking = [
     "fastapi>=0.143,<1",
     "uvicorn>=0.54,<1",
-    "python-multipart>=0.0.32,<0.1",
-    "groq>=1.7,<2",
     "faster-whisper>=1.2,<2",
-    # PyAV 19 bỏ metadata_errors mà faster-whisper 1.2 còn dùng.
-    "av==16.0.1",
     "pdfplumber>=0.11,<1",
     "azure-cognitiveservices-speech>=1.52,<2",
     # Bộ sinh dữ liệu giả lập (agents/speaking/synth) đọc spec.yaml.
     "pyyaml>=6,<7",
     # Workflow chấm điểm có checkpoint và bước giáo viên duyệt (interrupt).
-    "langgraph>=1.2,<2",
-    "langgraph-checkpoint-sqlite>=3,<4",
 ]
 speaking-dev = ["playwright>=1.63,<2"]
+observability = ["langfuse>=3,<4"]
+
+[tool.setuptools.package-dir]
+ielts_agent = "backend/ielts_agent"
+app = "app"
+prototypes = "prototypes"
 
 [tool.setuptools.packages.find]
-where = ["backend"]
-include = ["ielts_agent*"]
+where = ["backend", "."]
+include = ["ielts_agent", "ielts_agent.*", "app", "app.*", "prototypes", "prototypes.writing"]
 
 [tool.setuptools.package-data]
-ielts_agent = ["agents/*/skills/*/SKILL.md", "infrastructure/db/sql/*.sql", "agents/*/web/*"]
+ielts_agent = ["agents/*/skills/*/SKILL.md", "infrastructure/db/sql/*.sql", "infrastructure/db/seeds/*.json", "agents/*/web/*"]
+app = ["demo_dashboard.html", "db/schema.sql", "agents/*/SKILL.md"]
+"prototypes.writing" = ["index.html", "ASSESSMENT_SKILL.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
-pythonpath = ["backend"]
+pythonpath = ["backend", "."]

@@ -1,15 +1,14 @@
-"""Local browser demo for UC-05 and UC-06.
+"""Browser demo for UC-05 and UC-06, hosted with shared PostgreSQL storage.
 
-It uses the real UC-05/UC-06 LangGraph graphs and configured LLM, with local
-demo data and checkpoint adapters instead of PostgreSQL.
+It uses the real UC-05/UC-06 LangGraph graphs and configured LLM. Explicit
+directory-based runtime injection remains available for offline adapter tests.
 
 Run from the repository root::
 
     .\\.venv\\Scripts\\python.exe -m app.demo_uc05_uc06
 
-Then visit http://127.0.0.1:8765.  The ``.demo_uc05_uc06`` folder is local
-demo data.  Stop the server with Ctrl+C and run the command again to verify
-that a paused ``thread_id`` can still be resumed.
+Then visit http://127.0.0.1:8765. DATABASE_URL and the shared database migrations
+are required. The shared FastAPI entrypoint serves this UI at /learning.
 """
 from __future__ import annotations
 
@@ -294,12 +293,13 @@ class DemoLLM:
 
 
 class DemoRuntime:
-    def __init__(self, directory: Path, *, llm: Any | None = None) -> None:
+    def __init__(self, directory: Path, *, llm: Any | None = None,
+                 repository=None, cards=None, saver=None) -> None:
         self.directory = directory
         self._injected_llm = llm
-        self.repo = DemoRepository(directory / "domain.json")
-        self.cards = DemoCardStore(directory / "cards.json")
-        self.saver = FileMemorySaver(directory / "langgraph-checkpoints.pkl")
+        self.repo = repository if repository is not None else DemoRepository(directory / "domain.json")
+        self.cards = cards if cards is not None else DemoCardStore(directory / "cards.json")
+        self.saver = saver if saver is not None else FileMemorySaver(directory / "langgraph-checkpoints.pkl")
         settings = Settings.from_env()
         llm = llm if llm is not None else LLMClient(settings)
         self.llm = llm
@@ -315,7 +315,7 @@ class DemoRuntime:
     def overview(self) -> dict[str, Any]:
         plans = [{"id": p.id, "version": p.version, "status": p.status.value, "thread_id": p.review_thread_id, "reject_reason": p.reject_reason} for p in sorted(self.repo.plans.values(), key=lambda x: x.version)]
         cards = [{"id": c.id, "word": c.word, "due_date": str(c.due_date), "interval_days": c.interval_days, "repetitions": c.repetitions} for c in self.cards.get_all_cards(LEARNER_ID)]
-        return {"model": self.model, "plans": plans, "cards": cards, "context_compression": self.context_report(), "checkpoint_file": str((self.directory / "langgraph-checkpoints.pkl").resolve())}
+        return {"model": self.model, "plans": plans, "cards": cards, "context_compression": self.context_report(), "checkpoint_file": getattr(self, "checkpoint_file", str((self.directory / "langgraph-checkpoints.pkl").resolve()))}
 
     def dashboard(self) -> dict[str, Any]:
         entries = list(self.repo.memory.iter_all(LEARNER_ID))
@@ -502,8 +502,183 @@ function quick(text){el('input').value=text;send()}async function restart(){try{
 </script></body></html>'''
 
 
+class DemoService:
+    """Lazy, serialized access to the existing local UC05/UC06 demo runtime.
+
+    Both HTTP entrypoints use this adapter, so plan approval, checkpoints and
+    SRS semantics stay identical when the demo shares the main FastAPI process.
+    """
+
+    def __init__(self, directory: Path | None = None, *, runtime: DemoRuntime | None = None,
+                 database_url: str | None = None, llm=None) -> None:
+        self.directory = directory or (runtime.directory if runtime is not None else
+                                      Path(os.environ.get("PERSONALIZATION_DATA_DIR") or ".demo_uc05_uc06"))
+        self._runtime = runtime
+        self._lock = threading.RLock()
+        self.database_url = database_url
+        self._pg_llm = llm
+        self._pg_state = None
+
+    @property
+    def runtime(self) -> DemoRuntime:
+        with self._lock:
+            if self._runtime is None:
+                if self.database_url:
+                    raise RuntimeError("PostgreSQL runtime must be used inside a request transaction")
+                self._runtime = DemoRuntime(self.directory)
+            return self._runtime
+
+    def close(self) -> None:
+        with self._lock:
+            client = self._pg_llm if self.database_url else (self._runtime.llm if self._runtime else None)
+            if client is not None:
+                flush = getattr(client, "flush", None)
+                if callable(flush):
+                    flush()
+
+    def _rebuild(self) -> None:
+        previous = self.runtime
+        if self._pg_state is not None:
+            self._pg_state.capture(previous)
+            self._runtime = self._pg_state.runtime(self.directory, self._pg_llm)
+            return
+        self.close()
+        self._runtime = DemoRuntime(self.directory, llm=previous._injected_llm)
+
+    def request(self, method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
+        if self.database_url:
+            from app.db.demo_postgres import PostgresDemoState
+            with self._lock, PostgresDemoState.transaction(self.database_url) as state:
+                if self._pg_llm is None:
+                    self._pg_llm = LLMClient(Settings.from_env())
+                self._pg_state = state
+                try:
+                    self._runtime = state.runtime(self.directory, self._pg_llm)
+                    result = self._request(method, path, body)
+                    state.capture(self._runtime)
+                    state.track_threads(result[1])
+                    if method == "POST" and path not in ("/api/uc05/state", "/api/restart", "/api/reset"):
+                        state.payload["modified"] = True
+                    state.save()
+                    return result
+                finally:
+                    self._runtime = None
+                    self._pg_state = None
+        return self._request(method, path, body)
+
+    def _request(self, method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
+        with self._lock:
+            try:
+                if method == "GET":
+                    if path == "/api/overview":
+                        return HTTPStatus.OK, self.runtime.overview()
+                    if path == "/api/dashboard":
+                        return HTTPStatus.OK, self.runtime.dashboard()
+                    return HTTPStatus.NOT_FOUND, {"error": "Not found"}
+                if method != "POST":
+                    return HTTPStatus.NOT_FOUND, {"error": "Not found"}
+                if path not in {
+                    "/api/uc05/start", "/api/uc05/decide", "/api/uc05/state",
+                    "/api/uc06/start", "/api/uc06/answer", "/api/chat",
+                    "/api/attempts/suggest", "/api/cards/generate", "/api/cards/add",
+                    "/api/sentence/grade", "/api/restart", "/api/reset",
+                }:
+                    return HTTPStatus.NOT_FOUND, {"error": "Not found"}
+                return HTTPStatus.OK, self._post(path, body or {})
+            except (KeyError, ValueError, PermissionError) as exc:
+                return HTTPStatus.BAD_REQUEST, {"error": str(exc)}
+            except Exception:  # noqa: BLE001 - preserve the local demo HTTP contract
+                logger.exception("Demo request failed")
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "Chưa thể hoàn thành yêu cầu. Kiểm tra log server để xem chi tiết rồi thử lại."}
+
+    def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        if path == "/api/uc05/start":
+            result = self.runtime.uc05.start(LEARNER_ID)
+        elif path == "/api/uc05/decide":
+            result = self.runtime.uc05.decide(body["thread_id"], LEARNER_ID, accept=bool(body.get("accept")), reason=body.get("reason"))
+        elif path == "/api/uc05/state":
+            thread_id = str(body.get("thread_id", ""))
+            snapshot = self.runtime.uc05._graph.get_state(self.runtime.uc05._config(thread_id))
+            if not snapshot.values or snapshot.values.get("learner_id") != LEARNER_ID:
+                raise ValueError("Không tìm thấy phiên kế hoạch")
+            result = {"thread_id": thread_id, "plan_id": snapshot.values.get("plan_id"),
+                      "next_nodes": list(snapshot.next),
+                      "awaiting_decision": "await_decision" in snapshot.next,
+                      "has_decision": snapshot.values.get("decision") is not None}
+        elif path == "/api/uc06/start":
+            due = self.runtime.uc06.tools.srs_get_due(LEARNER_ID)["cards"]
+            result = self.runtime.uc06.start_session(LEARNER_ID, card_ids=[c["id"] for c in due[:10]], mode=body.get("mode", "recall"))
+        elif path == "/api/uc06/answer":
+            result = self.runtime.uc06.submit_answer(body["thread_id"], LEARNER_ID, body.get("answer", ""))
+        elif path == "/api/chat":
+            result = self.runtime.chat(
+                body.get("message", ""), uc05_thread=body.get("uc05_thread"),
+                uc06_thread=body.get("uc06_thread"),
+            )
+        elif path == "/api/attempts/suggest":
+            result = self.runtime.suggest_attempt_vocabulary(
+                str(body.get("attempt_id", "")), str(body.get("level", "")), str(body.get("selected", "")))
+        elif path == "/api/cards/generate":
+            topic = str(body.get("topic", "")).strip()
+            if not topic or len(topic) > 100:
+                raise ValueError("Vui lòng nhập chủ đề (tối đa 100 ký tự)")
+            result = self.runtime.uc06.card_generation_skill.execute(CardGenerationRequest(
+                learner_id=LEARNER_ID, skill="General", context=f"IELTS vocabulary for {topic}",
+                topic=topic, num_cards=3))
+        elif path == "/api/cards/add":
+            result = self.runtime.uc06.tools.srs_add_card(
+                LEARNER_ID, str(body.get("word", "")), str(body.get("meaning", "")),
+                str(body.get("collocation", "")), str(body.get("example", "")))
+        elif path == "/api/sentence/grade":
+            card = self.runtime.cards.get_card(str(body.get("card_id", "")))
+            sentence = str(body.get("sentence", "")).strip()[:500]
+            if not card or card.learner_id != LEARNER_ID or not sentence:
+                raise ValueError("Hãy chọn một thẻ và nhập câu của bạn.")
+            result_llm = self.runtime.llm.chat(
+                operation="uc06_sentence_exercise", user_id=LEARNER_ID, use_cache=False,
+                messages=build_grade_messages(card.model_dump(),
+                    f"Write a meaningful English sentence using the word '{card.word}'.", sentence),
+                temperature=0, max_tokens=150)
+            grade = parse_grade(result_llm.content)
+            if not grade:
+                raise ValueError("Chưa chấm được câu này, bạn hãy thử lại.")
+            result = {"quality": grade[0], "feedback": grade[1]}
+        elif path == "/api/restart":
+            # Rebuild all adapters from disk, equivalent to a new local process.
+            self._rebuild()
+            thread_id = body.get("thread_id")
+            if body.get("kind") == "uc05":
+                result = self.runtime.uc05._turn(thread_id) if thread_id else {"status": "restarted"}
+            else:
+                result = self.runtime.uc06._turn(thread_id) if thread_id else {"status": "restarted"}
+        elif path == "/api/reset":
+            if self._pg_state is not None:
+                self._pg_state.reset()
+                self._runtime = self._pg_state.runtime(self.directory, self._pg_llm)
+                return {"status": "reset"}
+            directory = self.runtime.directory
+            for filename in ("domain.json", "cards.json", "reviews.json", "langgraph-checkpoints.pkl"):
+                target = directory / filename
+                if target.exists():
+                    target.unlink()
+            self._rebuild()
+            result = {"status": "reset"}
+        else:
+            raise KeyError("Unknown personalization endpoint")
+        return result
+
+
 class Handler(BaseHTTPRequestHandler):
     runtime: DemoRuntime
+    _runtime_lock = threading.RLock()
+
+    @classmethod
+    def service(cls) -> DemoService:
+        with cls._runtime_lock:
+            service = cls.__dict__.get("_service")
+            if service is None or service._runtime is not cls.runtime:
+                service = cls._service = DemoService(runtime=cls.runtime)
+            return service
 
     def log_message(self, *_: Any) -> None:
         return
@@ -524,93 +699,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(encoded)))
             self.end_headers()
             self.wfile.write(encoded)
-        elif self.path == "/api/overview":
-            self._json(HTTPStatus.OK, self.runtime.overview())
-        elif self.path == "/api/dashboard":
-            self._json(HTTPStatus.OK, self.runtime.dashboard())
         else:
-            self._json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+            status, result = self.service().request("GET", self.path)
+            self._json(status, result)
 
     def do_POST(self) -> None:  # noqa: N802
         try:
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length) or b"{}")
-            if self.path == "/api/uc05/start":
-                result = self.runtime.uc05.start(LEARNER_ID)
-            elif self.path == "/api/uc05/decide":
-                result = self.runtime.uc05.decide(body["thread_id"], LEARNER_ID, accept=bool(body.get("accept")), reason=body.get("reason"))
-            elif self.path == "/api/uc05/state":
-                thread_id = str(body.get("thread_id", ""))
-                snapshot = self.runtime.uc05._graph.get_state(self.runtime.uc05._config(thread_id))
-                if not snapshot.values or snapshot.values.get("learner_id") != LEARNER_ID:
-                    raise ValueError("Không tìm thấy phiên kế hoạch")
-                result = {"thread_id": thread_id, "plan_id": snapshot.values.get("plan_id"),
-                          "next_nodes": list(snapshot.next),
-                          "awaiting_decision": "await_decision" in snapshot.next,
-                          "has_decision": snapshot.values.get("decision") is not None}
-            elif self.path == "/api/uc06/start":
-                due = self.runtime.uc06.tools.srs_get_due(LEARNER_ID)["cards"]
-                result = self.runtime.uc06.start_session(LEARNER_ID, card_ids=[c["id"] for c in due[:10]], mode=body.get("mode", "recall"))
-            elif self.path == "/api/uc06/answer":
-                result = self.runtime.uc06.submit_answer(body["thread_id"], LEARNER_ID, body.get("answer", ""))
-            elif self.path == "/api/chat":
-                result = self.runtime.chat(
-                    body.get("message", ""), uc05_thread=body.get("uc05_thread"),
-                    uc06_thread=body.get("uc06_thread"),
-                )
-            elif self.path == "/api/attempts/suggest":
-                result = self.runtime.suggest_attempt_vocabulary(
-                    str(body.get("attempt_id", "")), str(body.get("level", "")), str(body.get("selected", "")))
-            elif self.path == "/api/cards/generate":
-                topic = str(body.get("topic", "")).strip()
-                if not topic or len(topic) > 100:
-                    raise ValueError("Vui lòng nhập chủ đề (tối đa 100 ký tự)")
-                result = self.runtime.uc06.card_generation_skill.execute(CardGenerationRequest(
-                    learner_id=LEARNER_ID, skill="General", context=f"IELTS vocabulary for {topic}",
-                    topic=topic, num_cards=3))
-            elif self.path == "/api/cards/add":
-                result = self.runtime.uc06.tools.srs_add_card(
-                    LEARNER_ID, str(body.get("word", "")), str(body.get("meaning", "")),
-                    str(body.get("collocation", "")), str(body.get("example", "")))
-            elif self.path == "/api/sentence/grade":
-                card = self.runtime.cards.get_card(str(body.get("card_id", "")))
-                sentence = str(body.get("sentence", "")).strip()[:500]
-                if not card or card.learner_id != LEARNER_ID or not sentence:
-                    raise ValueError("Hãy chọn một thẻ và nhập câu của bạn.")
-                result_llm = self.runtime.llm.chat(
-                    operation="uc06_sentence_exercise", user_id=LEARNER_ID, use_cache=False,
-                    messages=build_grade_messages(card.model_dump(),
-                        f"Write a meaningful English sentence using the word '{card.word}'.", sentence),
-                    temperature=0, max_tokens=150)
-                grade = parse_grade(result_llm.content)
-                if not grade:
-                    raise ValueError("Chưa chấm được câu này, bạn hãy thử lại.")
-                result = {"quality": grade[0], "feedback": grade[1]}
-            elif self.path == "/api/restart":
-                # Rebuild all adapters from disk, equivalent to a new local process.
-                self.runtime = type(self).runtime = DemoRuntime(self.runtime.directory, llm=self.runtime._injected_llm)
-                thread_id = body.get("thread_id")
-                if body.get("kind") == "uc05":
-                    result = self.runtime.uc05._turn(thread_id) if thread_id else {"status": "restarted"}
-                else:
-                    result = self.runtime.uc06._turn(thread_id) if thread_id else {"status": "restarted"}
-            elif self.path == "/api/reset":
-                directory = self.runtime.directory
-                for filename in ("domain.json", "cards.json", "reviews.json", "langgraph-checkpoints.pkl"):
-                    target = directory / filename
-                    if target.exists():
-                        target.unlink()
-                self.runtime = type(self).runtime = DemoRuntime(directory, llm=self.runtime._injected_llm)
-                result = {"status": "reset"}
-            else:
-                self._json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
-                return
-            self._json(HTTPStatus.OK, result)
-        except (KeyError, ValueError, PermissionError) as exc:
+            if not isinstance(body, dict):
+                raise ValueError("Body phải là một JSON object.")
+        except (ValueError, json.JSONDecodeError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
-        except Exception:  # noqa: BLE001
-            logger.exception("Demo request failed")
-            self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "Chưa thể hoàn thành yêu cầu. Kiểm tra log server để xem chi tiết rồi thử lại."})
+            return
+        with type(self)._runtime_lock:
+            service = self.service()
+            status, result = service.request("POST", self.path, body)
+            if not service.database_url:
+                type(self).runtime = service.runtime
+            self._json(status, result)
 
 
 def main() -> None:
@@ -618,17 +725,22 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data-dir", type=Path, default=Path(".demo_uc05_uc06"))
     args = parser.parse_args()
-    Handler.runtime = DemoRuntime(args.data_dir.resolve())
+    settings = Settings.from_env()
+    if not settings.database_url:
+        parser.error("DATABASE_URL is required; run the shared migrations first")
+    Handler.runtime = None
+    Handler._service = DemoService(args.data_dir.resolve(), database_url=settings.database_url)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"UC05/UC06 demo: http://127.0.0.1:{args.port}")
-    print(f"Local demo state: {args.data_dir.resolve()}")
-    print(f"LLM model: {Handler.runtime.model}")
+    print("Demo state: shared PostgreSQL")
+    print(f"LLM model: {settings.model}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nDemo stopped. State is kept; run the command again to resume.")
     finally:
         server.server_close()
+        Handler.service().close()
 
 
 if __name__ == "__main__":

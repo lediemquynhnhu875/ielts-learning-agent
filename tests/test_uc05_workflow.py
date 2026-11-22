@@ -6,10 +6,7 @@ import sqlite3
 
 import pytest
 
-try:
-    from fakes_uc05 import make_workflow, repo_with_active_plan
-except ModuleNotFoundError:                      # tests/ is a package in this checkout
-    from tests.fakes_uc05 import make_workflow, repo_with_active_plan
+from app.agents.uc05_study_planner.fake_uc05 import make_workflow, repo_with_active_plan
 
 from app.agents.uc05_study_planner.models import PlanStatus
 

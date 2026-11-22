@@ -18,15 +18,21 @@ Quy tắc giao diện của nhóm: [docs/ui-rules.md](../docs/ui-rules.md).
 
 ## Nối backend
 
-Muốn tạo bài và xem chi tiết bài thật, chạy backend UC-04 theo [docs/uc04.md](../docs/uc04.md) (PostgreSQL bằng Docker, provider và API key, uvicorn ở `127.0.0.1:8000`). Cấu hình trong `.env.local`:
+Muốn tạo bài và xem chi tiết bài thật, chạy backend chung Reading/Listening, Speaking, Writing và kế hoạch học theo [docs/uc04.md](../docs/uc04.md) (PostgreSQL bằng Docker, provider và API key, uvicorn ở `127.0.0.1:8000`). Cấu hình trong `.env.local`:
 
 | Biến | Ý nghĩa |
 |---|---|
 | `BACKEND_URL` | Địa chỉ backend, mặc định `http://127.0.0.1:8000`. |
 | `API_TOKEN` | Trùng với `API_TOKEN` của backend; để trống nếu backend không bật. Chỉ gửi tới backend UC-04. |
-| `SPEAKING_BACKEND_URL` | Địa chỉ agent Speaking, mặc định `http://127.0.0.1:8010`. |
-| `WRITING_BACKEND_URL` | Địa chỉ prototype Writing, mặc định `http://127.0.0.1:8765`. |
+| `SPEAKING_BACKEND_URL` | Để trống để dùng chung `BACKEND_URL`; chỉ điền khi chạy Speaking riêng. |
+| `WRITING_BACKEND_URL` | Để trống để dùng chung `BACKEND_URL`; chỉ điền khi chạy Writing riêng. |
 | `WRITING_MODE` | `live` (mặc định, chấm thật) hoặc `demo` (điểm mô phỏng, chỉ để dev). Server tự đặt `mode` của mỗi lần chấm, trình duyệt không chọn được. |
+
+Chỉ cần chạy `python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000` từ root cho Reading/Listening, Speaking, Writing và kế hoạch học/ôn tập UC-05/UC-06. Nếu `.env.local` cũ có `SPEAKING_BACKEND_URL=http://127.0.0.1:8010`, xóa giá trị đó để dùng server chung. Tương tự, xóa `WRITING_BACKEND_URL=http://127.0.0.1:8765` nếu còn trong `.env.local`, rồi khởi động lại Next.js.
+
+Giao diện kế hoạch học/ôn thẻ hiện nằm tại `http://127.0.0.1:8000/learning`, do backend chung phục vụ trực tiếp; giao diện thi thử Speaking nằm tại `http://127.0.0.1:8000/exam`. Giao diện Writing nằm tại `http://127.0.0.1:8000/writing`. Không cần server Writing hay UC-05/UC-06 riêng. Next.js vẫn chạy tại cổng 3000; sau khi đổi `.env.local`, khởi động lại `npm run dev`. Phần kế hoạch học giữ `demo-learner` và bài làm mẫu, nhưng trạng thái backend được lưu PostgreSQL cùng các module khác; chưa lấy kết quả Reading/Listening hoặc Speaking thật. Các kho `localStorage` của giao diện giữ nguyên chức năng ghi nhớ token/lựa chọn phía trình duyệt.
+
+Chấm Writing live cần cấu hình rubric/model/key ở backend theo [README Writing](../prototypes/writing/README.md). `WRITING_MODE` của frontend giữ chính sách hiện có: mặc định `live`, chỉ giá trị `demo` mới bật mô phỏng. Bản HTML `/writing` có lựa chọn demo/live riêng như prototype.
 
 Các biến này chỉ đọc phía server (không có tiền tố `NEXT_PUBLIC_`), nên token không xuất hiện trên trình duyệt.
 
@@ -35,8 +41,8 @@ Backend không bật CORS, nên trình duyệt gọi qua route trung gian `/api/
 | Tiền tố | Backend | Endpoint cho phép |
 |---|---|---|
 | `exercises`, `attempts`, `traces` | UC-04 (`BACKEND_URL`) | `POST exercises`, `GET exercises/{id}`, `GET exercises/{id}/answers`, `GET traces/{id}`; lượt làm Reading/Listening ([docs/reading-listening-practice.md](../docs/reading-listening-practice.md)): `POST exercises/{id}/attempts`, `GET attempts/{id}`, `PATCH attempts/{id}/answers`, `POST attempts/{id}/submit`; Listening ([lượt người nói](../docs/listening-speaker-turns.md), [audio](../docs/listening-azure-speech.md)): `GET exercises/{id}/listening-turns`, `GET exercises/{id}/audio` (WAV), `GET exercises/{id}/audio/timings` |
-| `speaking` | Agent Speaking (`SPEAKING_BACKEND_URL`) | `GET cue-cards`, `GET capabilities`, `POST sessions`, `GET sessions/{id}`, `POST sessions/{id}/actions`, `text`, `voice` (multipart, tối đa 24 MB), `assessment`, `GET sessions/{id}/audio/{answerId}` (nhị phân), `GET sessions/{id}/export` |
-| `writing` | Prototype Writing (`WRITING_BACKEND_URL`) | `GET status`, `POST assess` |
+| `speaking` | Server chung (`BACKEND_URL`, ghi đè bằng `SPEAKING_BACKEND_URL` nếu có) | `GET cue-cards`, `GET capabilities`, `POST sessions`, `GET sessions/{id}`, `POST sessions/{id}/actions`, `text`, `voice` (multipart, tối đa 24 MB), `assessment`, `GET sessions/{id}/audio/{answerId}` (nhị phân), `GET sessions/{id}/export` |
+| `writing` | Server chung (`BACKEND_URL`, ghi đè bằng `WRITING_BACKEND_URL` nếu có) | `GET status`, `POST assess` |
 
 Cố ý không mở: các `POST` tạo và kiểm chứng audio Listening (API biên soạn, dùng secret của server), `teacher-review` của Speaking (backend chưa kiểm quyền, mở khi có đăng nhập) và các endpoint tài liệu không có màn nhận (tra rubric, transcribe, samples, weakness-profile, attempt-audio, database-schema).
 
@@ -135,6 +141,6 @@ API key OpenAI/DeepSeek chỉ ở backend; `API_TOKEN` chỉ ở server của Ne
 
 ## Speaking trong UI nhóm
 
-Từ Kho đề chọn Speaking đã phát hành (ví dụ `/exercises/sp-002`). Toàn bộ phiên nằm trong AppShell Next.js; agent ở cổng 8010 chỉ nhận API qua `/api/backend/speaking/...`. Luyện chữ dùng `kind=practice`; thi thử chỉ ghi âm. Part 2 có thời gian chuẩn bị và ghi chú local. Phiên được lưu theo thẻ đề trong localStorage và mở lại bằng API sau reload. Transcript chỉ hiện khi phiên đã kết thúc. Kết quả hiển thị band A/B và dẫn chứng có thể bấm để tô sáng theo Unicode code points. Người học không có nút force regrade.
+Từ Kho đề chọn Speaking đã phát hành (ví dụ `/exercises/sp-002`). Toàn bộ phiên nằm trong AppShell Next.js; agent trên backend chung cổng 8000 nhận API qua `/api/backend/speaking/...`. Luyện chữ dùng `kind=practice`; thi thử chỉ ghi âm. Part 2 có thời gian chuẩn bị và ghi chú local. Phiên được lưu theo thẻ đề trong localStorage và mở lại bằng API sau reload. Transcript chỉ hiện khi phiên đã kết thúc. Kết quả hiển thị band A/B và dẫn chứng có thể bấm để tô sáng theo Unicode code points. Người học không có nút force regrade.
 
 Ghi âm dùng MediaRecorder, giải phóng track micro và object URL khi rời màn; cho nghe thử trước khi gửi, hoặc chọn audio tối đa 24 MB. Góp ý phát âm Azure cần đồng ý riêng. Màn `/reviews` vẫn mock; proxy chưa mở API duyệt giáo viên.

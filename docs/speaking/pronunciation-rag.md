@@ -16,10 +16,12 @@ Kết quả `analysis.pronunciation` gồm status/provider/locale/mode, scores 0
 
 ## Cấu hình và chạy
 
+Khởi động PostgreSQL bằng `docker compose up -d --wait`. Entrypoint chung bên dưới phục vụ cả Reading/Listening và Speaking trên cổng 8000.
+
 ```bash
 python -m pip install -e '.[speaking,dev]'
 .venv/bin/python -m ielts_agent.agents.speaking.ingest_rubric
-.venv/bin/python -m uvicorn ielts_agent.agents.speaking.server:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Điền `.env` bằng trình soạn thảo, không đặt key trong frontend hoặc file JSON xuất:

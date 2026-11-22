@@ -14,7 +14,6 @@ from psycopg.rows import dict_row
 
 from psycopg.types.string import TextLoader
 
-psycopg.adapters.register_loader("uuid", TextLoader)
 from app.agents.uc05_study_planner.models import (
     LearnerGoal,
     MemoryEntry,
@@ -70,7 +69,9 @@ class PostgresWeaknessMemoryStore:
         self._database_url = database_url
 
     def _connect(self):  # noqa: ANN202
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+        connection = psycopg.connect(self._database_url, row_factory=dict_row)
+        connection.adapters.register_loader("uuid", TextLoader)
+        return connection
 
     @staticmethod
     def _entry(row: dict) -> MemoryEntry:
@@ -270,7 +271,9 @@ class PostgresSRSCardStore:
         self._database_url = database_url
 
     def _connect(self):  # noqa: ANN202
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+        connection = psycopg.connect(self._database_url, row_factory=dict_row)
+        connection.adapters.register_loader("uuid", TextLoader)
+        return connection
 
     @staticmethod
     def _card(row: dict) -> SRSCard:
@@ -370,7 +373,9 @@ class PostgresStudyPlannerRepository:
         self.memory = PostgresWeaknessMemoryStore(database_url)
 
     def _connect(self):  # noqa: ANN202
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+        connection = psycopg.connect(self._database_url, row_factory=dict_row)
+        connection.adapters.register_loader("uuid", TextLoader)
+        return connection
 
     def load_goal(self, learner_id: str) -> LearnerGoal:
         with self._connect() as connection:

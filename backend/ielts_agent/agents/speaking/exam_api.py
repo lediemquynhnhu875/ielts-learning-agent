@@ -1,6 +1,7 @@
 """Local exam API. Session UUIDs are private capability URLs, not user accounts."""
 
 from copy import deepcopy
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from hmac import compare_digest
 import json
@@ -27,7 +28,17 @@ from ielts_agent.agents.speaking.planning import weakness_profile
 from ielts_agent.agents.speaking.workflow import workflow_for
 
 
-store = SessionStore()
+from ielts_agent.core.config import Settings
+from ielts_agent.infrastructure.db.speaking import PostgresSessionStore
+
+# The standalone entrypoint uses PostgreSQL too. Tests may explicitly inject
+# SessionStore(path); no runtime connection error falls back to local storage.
+store = PostgresSessionStore(Settings.from_env().database_url)
+request_store = ContextVar("speaking_session_store", default=None)
+
+
+def _store():
+    return request_store.get() or store
 
 # Assets are stamped with their own mtime, so a reloaded page can never keep
 # running a script the browser cached before an edit.
@@ -96,18 +107,18 @@ class AudioPreference(BaseModel):
 
 
 def grading_workflow():
-    """LangGraph grading workflow whose checkpoints sit next to the session store.
+    """LangGraph grading workflow using the active session store's database.
 
     grade_session is looked up at call time so the graph always runs the grader
     this module exposes, including a stub patched in by tests.
     """
-    return workflow_for(store.path.with_name("grading-workflow.sqlite3"),
+    return workflow_for(_store().workflow_target,
                         lambda session, answers: grade_session(session, answers), resolve_assessment)
 
 
 def read(db, session_id):
     try:
-        return store.read(db, session_id)
+        return _store().read(db, session_id)
     except KeyError:
         raise HTTPException(404, "Không tìm thấy phiên thi.") from None
 
@@ -143,14 +154,14 @@ def checked(db, session_id, version, question_id=None):
 
 
 def snapshot(db, state):
-    answers = store.answers(db, state["session_id"])
-    return {"session": store.public(state),
+    answers = _store().answers(db, state["session_id"])
+    return {"session": _store().public(state),
             "answers": [public_answer(a, state, i) for i, a in enumerate(answers, 1)],
             "capabilities": capabilities()}
 
 
 def commit_answer(session_id, request_id, version, question_id, text, analysis, audio=None, mime=None):
-    with store.connection() as db:
+    with _store().connection() as db:
         duplicate = db.execute("SELECT content FROM answers WHERE session_id=? AND request_id=?", (session_id, request_id)).fetchone()
         if duplicate:
             prior = json.loads(duplicate[0])
@@ -173,7 +184,7 @@ def commit_answer(session_id, request_id, version, question_id, text, analysis, 
         advance(state, content)
         state["version"] += 1
         db.execute("INSERT INTO answers VALUES (?,?,?,?,?,?)", (answer_id, session_id, request_id, json.dumps(content, ensure_ascii=False), audio if state["save_audio"] else None, mime if state["save_audio"] else None))
-        store.write(db, state)
+        _store().write(db, state)
         return snapshot(db, state)
 
 
@@ -249,34 +260,34 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
         if body.topic_id not in {card["id"] for card in CUE_CARDS}:
             raise HTTPException(422, "Cue card không tồn tại.")
         mock_session_id = str(body.mock_session_id)
-        with store.connection() as db:
+        with _store().connection() as db:
             existing = db.execute("SELECT session_id FROM uc09_links WHERE mock_session_id=?", (mock_session_id,)).fetchone()
             if existing:
                 return {"id": existing[0]}
             state = make_session("voice", body.topic_id, False, kind="mock", thread_id=mock_session_id)
             state["uc09_mock_session_id"] = mock_session_id
-            store.write(db, state)
+            _store().write(db, state)
             db.execute("INSERT INTO uc09_links VALUES (?,?)", (mock_session_id, state["session_id"]))
             return {"id": state["session_id"]}
 
     @app.get("/api/uc09/sessions/{session_id}")
     def get_linked_session(session_id: UUID, authorization: str | None = Header(default=None)):
         require_token(authorization, "UC09_SPEAKING_TOKEN")
-        with store.connection() as db:
+        with _store().connection() as db:
             return linked_summary(db, str(session_id))
 
     @app.post("/api/uc09/sessions/{session_id}/assessment")
     def assess_linked_session(session_id: UUID, authorization: str | None = Header(default=None)):
         require_token(authorization, "UC09_SPEAKING_TOKEN")
         session_id = str(session_id)
-        with store.connection() as db:
+        with _store().connection() as db:
             current = linked_summary(db, session_id)
             if not current["submitted"] or current["review_pending"] or current["band"] is not None:
                 return current
         result = assess_session(session_id)
         if not result["graders"] or result.get("retryable"):
             raise HTTPException(503, "Chưa chấm được Speaking. Hãy thử lại sau.")
-        with store.connection() as db:
+        with _store().connection() as db:
             return linked_summary(db, session_id)
 
     @app.post("/api/exam/sessions", status_code=201)
@@ -289,29 +300,29 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
             raise HTTPException(422, str(refusal)) from None
         state = make_session(body.mode, body.topic_id, body.save_audio,
                              str(body.learner_id) if body.learner_id else None, body.kind, body.thread_id)
-        with store.connection() as db:
-            store.write(db, state)
+        with _store().connection() as db:
+            _store().write(db, state)
             return snapshot(db, state)
 
     @app.get("/api/exam/sessions/{session_id}")
     def get_session(session_id: str):
-        with store.connection() as db:
+        with _store().connection() as db:
             return snapshot(db, read(db, session_id))
 
     @app.post("/api/exam/sessions/{session_id}/audio-consent")
     def set_audio_consent(session_id: str, body: AudioConsent):
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
             if not state.get("uc09_mock_session_id") or state["status"] != "in_progress" or state["turns"]:
                 raise HTTPException(409, "Chỉ đặt lựa chọn lưu audio trước câu đầu tiên.")
             state["save_audio"] = body.save_audio
             state["version"] += 1
-            store.write(db, state)
+            _store().write(db, state)
             return snapshot(db, state)
 
     @app.post("/api/exam/sessions/{session_id}/actions")
     def act(session_id: str, body: Action):
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
             if state["version"] != body.version:
                 raise HTTPException(409, "Phiên đã thay đổi; hãy tải lại.")
@@ -346,12 +357,12 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
             else:
                 raise HTTPException(409, "Thao tác không phù hợp trạng thái phiên.")
             state["version"] += 1
-            store.write(db, state)
+            _store().write(db, state)
             return snapshot(db, state)
 
     @app.post("/api/exam/sessions/{session_id}/text")
     def submit_text(session_id: str, body: Answer):
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
             if state["mode"] != "text":
                 raise HTTPException(422, "Phiên voice cần gửi audio.")
@@ -369,7 +380,7 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
                            keep_fillers: bool = Form(False), vocabulary: str = Form("", max_length=400),
                            pronunciation_consent: bool = Form(False)):
         try:
-            with store.connection() as db:
+            with _store().connection() as db:
                 state = read(db, session_id)
                 duplicate = db.execute("SELECT content FROM answers WHERE session_id=? AND request_id=?", (session_id, request_id)).fetchone()
                 if duplicate:
@@ -400,7 +411,7 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
 
     @app.get("/api/exam/sessions/{session_id}/audio/{answer_id}")
     def saved_audio(session_id: str, answer_id: str, download: bool = False):
-        with store.connection() as db:
+        with _store().connection() as db:
             read(db, session_id)
             row = db.execute("SELECT audio,mime FROM answers WHERE id=? AND session_id=?", (answer_id, session_id)).fetchone()
             if not row or row[0] is None:
@@ -416,7 +427,7 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
 
     @app.post("/api/exam/sessions/{session_id}/audio-preference")
     def audio_preference(session_id: str, body: AudioPreference):
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
             if state["mode"] != "voice" or state["status"] == "finished":
                 raise HTTPException(409, "Chỉ đổi lưu audio trong phiên ghi âm chưa kết thúc.")
@@ -424,12 +435,12 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
                 raise HTTPException(409, "Phiên đã thay đổi; hãy tải lại.")
             state["save_audio"] = body.enabled
             state["version"] += 1
-            store.write(db, state)
+            _store().write(db, state)
             return snapshot(db, state)
 
     @app.get("/api/exam/sessions/{session_id}/assessment-history")
     def assessment_history(session_id: str):
-        with store.connection() as db:
+        with _store().connection() as db:
             read(db, session_id)
             return {"history": [{"id": row[0], "created_at": row[1], **json.loads(row[2])}
                                 for row in db.execute("SELECT id,created_at,content FROM grading_history WHERE session_id=? ORDER BY rowid DESC", (session_id,))]}
@@ -437,13 +448,13 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
     @app.post("/api/exam/sessions/{session_id}/assessment")
     def assess(session_id: str, body: AssessmentRequest | None = None):
         force = bool(body and body.force)
-        with store.connection() as db:
+        with _store().connection() as db:
             if read(db, session_id).get("uc09_mock_session_id"):
                 raise HTTPException(403, "Phiên UC-09 được chấm qua hàng đợi thi thử.")
         return assess_session(session_id, force)
 
     def assess_session(session_id, force=False):
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
             if state["status"] != "finished":
                 raise HTTPException(409, "Hoàn thành phiên trước khi chấm.")
@@ -453,12 +464,12 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
             previous = existing[0] if existing else None
             reviewed = db.execute("SELECT content FROM reviews WHERE session_id=?", (session_id,)).fetchone()
             previous_review = reviewed[0] if reviewed else None
-            answers = store.answers(db, session_id)
+            answers = _store().answers(db, session_id)
         # Grading runs as a LangGraph thread. A disagreement leaves that thread
         # paused at teacher_review until /teacher-review resumes it.
         result, workflow = grading_workflow().start(session_id, state, answers)
         result = {**result, "workflow": workflow}
-        with store.connection() as db:
+        with _store().connection() as db:
             existing = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
             if existing and not force:
                 return json.loads(existing[0])
@@ -479,7 +490,7 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
                                      "http_status": [a.get("http_status") for a in g.get("attempts", [])]}
                                     for g in result.get("graders", [])],
                 }
-                store.write(db, state)
+                _store().write(db, state)
                 return {**json.loads(previous), "assessment": state["assessment"], "regrade_failed": True,
                         "message": "Chưa chấm lại thành công; kết quả trước được giữ nguyên.",
                         "last_grading_attempt": state["last_grading_attempt"],
@@ -503,15 +514,15 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
             # that was never actually graded.
             if result["graders"] and not result.get("retryable"):
                 db.execute("INSERT OR REPLACE INTO grading VALUES (?,?)", (session_id, json.dumps(result, ensure_ascii=False)))
-            store.write(db, state)
+            _store().write(db, state)
         return result
 
     @app.get("/api/exam/sessions/{session_id}/weakness-profile")
     def learner_weakness_profile(session_id: str):
         """Derived view for the Planning Agent; it writes nothing by itself."""
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
-            answers = store.answers(db, session_id)
+            answers = _store().answers(db, session_id)
             graded = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
             reviewed = db.execute("SELECT content FROM reviews WHERE session_id=?", (session_id,)).fetchone()
             grading = json.loads(graded[0]) if graded else None
@@ -523,7 +534,7 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
     @app.post("/api/exam/sessions/{session_id}/teacher-review")
     def teacher_review(session_id: str, body: TeacherReview, authorization: str | None = Header(default=None)):
         """Resolve a pending_teacher run; a teacher decision supersedes A/B."""
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
             linked = bool(state.get("uc09_mock_session_id"))
             if linked:
@@ -557,13 +568,13 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
                 resolved = resolve_assessment(assessment, review)
             db.execute("INSERT INTO reviews VALUES (?,?)", (session_id, json.dumps(review, ensure_ascii=False)))
             state["assessment"] = resolved
-            store.write(db, state)
+            _store().write(db, state)
             return {"assessment": resolved, "teacher_review": review, "workflow": grading.get("workflow")}
 
     @app.get("/api/exam/sessions/{session_id}/workflow")
     def grading_workflow_state(session_id: str):
         """LangGraph state of the latest grading run: next node, interrupt and checkpoints."""
-        with store.connection() as db:
+        with _store().connection() as db:
             read(db, session_id)
             graded = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
         thread_id = (json.loads(graded[0]).get("workflow") or {}).get("thread_id") if graded else None
@@ -574,9 +585,9 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
 
     @app.get("/api/exam/sessions/{session_id}/export")
     def export_session(session_id: str):
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
-            answers = store.answers(db, session_id)
+            answers = _store().answers(db, session_id)
             graded = db.execute("SELECT content FROM grading WHERE session_id=?", (session_id,)).fetchone()
             reviewed = db.execute("SELECT content FROM reviews WHERE session_id=?", (session_id,)).fetchone()
             saved_count = db.execute("SELECT count(*) FROM answers WHERE session_id=? AND audio IS NOT NULL", (session_id,)).fetchone()[0]
@@ -586,7 +597,7 @@ def install_exam_routes(app, root, process_audio, suffixes, max_bytes, slots, au
 
     @app.get("/api/exam/sessions/{session_id}/attempt-audio")
     def attempt_audio(session_id: str):
-        with store.connection() as db:
+        with _store().connection() as db:
             state = read(db, session_id)
             rows = db.execute("SELECT audio FROM answers WHERE session_id=? ORDER BY rowid", (session_id,)).fetchall()
             if state["mode"] != "voice" or not rows or any(row[0] is None for row in rows):
