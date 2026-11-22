@@ -30,6 +30,9 @@ speaking = [
     "langgraph-checkpoint-sqlite>=3,<4",
 ]
 speaking-dev = ["playwright>=1.63,<2"]
+# Chấm phát âm miễn phí trên máy: wav2vec2 nhận dạng âm vị + CMUdict (~2 GB cài
+# đặt, model ~1,2 GB tải lần đầu). Không cài thì PR giữ not_assessed như trước.
+speaking-pronunciation = ["torch>=2.4", "transformers>=4.44,<5", "cmudict>=1.0"]
 
 [tool.setuptools.packages.find]
 where = ["backend"]

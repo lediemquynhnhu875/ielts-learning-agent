@@ -3,13 +3,17 @@ window.SpeakingFeedback = {
   configure(prefix, config) {
     const checkbox = document.getElementById(`${prefix}pronunciation-consent`);
     checkbox.disabled = !config?.configured;
-    document.getElementById(`${prefix}pronunciation-config`).textContent = config?.configured
-      ? "Chỉ gửi tới Azure khi chọn ô này và bấm gửi câu trả lời. Feedback 0–100, chưa phải band IELTS."
-      : "Azure chưa được cấu hình trên backend. Vẫn có thể thu âm và lấy transcript.";
+    const local = config?.local?.enabled
+      ? "Phát âm luôn được đo miễn phí trên máy chủ, audio không gửi ra ngoài. "
+      : "";
+    document.getElementById(`${prefix}pronunciation-config`).textContent = local + (config?.configured
+      ? "Chọn ô này nếu muốn gửi thêm tới Azure (0–100, chưa phải band IELTS)."
+      : "Azure chưa được cấu hình trên backend.");
   },
   render(container, result) {
     container.replaceChildren();
     if (!result || result.status === "not_requested") return;
+    if (result.provider === "local_phoneme") return this.renderLocal(container, result);
     const heading = document.createElement("h3"); heading.textContent = "Feedback phát âm · Azure"; container.append(heading);
     if (result.status !== "assessed") {
       const p = document.createElement("p"); p.textContent = ({not_configured: "Azure chưa cấu hình.", unavailable: "Azure chưa xử lý được bản thu. Transcript vẫn được giữ.", no_speech: "Chưa có đủ dữ liệu âm thanh để đánh giá."})[result.status] || "Chưa có kết quả phát âm.";
@@ -36,6 +40,41 @@ window.SpeakingFeedback = {
       const link = document.createElement("a"); link.href = `${chunk.source_url}#page=${chunk.page || 1}`;
       link.target = "_blank"; link.rel = "noopener noreferrer";
       link.textContent = `Tham khảo rubric PR band ${chunk.band} (chưa phải band của bạn) · `; container.append(link);
+    }
+  },
+  renderLocal(container, result) {
+    const heading = document.createElement("h3"); heading.textContent = "Phát âm · đo trên máy"; container.append(heading);
+    if (result.status !== "assessed") {
+      const p = document.createElement("p");
+      p.textContent = ({insufficient_evidence: "Câu trả lời quá ngắn để đo phát âm.", unavailable: "Chưa đo được phát âm cho bản thu này. Transcript vẫn được giữ.", no_speech: "Chưa có đủ lời nói để đo phát âm."})[result.status] || "Chưa có số đo phát âm.";
+      container.append(p); return;
+    }
+    const labels = {phone_accuracy: "Âm đọc đúng", word_accuracy: "Từ rõ", final_consonant_retention: "Giữ âm cuối"};
+    const p = document.createElement("p");
+    p.textContent = Object.entries(labels).map(([key, label]) => {
+      const value = result.scores[key];
+      return `${label}: ${value == null ? "—" : Math.round(value * 100) + "%"}`;
+    }).join(" · ");
+    container.append(p);
+    const note = document.createElement("p"); note.className = "muted";
+    note.textContent = `Số đo từng âm so với từ điển, đã tính ${result.words_scored}/${result.words_total} từ. Không đo trọng âm, ngữ điệu; chưa phải band IELTS.`;
+    container.append(note);
+    if (result.substitutions?.length) {
+      const common = document.createElement("p");
+      common.textContent = "Lỗi âm hay gặp: " + result.substitutions.slice(0, 4)
+        .map(s => `/${s.expected}/ → ${s.heard === "∅" ? "mất âm" : "/" + s.heard + "/"} (${s.example}, ${s.count} lần)`).join("; ");
+      container.append(common);
+    }
+    if (result.mispronounced_words?.length) {
+      const details = document.createElement("details"), summary = document.createElement("summary");
+      summary.textContent = `Từ cần nghe lại (${result.mispronounced_words.length})`; details.append(summary);
+      for (const word of result.mispronounced_words) {
+        const item = document.createElement("p");
+        const time = word.start_s == null ? "" : `${word.start_s.toFixed(2)} s · `;
+        item.textContent = `${time}${word.word}: chuẩn /${word.expected}/, nghe được /${word.heard}/`;
+        details.append(item);
+      }
+      container.append(details);
     }
   }
 };

@@ -1,6 +1,32 @@
 # Tích hợp Pronunciation và RAG
 
-## Phương pháp đã chọn
+## Chấm phát âm miễn phí trên máy (mặc định từ 22/11/2026)
+
+Mỗi câu trả lời voice được đo phát âm bằng `pronunciation_local.py`, chạy hoàn toàn trên máy chủ, không gọi API và không gửi audio ra ngoài, nên không cần người học đồng ý như Azure.
+
+- **Âm nghe được:** model [`facebook/wav2vec2-lv-60-espeak-cv-ft`](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft) (Apache-2.0) nhận dạng chuỗi âm vị; khi giải mã chỉ cho phép âm vị tiếng Anh cộng `o`, `e`, `a` (nguyên âm đơn người Việt hay dùng thay nguyên âm đôi).
+- **Âm chuẩn:** tra [CMUdict](https://github.com/cmusphinx/cmudict) theo từng từ trong transcript STT. Từ có nhiều cách đọc được chọn bằng căn chỉnh hai lượt, nên dạng mạnh như "and" /ænd/ không bị tính lỗi.
+- **So khớp:** Levenshtein có trọng số. Không phạt giọng: bỏ /r/ sau nguyên âm (Anh-Anh), t/d đọc lướt /ɾ/ hoặc /ʔ/, nguyên âm không nhấn đọc thành /ə/, /ʌ/–/ə/, /ɑ/–/ɔ/. Đọc nguyên âm đơn thay nguyên âm đôi (/oʊ/→/o/) phạt nửa lỗi.
+- **Số đo (0–1):** `phone_accuracy`, `phone_error_rate`, `word_accuracy`, `final_consonant_retention`, `acoustic_confidence`; kèm `substitutions` (ví dụ /θ/→/t/), `mispronounced_words` có mốc giây, `coverage`.
+- **Không đo:** trọng âm từ, ngữ điệu, nhịp. Tên riêng, số, tiếng Việt không có trong CMUdict bị bỏ qua (xem `coverage`). Âm chuẩn suy từ transcript STT, nên từ STT nghe nhầm sẽ bị so với sai từ.
+
+Thứ tự: nếu người học chọn gửi Azure và Azure đã cấu hình thì dùng Azure; còn lại dùng bộ đo trên máy. Tắt bằng `SPEAKING_PRONUNCIATION_PROVIDER=off`. Cài: `pip install -e '.[speaking,speaking-pronunciation]'` (torch + transformers ~2 GB, model ~1,2 GB tải lần đầu). Không cài thì PR giữ `not_assessed` như trước.
+
+Trên Mac M-series (MPS), tải model ~5 giây một lần; mỗi câu trả lời 20–30 giây đo trong 1–1,5 giây. Trên 10 bản thu `audio-sample/`, `phone_accuracy` trải từ 0,62 đến 0,94; chưa có điểm PR của giáo viên nên chưa biết các mức này ứng với band nào.
+
+### Band PR: ước lượng, chưa hiệu chỉnh
+
+Khi phiên voice có số đo phát âm cho ít nhất một nửa số câu (`pronunciation_policy=estimate`), giám khảo A và B ước lượng band PR từ số đo + descriptor PR, như cách chấm FC/LR/GRA:
+
+- Không đổi số đo thành band bằng phép tính; giám khảo đối chiếu với descriptor.
+- **Trần 7,0**: band 8–9 đòi hỏi trọng âm, ngữ điệu, nhịp liên tục mà bộ đo không đo được. Validator từ chối PR > 7.
+- Dẫn chứng PR phải trích nguyên văn từ câu trả lời có số đo, ưu tiên đoạn chứa từ đọc chưa rõ.
+- A/B lệch ≥ 1 band ở PR cũng chuyển giáo viên.
+- Hàng PR mang `source=ai_estimate_uncalibrated`, `calibration_status=not_calibrated`; overall voice (gồm PR) cũng là ước lượng.
+
+Chưa đủ số đo thì PR giữ `not_assessed`, overall voice = null như trước.
+
+## Azure (tùy chọn, cần đồng ý)
 
 Dùng **Azure Pronunciation Assessment, unscripted en-US**, cho feedback âm thanh của câu trả lời Speaking. Groq tiếp tục chép nguyên ngôn ngữ người học nói; VAD đo vùng nói/khoảng không nói. Azure nhận PCM mono 16 kHz, dùng continuous recognition cho mọi clip, bao gồm Part 2 trên 30 giây. `reference_text=""`, `enable_miscue=False`; không biến transcript Groq thành bài đọc chuẩn. Prosody bật cho en-US theo khả năng SDK. Locale này là cấu hình công cụ, không phải yêu cầu người học dùng giọng Mỹ.
 
@@ -12,7 +38,7 @@ Kết quả `analysis.pronunciation` gồm status/provider/locale/mode, scores 0
 
 `recognized_text` của Azure chỉ nằm trong segment phục vụ đối chiếu âm thanh. `transcript` / `ANSWER.response` vẫn là nguyên kết quả Groq; không có bước dịch, thay tên trường hoặc sửa câu dựa trên Azure.
 
-**Chưa chuyển native score sang band IELTS.** `ielts_band=null`, `calibration_status=not_calibrated`; `GRADING_CRITERION` PR vẫn band=null/status not_assessed, voice overall=null. Có chấm phát âm ở thang của công cụ, nhưng chưa có band PR tin cậy. RAG PR trả các descriptor tham khảo, không suy ra band người học từ thứ hạng tìm kiếm hoặc điểm Azure. Không chia điểm 100 cho 10.
+**Không chuyển native score sang band IELTS.** `ielts_band=null`, `calibration_status=not_calibrated`. Band PR, nếu có, là ước lượng của giám khảo A/B (mục trên), không phải điểm Azure quy đổi. Có chấm phát âm ở thang của công cụ, nhưng chưa có band PR tin cậy. RAG PR trả các descriptor tham khảo, không suy ra band người học từ thứ hạng tìm kiếm hoặc điểm Azure. Không chia điểm 100 cho 10.
 
 ## Cấu hình và chạy
 

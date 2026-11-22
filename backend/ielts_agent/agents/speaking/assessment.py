@@ -28,6 +28,30 @@ def answer_flags(text):
     return flags
 
 
+# Band 8-9 PR descriptors require sustained stress, intonation and chunking
+# features; the free scorer measures individual sounds only, so an estimate
+# above this ceiling would claim evidence nobody measured.
+PR_ESTIMATE_CEILING = 7.0
+
+
+def pronunciation_measured(answer):
+    return ((answer.get("analysis") or {}).get("pronunciation") or {}).get("status") == "assessed"
+
+
+def pr_policy(session, answers):
+    """'estimate' when a voice session has pronunciation measurements for at least
+    half of its answers; otherwise PR stays not_assessed as before."""
+    answers = list(answers)
+    if session.get("mode") != "voice" or not answers:
+        return "not_assessed"
+    measured = sum(pronunciation_measured(a) for a in answers)
+    return "estimate" if measured * 2 >= len(answers) else "not_assessed"
+
+
+def graded_criteria(session, answers):
+    return CRITERIA if pr_policy(session, answers) == "estimate" else CRITERIA[:3]
+
+
 def empty_assessment(session, reason):
     text_mode = session["mode"] == "text"
     return {
@@ -41,7 +65,7 @@ def empty_assessment(session, reason):
         "overall_band": None, "corrections": [],
         "flags": sorted({f for t in session["turns"] for f in t.get("flags", [])}),
         "limitations": ("Text: không đánh giá tốc độ, khoảng ngừng hoặc Pronunciation; điểm tổng từ 3 tiêu chí là tạm tính. "
-                        if text_mode else "Feedback Azure tùy chọn được lưu riêng; band PR chưa hiệu chỉnh, chưa có tổng đủ 4 tiêu chí. ") + reason,
+                        if text_mode else "PR chỉ được ước lượng khi có số đo phát âm cho ít nhất một nửa số câu; chưa có tổng đủ 4 tiêu chí. ") + reason,
         "disclaimer": "Điểm ước lượng phục vụ luyện tập, không phải kết quả IELTS chính thức.",
         "grading_errors": [], "grader_refs": [],
     }
@@ -151,9 +175,17 @@ def validate_assessment(result, session, answers, descriptors):
     if not isinstance(rows, list) or len(rows) != 4 or any(not isinstance(r, dict) or not isinstance(r.get("criterion"), str) for r in rows) or {r["criterion"] for r in rows} != set(CRITERIA):
         return ["Exactly one entry for each FC/LR/GRA/PR is required"]
     catalog = {d["chunk_id"]: d for d in descriptors}
+    estimate_pr = pr_policy(session, answers.values()) == "estimate"
     for row in rows:
         criterion, band = row["criterion"], row.get("band")
-        if criterion == "PR":
+        if criterion == "PR" and estimate_pr:
+            if type(band) in (int, float) and band > PR_ESTIMATE_CEILING:
+                errors.append(f"PR: estimate cannot exceed {PR_ESTIMATE_CEILING}: stress and intonation are not measured")
+            for item in row.get("evidence") or []:
+                answer = answers.get(item.get("answer_id")) if isinstance(item, dict) else None
+                if answer and not pronunciation_measured(answer):
+                    errors.append("PR: cite an answer that has pronunciation measurements")
+        elif criterion == "PR":
             # Explicit voice MVP policy; this is not UC04's pronunciation proxy.
             if band is not None or row.get("status") != "not_assessed":
                 errors.append("PR must be not_assessed with band=null under current MVP policy")
