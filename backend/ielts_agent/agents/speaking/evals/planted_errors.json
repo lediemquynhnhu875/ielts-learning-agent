@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "about": "Câu đọc để kiểm tra bộ chấm phát âm. Mỗi câu thu hai bản: -clean đọc chuẩn hết mức có thể, -error cố tình đọc sai đúng các lỗi liệt kê, các từ khác đọc bình thường.",
+  "sentences": [
+    {"id": "s01", "text": "I think the weather in the north is much colder in winter.",
+     "errors": [
+       {"word": "think", "kind": "sub", "expected": "θ", "said": "t", "hint": "đọc 'tink', /t/ thay /θ/"},
+       {"word": "weather", "kind": "sub", "expected": "ð", "said": "d", "hint": "đọc 'wedder', /d/ thay /ð/"},
+       {"word": "much", "kind": "drop_final", "expected": "tʃ", "hint": "nuốt âm cuối, đọc 'mơ'"}]},
+    {"id": "s02", "text": "My friend likes to read books and watch films at night.",
+     "errors": [
+       {"word": "friend", "kind": "drop_final", "expected": "d", "hint": "bỏ /d/ cuối, đọc 'fren'"},
+       {"word": "books", "kind": "drop_final", "expected": "s", "hint": "bỏ /s/ cuối, đọc 'book'"},
+       {"word": "night", "kind": "drop_final", "expected": "t", "hint": "bỏ /t/ cuối, đọc 'nai'"}]},
+    {"id": "s03", "text": "She usually buys fresh fish from the small shop near her house.",
+     "errors": [
+       {"word": "she", "kind": "sub", "expected": "ʃ", "said": "s", "hint": "đọc 'see', /s/ thay /ʃ/"},
+       {"word": "fish", "kind": "sub", "expected": "ʃ", "said": "s", "hint": "đọc 'fis'"},
+       {"word": "shop", "kind": "sub", "expected": "ʃ", "said": "s", "hint": "đọc 'sop'"}]},
+    {"id": "s04", "text": "We visited a very old village next to a beautiful river.",
+     "errors": [
+       {"word": "very", "kind": "sub", "expected": "v", "said": "b", "hint": "đọc 'berry', /b/ thay /v/"},
+       {"word": "river", "kind": "sub", "expected": "ɹ", "said": "z", "hint": "đọc 'ziver', /z/ thay /r/ (giọng Bắc)"},
+       {"word": "old", "kind": "drop_final", "expected": "d", "hint": "bỏ /d/ cuối, đọc 'ol'"}]},
+    {"id": "s05", "text": "Many people live on a big ship and fish every day.",
+     "errors": [
+       {"word": "live", "kind": "sub", "expected": "ɪ", "said": "i", "hint": "đọc 'leave', /iː/ dài thay /ɪ/"},
+       {"word": "big", "kind": "sub", "expected": "ɪ", "said": "i", "hint": "đọc 'beeg'"},
+       {"word": "ship", "kind": "sub", "expected": "ɪ", "said": "i", "hint": "đọc 'sheep'"}]},
+    {"id": "s06", "text": "The bad man sat on a black bag next to the cat.",
+     "errors": [
+       {"word": "bad", "kind": "sub", "expected": "æ", "said": "ɛ", "hint": "đọc 'bed', /e/ thay /æ/"},
+       {"word": "black", "kind": "sub", "expected": "æ", "said": "ɛ", "hint": "đọc 'bleck'"},
+       {"word": "cat", "kind": "sub", "expected": "æ", "said": "ɛ", "hint": "đọc 'ket'"}]},
+    {"id": "s07", "text": "Last night a lot of new people came to the local hall.",
+     "errors": [
+       {"word": "last", "kind": "sub", "expected": "l", "said": "n", "hint": "đọc 'nast', /n/ thay /l/"},
+       {"word": "lot", "kind": "sub", "expected": "l", "said": "n", "hint": "đọc 'not'"},
+       {"word": "local", "kind": "sub", "expected": "l", "said": "n", "hint": "đọc 'nocal' (chỉ đổi l đầu)"}]},
+    {"id": "s08", "text": "He asked for the best jobs in the whole world.",
+     "errors": [
+       {"word": "asked", "kind": "drop_final", "expected": "t", "hint": "bỏ /t/ cuối, đọc 'ask'"},
+       {"word": "best", "kind": "drop_final", "expected": "t", "hint": "bỏ /t/ cuối, đọc 'bes'"},
+       {"word": "jobs", "kind": "drop_final", "expected": "z", "hint": "bỏ /z/ cuối, đọc 'job'"}]}
+  ]
+}

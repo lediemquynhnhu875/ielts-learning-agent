@@ -26,6 +26,21 @@ Khi phiên voice có số đo phát âm cho ít nhất một nửa số câu (`p
 
 Chưa đủ số đo thì PR giữ `not_assessed`, overall voice = null như trước.
 
+### Kiểm tra bằng lỗi cài sẵn
+
+[`evals/planted_errors.py`](../../backend/ielts_agent/agents/speaking/evals/planted_errors.py) đo bộ chấm có bắt được lỗi âm hay không, không cần giáo viên chấm. [`planted_errors.json`](../../backend/ielts_agent/agents/speaking/evals/planted_errors.json) có 8 câu, 24 lỗi người Việt hay mắc: /θ/→/t/, /ð/→/d/, /ʃ/→/s/, /v/→/b/, /r/→/z/, /ɪ/→/iː/, /æ/→/e/, /l/→/n/ và bỏ âm cuối. Mỗi người đọc thu mỗi câu hai bản, `<người>/<mã>-clean` và `<người>/<mã>-error`.
+
+```bash
+cd backend
+python -m ielts_agent.agents.speaking.evals.planted_errors script > phieu-thu-am.md   # phiếu thu âm
+python -m ielts_agent.agents.speaking.evals.planted_errors check                      # manifest khớp CMUdict
+python -m ielts_agent.agents.speaking.evals.planted_errors run --audio <thư mục audio>
+```
+
+Báo cáo (`evals/out/planted_errors/report.md`) gồm: tỉ lệ bắt được từ có lỗi cài, tỉ lệ nhận đúng âm sai, tỉ lệ báo nhầm trên từ đọc đúng, theo loại lỗi và theo người, kèm khoảng tin cậy 95%. Âm chuẩn lấy từ câu mẫu, không qua STT, nên chỉ đo phần nhận âm vị.
+
+Chạy thử bằng giọng TTS `say` của macOS (bản lỗi là chữ viết lại theo cách đọc sai, không phải người Việt đọc): bắt 18/24 lỗi (75%), báo nhầm 2/91 từ ở bản chuẩn; /æ/→/e/ chỉ bắt 1/3. Số này chỉ để kiểm tra script, số liệu báo cáo phải lấy từ bản thu của người thật.
+
 ## Azure (tùy chọn, cần đồng ý)
 
 Dùng **Azure Pronunciation Assessment, unscripted en-US**, cho feedback âm thanh của câu trả lời Speaking. Groq tiếp tục chép nguyên ngôn ngữ người học nói; VAD đo vùng nói/khoảng không nói. Azure nhận PCM mono 16 kHz, dùng continuous recognition cho mọi clip, bao gồm Part 2 trên 30 giây. `reference_text=""`, `enable_miscue=False`; không biến transcript Groq thành bài đọc chuẩn. Prosody bật cho en-US theo khả năng SDK. Locale này là cấu hình công cụ, không phải yêu cầu người học dùng giọng Mỹ.
