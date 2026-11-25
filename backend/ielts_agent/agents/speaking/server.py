@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 from io import BytesIO
 import json
 import os
@@ -9,7 +10,7 @@ import time
 
 import av
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from groq import APIConnectionError, APIStatusError, APITimeoutError, AuthenticationError, Groq, RateLimitError
@@ -24,7 +25,7 @@ from ielts_agent.agents.speaking import pronunciation_local
 from ielts_agent.agents.speaking.grading import load_descriptors
 from ielts_agent.agents.speaking.rag import search as rubric_search
 from ielts_agent.agents.speaking.test_whisper import groq_stt_model, transcribe_groq
-from ielts_agent.agents.speaking.exam_api import install_exam_routes, stamped_page
+from ielts_agent.agents.speaking.exam_api import install_exam_routes, request_store, stamped_page
 from ielts_agent.agents.speaking.database import SCHEMA_VERSION, TABLE_MODELS, practice_export
 from pydantic import BaseModel, Field
 from uuid import UUID
@@ -39,7 +40,7 @@ load_dotenv(ROOT / ".env", override=False)
 MAX_BYTES = 24 * 1024 * 1024
 MAX_SECONDS = 180
 SUFFIXES = {".wav", ".m4a", ".mp4", ".webm", ".mp3", ".ogg", ".flac"}
-app = FastAPI(title="Speaking Agent — Practice & Mock Exam", version="0.5.0")
+router = APIRouter(tags=["Speaking"])
 
 
 class Revalidated(StaticFiles):
@@ -53,7 +54,6 @@ class Revalidated(StaticFiles):
 
 
 PAGE_HEADERS = {"Cache-Control": "no-cache"}
-app.mount("/static", Revalidated(directory=PKG / "web"), name="static")
 slots = asyncio.Semaphore(2)
 
 
@@ -64,13 +64,13 @@ class PracticeExport(BaseModel):
     answers: list[dict] = Field(min_length=1, max_length=200)
 
 
-@app.get("/api/speaking/database-schema")
+@router.get("/api/speaking/database-schema")
 def database_schema():
     return {"schema_version": SCHEMA_VERSION,
             "tables": {name: model.model_json_schema() for name, model in TABLE_MODELS.items()}}
 
 
-@app.post("/api/speaking/export")
+@router.post("/api/speaking/export")
 def export_practice(body: PracticeExport):
     try:
         return practice_export(body.model_dump(mode="json", exclude_none=True))
@@ -78,7 +78,6 @@ def export_practice(body: PracticeExport):
         raise HTTPException(422, "Dữ liệu luyện Speaking không đúng contract xuất database.") from error
 
 
-@app.middleware("http")
 async def limit_declared_upload(request: Request, call_next):
     if request.url.path == "/api/transcribe" or request.url.path.endswith("/voice"):
         length = request.headers.get("content-length")
@@ -88,12 +87,12 @@ async def limit_declared_upload(request: Request, call_next):
     return await call_next(request)
 
 
-@app.get("/")
+@router.get("/")
 def index():
     return stamped_page(PKG / "web" / "index.html")
 
 
-@app.get("/api/health")
+@router.get("/api/health")
 def health():
     load_dotenv(ROOT / ".env", override=False)
     return {"status": "ok", "groq_configured": bool(os.environ.get("GROQ_API_KEY")),
@@ -109,7 +108,7 @@ class RubricQuery(BaseModel):
     top_k: int = Field(default=4, ge=1, le=10)
 
 
-@app.post("/api/speaking/rubric/search")
+@router.post("/api/speaking/rubric/search")
 def search_rubric(body: RubricQuery):
     try:
         corpus = load_descriptors()
@@ -119,12 +118,12 @@ def search_rubric(body: RubricQuery):
     return {"status": "ok" if hits else "no_evidence", "method": "bm25_lsa_rrf_feature_rerank", "chunks": hits}
 
 
-@app.get("/api/questions")
+@router.get("/api/questions")
 def questions():
     return {"topics": question_bank()}
 
 
-@app.get("/api/cue-cards")
+@router.get("/api/cue-cards")
 def cue_cards():
     return {"cards": CUE_CARDS, "preparation_seconds": PREPARATION_SECONDS,
             "speaking_seconds": PART2_SPEAKING_SECONDS}
@@ -241,10 +240,10 @@ def process_audio(content, suffix, keep_fillers, question_id, preparation_second
     return result
 
 
-install_exam_routes(app, PKG, process_audio, SUFFIXES, MAX_BYTES, slots, audio_info)
+install_exam_routes(router, PKG, process_audio, SUFFIXES, MAX_BYTES, slots, audio_info)
 
 
-@app.post("/api/transcribe")
+@router.post("/api/transcribe")
 async def transcribe(audio: UploadFile = File(...), question_id: str = Form(...), keep_fillers: bool = Form(False),
                      preparation_seconds: float = Form(0, ge=0, le=PREPARATION_SECONDS),
                      notes: str = Form("", max_length=2000), vocabulary: str = Form("", max_length=400),
@@ -275,12 +274,12 @@ def benchmark_results():
     return json.loads(path.read_text())["results"] if path.exists() else []
 
 
-@app.get("/api/samples")
+@router.get("/api/samples")
 def samples():
     return {"samples": sorted({r["sample"] for r in benchmark_results() if r["status"] == "ok"})}
 
 
-@app.get("/api/samples/{sample}")
+@router.get("/api/samples/{sample}")
 def sample_result(sample: str, keep_fillers: bool = False):
     result = next((r for r in benchmark_results() if r["sample"] == sample
                    and r["keep_fillers"] == keep_fillers and r["status"] == "ok"), None)
@@ -300,7 +299,7 @@ def sample_result(sample: str, keep_fillers: bool = False):
             **analyze(result["transcript"], result["words"], result["audio_seconds"], activity)}
 
 
-@app.get("/api/samples/{sample}/audio")
+@router.get("/api/samples/{sample}/audio")
 def sample_audio(sample: str):
     available = {r["sample"] for r in benchmark_results()}
     if sample not in available or not re_safe_sample(sample):
@@ -314,3 +313,34 @@ def sample_audio(sample: str):
 def re_safe_sample(sample):
     import re
     return bool(re.fullmatch(r"sample-\d{2}", sample))
+
+
+def install_speaking(app: FastAPI, *, session_store=None) -> None:
+    """Install Speaking APIs, pages and upload protection on a shared server."""
+    app.include_router(router)
+    app.mount("/static", Revalidated(directory=PKG / "web"), name="static")
+    app.middleware("http")(limit_declared_upload)
+    if session_store is not None:
+        @app.middleware("http")
+        async def bind_session_store(request, call_next):
+            token = request_store.set(session_store)
+            try:
+                return await call_next(request)
+            finally:
+                request_store.reset(token)
+
+    app.state.speaking_store = session_store
+
+
+# Compatibility entrypoint for existing scripts and Speaking-only clients.
+@asynccontextmanager
+async def standalone_lifespan(_app):
+    try:
+        yield
+    finally:
+        from ielts_agent.agents.speaking.exam_api import store
+        store.close()
+
+
+app = FastAPI(title="Speaking Agent — Practice & Mock Exam", version="0.5.0", lifespan=standalone_lifespan)
+install_speaking(app)

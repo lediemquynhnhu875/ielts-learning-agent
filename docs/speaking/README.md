@@ -203,11 +203,15 @@ API phiên thi đổi khóa chính thành `session.id`, bổ sung `attempt_id`, 
 
 ## Khởi động
 
-Từ thư mục project:
+Speaking dùng chung FastAPI với Reading/Listening qua `ielts_agent.api.main:app` trên cổng 8000; `/docs` liệt kê API của cả hai phần. Entrypoint `ielts_agent.agents.speaking.server:app` vẫn giữ để chạy Speaking riêng khi cần.
+
+Từ thư mục project, khởi động PostgreSQL bằng `docker compose up -d --wait`, rồi cài package:
 
 ```sh
 python -m pip install -e '.[speaking,dev]'
 ```
+
+Bộ cài cơ bản `.[dev]` đã đủ khởi động API chung và gọi STT Groq. Extra `speaking` bổ sung công cụ VAD/local Whisper, ingest PDF rubric và Azure Speech.
 
 Backend đọc `GROQ_API_KEY` từ biến môi trường hoặc `.env` ở thư mục project. Key chỉ được sử dụng ở backend, không gửi tới frontend, không xuất trong JSON và không được commit. Biến môi trường có ưu tiên hơn `.env`.
 
@@ -217,7 +221,7 @@ Backend đọc `GROQ_API_KEY` từ biến môi trường hoặc `.env` ở thư 
 read -s "GROQ_API_KEY?Nhập Groq API key: "
 export GROQ_API_KEY
 echo
-.venv/bin/python -m uvicorn ielts_agent.agents.speaking.server:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Mở `http://127.0.0.1:8000`. Nếu cổng đang được dùng, chọn cổng khác. Nếu muốn giữ key qua các lần khởi động, điền `GROQ_API_KEY=...` vào `.env` bằng trình soạn thảo; `.env.example` là mẫu và `.gitignore` đã loại `.env`. Nếu server chưa có key, thêm `.env` rồi tải lại trang để backend nhận key mới. Nếu thay key đã nạp hoặc thay biến môi trường, khởi động lại server; biến môi trường đã tồn tại không bị `.env` ghi đè.

@@ -1,4 +1,4 @@
-"""Local IELTS Writing prototype. Python 3.10+, standard library only."""
+"""IELTS Writing engine with shared PostgreSQL HTTP persistence."""
 import json, os, re, math, time, uuid, sqlite3, threading, hashlib, unicodedata
 import traceback
 from pathlib import Path
@@ -6,7 +6,13 @@ from urllib.request import Request, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from settings import load_env, model_config
+from contextvars import ContextVar
+
+from ielts_agent.infrastructure.db.writing import PostgresWritingStore, WritingStorageError
+if __package__:
+    from .settings import load_env, model_config
+else:
+    from settings import load_env, model_config
 from urllib.error import HTTPError
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -24,6 +30,32 @@ RUBRIC_FILES = {'task1': 'rubric-task1.json', 'task2': 'rubric.json'}
 MIN_WORDS = {'task1': 150, 'task2': 250}
 DISCLAIMER = 'Điểm ước lượng do AI chấm, chỉ dùng để luyện tập, không thay thế điểm thi chính thức.'
 DB_LOCK = threading.Lock()
+# None is reserved for explicit legacy/offline callers. HTTP adapters always
+# bind the common PostgreSQL URL; it is never replaced on a connection failure.
+_DATABASE_URL = ContextVar("writing_database_url", default=None)
+
+@contextmanager
+def database_context(database_url):
+    if not database_url:
+        raise ValueError("DATABASE_URL is required for Writing PostgreSQL storage")
+    token = _DATABASE_URL.set(database_url)
+    try:
+        yield
+    finally:
+        _DATABASE_URL.reset(token)
+
+def _postgres_store():
+    url = _DATABASE_URL.get()
+    return PostgresWritingStore(url) if url is not None else None
+
+def _save_run(run_id, payload):
+    with DB_LOCK:
+        store = _postgres_store()
+        if store is not None:
+            store.save_run(run_id, payload)
+        else:
+            with connect() as con:
+                con.execute('INSERT INTO runs VALUES (?,?)', (run_id, payload))
 
 def count_words(text):
     return len(re.findall(r"[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*", text))
@@ -170,7 +202,10 @@ def embed_rubric_text(text, dimensions=256):
     return [value / norm for value in vector] if norm else vector
 
 def ensure_rubric_vector_store(data, task):
-    """Persist local rubric vectors in SQLite, keyed by task/criterion/band/version."""
+    """Persist rubric vectors in the explicitly selected storage backend."""
+    postgres = _postgres_store()
+    if postgres is not None:
+        return postgres.ensure_rubric_vectors(data, task, embed_rubric_text)
     store = ROOT / 'writing_vectors.sqlite3'
     indexed_count = 0
     con = sqlite3.connect(store)
@@ -235,7 +270,7 @@ def get_writing_rubric(mode, task='task2', prompt_text='', trace=None, task_type
     vectors, indexed_count = ensure_rubric_vector_store(data, requested_task)
     if trace is not None:
         trace.append({'step':'rag:vector_store', 'action':'ingested' if indexed_count else 'loaded', 'method':'deterministic_local_feature_hash',
-                      'vector_store':'SQLite', 'test_part':requested_task,
+                      'vector_store':'PostgreSQL' if _postgres_store() is not None else 'SQLite', 'test_part':requested_task,
                       'chunk_count':sum(1 for item in vectors.values() if item['test_part'] == requested_task),
                       'new_vectors':indexed_count})
     selected = {}
@@ -294,7 +329,7 @@ def rubric_is_ready(task):
     try:
         get_writing_rubric('live', task=task, trace=[])
         return True
-    except (OSError, ValueError, json.JSONDecodeError, KeyError, TypeError, sqlite3.Error):
+    except (OSError, ValueError, json.JSONDecodeError, KeyError, TypeError, sqlite3.Error, WritingStorageError):
         return False
 
 class ModelOutputError(ValueError):
@@ -465,8 +500,7 @@ def generate_suggested_answer(data):
         result['error'] = str(exc) if isinstance(exc, ValueError) else 'Không sinh được bài mẫu do lỗi model/provider.'
     result['latency_ms'] = round((time.monotonic() - started) * 1000)
     result['trace'].append({'step':'finish','status':result['status']})
-    with DB_LOCK, connect() as con:
-        con.execute('INSERT INTO runs VALUES (?,?)', (run_id, json.dumps(result, ensure_ascii=False)))
+    _save_run(run_id, json.dumps(result, ensure_ascii=False))
     return result
 
 def demo_judge(role, data, rubric):
@@ -511,12 +545,21 @@ def connect():
         con.close()
 
 def save_writing_errors(attempt_id, errors):
-    with DB_LOCK, connect() as con:
-        for error in errors:
-            quote_hash = hashlib.sha256(error['quote'].encode('utf-8')).hexdigest()
-            safe_error = {key: value for key, value in error.items() if key != 'quote'}
-            safe_error['quote_hash'] = quote_hash
-            con.execute('INSERT OR IGNORE INTO errors VALUES (?,?,?,?)', (attempt_id, error['error_code'], quote_hash, json.dumps(safe_error, ensure_ascii=False)))
+    rows = []
+    for error in errors:
+        quote_hash = hashlib.sha256(error['quote'].encode('utf-8')).hexdigest()
+        safe_error = {key: value for key, value in error.items() if key != 'quote'}
+        safe_error['quote_hash'] = quote_hash
+        rows.append((attempt_id, error['error_code'], quote_hash, json.dumps(safe_error, ensure_ascii=False)))
+    with DB_LOCK:
+        store = _postgres_store()
+        if store is not None:
+            store.save_errors(rows)
+        else:
+            with connect() as con:
+                for row in rows:
+                    con.execute('INSERT OR IGNORE INTO errors VALUES (?,?,?,?)', row)
+
 
 def redact_quotes_for_storage(value):
     """Keep quote offsets and fingerprints for audits without persisting essay excerpts."""
@@ -636,9 +679,13 @@ def assess(data):
         result['failure'] = str(exc) if isinstance(exc, ValueError) else 'Không hoàn tất chấm (' + type(exc).__name__ + '). Xem diagnostic trong JSON để xác định bước lỗi.'
     result['latency_ms'] = round((time.monotonic() - started) * 1000)
     result['trace'].append({'step': 'finish', 'status': result['status']})
-    with DB_LOCK, connect() as con:
-        con.execute('INSERT INTO runs VALUES (?,?)', (run_id, json.dumps(redact_quotes_for_storage(result), ensure_ascii=False)))
+    _save_run(run_id, json.dumps(redact_quotes_for_storage(result), ensure_ascii=False))
     return result
+
+def writing_status():
+    """Report models and validate rubrics, indexing local vectors when ready."""
+    return {'version':'openrouter-free-6-task1-assessment', 'capabilities':{'suggested_answer':True,'task1_assessment':True}, 'models':{r:model_config(r)[1] for r in ('A','B','MODERATOR')}, 'rubric_ready':rubric_is_ready('task2'), 'task1_rubric_ready':rubric_is_ready('task1')}
+
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
@@ -647,7 +694,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header('Content-Type', 'application/json; charset=utf-8'); self.end_headers(); self.wfile.write(raw)
     def do_GET(self):
         if self.path == '/api/status':
-            return self.send_json(200, {'version':'openrouter-free-6-task1-assessment', 'capabilities':{'suggested_answer':True,'task1_assessment':True}, 'models':{r:model_config(r)[1] for r in ('A','B','MODERATOR')}, 'rubric_ready':rubric_is_ready('task2'), 'task1_rubric_ready':rubric_is_ready('task1')})
+            try:
+                with database_context(os.environ.get('DATABASE_URL')):
+                    return self.send_json(200, writing_status())
+            except (ValueError, WritingStorageError):
+                return self.send_json(503, {'error': 'Writing PostgreSQL storage is unavailable.'})
         if self.path not in ('/', '/index.html'):
             return self.send_json(404, {'error': 'Not found'})
         raw = (ROOT / 'index.html').read_bytes()
@@ -663,10 +714,13 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 4_500_000: raise ValueError('Request quá lớn hoặc rỗng')
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict): raise ValueError('JSON phải là object')
-            if self.path == '/api/suggested-answer':
-                result = generate_suggested_answer(data)
-                return self.send_json(200 if result['status'] == 'success' else 502, result)
-            self.send_json(200, assess(data))
+            with database_context(os.environ.get('DATABASE_URL')):
+                if self.path == '/api/suggested-answer':
+                    result = generate_suggested_answer(data)
+                    return self.send_json(200 if result['status'] == 'success' else 502, result)
+                self.send_json(200, assess(data))
+        except WritingStorageError:
+            self.send_json(503, {'error': 'Writing PostgreSQL storage is unavailable.'})
         except (ValueError, TypeError) as exc:
             self.send_json(400, {'error': str(exc)})
 

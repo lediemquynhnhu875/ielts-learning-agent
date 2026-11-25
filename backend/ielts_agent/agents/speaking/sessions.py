@@ -246,7 +246,11 @@ def finish(state):
 
 
 class SessionStore:
-    """Transactions serialize checkpoints; request IDs make retries idempotent."""
+    """SQLite compatibility store for explicit offline fixtures and old demos.
+
+    The unified server injects PostgresSessionStore with its DATABASE_URL.
+    Transactions serialize checkpoints; request IDs make retries idempotent.
+    """
 
     def __init__(self, path=None):
         self._path = Path(path) if path else None
@@ -256,6 +260,15 @@ class SessionStore:
         # Resolve after server dotenv initialization; an empty optional env var
         # must use the default rather than trying to open '.' as a database.
         return self._path or Path(os.environ.get("SPEAKING_DB_PATH") or Path(__file__).parent / "data" / "sessions.sqlite3")
+
+    @property
+    def workflow_target(self):
+        return self.path.with_name("grading-workflow.sqlite3")
+
+    def close(self):
+        from .workflow import close_workflow
+
+        close_workflow(self.workflow_target)
 
     @contextmanager
     def connection(self):

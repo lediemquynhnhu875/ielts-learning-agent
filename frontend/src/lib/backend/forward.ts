@@ -7,9 +7,9 @@ export type ForwardConfig = {
   backendUrl: string;
   /** API_TOKEN của backend UC-04; rỗng là không gửi header. Không bao giờ lộ ra trình duyệt hay gửi sang backend khác. */
   token: string;
-  /** Địa chỉ agent Speaking (SPEAKING_BACKEND_URL). */
+  /** Speaking dùng BACKEND_URL, có thể ghi đè bằng SPEAKING_BACKEND_URL. */
   speakingUrl: string;
-  /** Địa chỉ prototype Writing (WRITING_BACKEND_URL). */
+  /** Writing dùng BACKEND_URL, có thể ghi đè bằng WRITING_BACKEND_URL. */
   writingUrl: string;
   /** Chế độ chấm Writing do route trung gian quyết định (WRITING_MODE); trình duyệt không chọn được. */
   writingMode: WritingMode;

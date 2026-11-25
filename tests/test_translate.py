@@ -1,9 +1,23 @@
 import json
 
-from helpers import FakeLLM, make_request, valid_plan_json
+from types import SimpleNamespace
 
-from app.agents.shared.translate import TranslationService
+from app.agents.uc05_study_planner.fake_uc05 import FakeRepo, valid_json
+from app.agents.uc05_study_planner.models import StudyPlanRequest
+from app.agents.uc05_study_planner.translate import TranslationService
 from app.agents.uc05_study_planner.validators import validate_llm_plan
+
+
+class FakeLLM:
+    """Queued translator responses; no provider or network access."""
+
+    def __init__(self, replies):
+        self.replies = {operation: list(values) for operation, values in replies.items()}
+        self.calls = []
+
+    def chat(self, *, operation, messages, **kwargs):
+        self.calls.append((operation, messages))
+        return SimpleNamespace(content=self.replies[operation].pop(0))
 
 
 def reply(*items):
@@ -28,8 +42,10 @@ def test_retry_on_count_mismatch_then_error():
 
 
 def test_translate_plan_aligns_items():
-    request = make_request()
-    plan, _ = validate_llm_plan(valid_plan_json(request), request)
+    repo = FakeRepo()
+    request = StudyPlanRequest(learner_id="L", goal=repo.load_goal("L"),
+                               memory_entries=list(repo.memory.iter_all("L")))
+    plan, _ = validate_llm_plan(valid_json(), request)
     n = len(plan.items)
     llm = FakeLLM({"shared.translate_vi": [reply("lý do", *[f"hoạt động {i}" for i in range(n)])]})
     data = TranslationService(llm).translate_plan(plan)["data"]
