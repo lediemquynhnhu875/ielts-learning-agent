@@ -96,13 +96,15 @@ def _format_capacity(cap: ScheduleCapacity) -> str:
 
 
 _SYSTEM_PROMPT = """\
-You are an IELTS study-plan expert with over 10 years of experience. Build a personalised, \
-realistic and effective study plan from the learner's long-term weaknesses, placement result \
-and goal.
+You are an IELTS study-plan expert with over 10 years of experience. Build a realistic and \
+effective study plan from the learner's verified history, placement result and goal. When no \
+history exists, create an honest starter plan without claiming to know the learner's ability.
 
 Planning rules:
 1. Schedule only on the allowed days listed under "Planning limits". Never use a rest day.
-2. Address at least the top 5 weaknesses.
+2. When weaknesses are present, address the top 5. When no weakness history is present, make a \
+balanced starter plan across Reading, Writing, Listening and Speaking, with short diagnostic \
+activities in the first week. Do not invent weaknesses, scores, or a learner profile.
 3. Every activity must be concrete: name the skill, the grammar/vocabulary topic and the task \
 type. Good examples: 'Grammar drill: tense correction - Writing', \
 'Practice True/False/Not Given - Reading', 'Vocabulary: collocations with make/do'.
@@ -115,9 +117,9 @@ skill of EVERY weakness listed in its target_weakness_keys. An activity may targ
 of one skill only; split it if the weaknesses belong to different skills. An activity with no \
 weakness (mock test, general review) uses target_weakness_keys = [] and a fitting skill or \
 'General'.
-7. At least 70% of the activities (count items, not minutes) must list at least one of \
-the top-3 priority weaknesses given in the user message in target_weakness_keys. Only the \
-remaining activities may be general (mock test, review).
+7. When priority weaknesses are listed, at least 70% of activities must target one. When none \
+are listed, leave target_weakness_keys empty and divide activity time across the four skills, \
+guided by the learner's goal rather than unsupported assumptions.
 
 OUTPUT: return ONLY one valid JSON object (no markdown, no text outside the JSON):
 {
@@ -178,10 +180,16 @@ def build_planner_messages(
         f"{_format_replan_note(request)}"
         f"{extra_block}\n"
         f"Create a detailed schedule for weeks 1-{cap.plan_weeks}. "
-        "Use at least 4 priority-targeting activities for every other activity in each week. "
-        "Make sure each of the top-5 weaknesses appears in `target_weakness_keys` of at least "
-        "one activity, and that each activity's `skill` matches the skill of its weaknesses. "
-        "Return the JSON now."
+        + (
+            "Use at least 4 priority-targeting activities for every other activity in each week. "
+            "Make sure each of the top-5 weaknesses appears in `target_weakness_keys` of at least "
+            "one activity, and that each activity's `skill` matches the skill of its weaknesses. "
+            if request.memory_entries else
+            "Use a balanced starter schedule across the four skills, include short diagnostic "
+            "tasks early, and keep every target_weakness_keys array empty. State in rationale "
+            "that personalization will improve after real practice history is collected. "
+        )
+        + "Return the JSON now."
     )
 
     return [

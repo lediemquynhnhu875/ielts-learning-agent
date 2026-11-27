@@ -44,6 +44,7 @@ from .quiz import (
     clean_quiz_question,
     fallback_question,
     heuristic_grade,
+    grade_fill_word,
     parse_grade,
 )
 from .skills import SRSReviewSkill, VocabularyCardGenerationSkill
@@ -114,6 +115,8 @@ def _ask_card(llm: LLMClient, store: SRSCardRepository):
         mode = state.get("review_mode", "recall")
         if mode == "flashcard":
             return {"current_question": card["word"], "choices": []}
+        if mode == "fill_word":
+            return {"current_question": f"Viết từ hoặc cụm từ tiếng Anh có nghĩa: {card['meaning']}", "choices": []}
         if mode == "multiple_choice":
             distractors = list(dict.fromkeys(c.meaning for c in store.get_all_cards(state["learner_id"])
                                              if c.id != card["id"] and c.meaning.strip()
@@ -168,6 +171,8 @@ def _grade_answer(review_skill: SRSReviewSkill, llm: LLMClient):
             correct = state["choices"][index] == card["meaning"]
             quality = 5 if correct else 1
             feedback = ("Chính xác! " if correct else "Chưa đúng. ") + f"{card['word']}: {card['meaning']}"
+        elif state.get("review_mode") == "fill_word":
+            quality, feedback = grade_fill_word(answer, card)
         else:
             graded = None
             try:
@@ -192,6 +197,11 @@ def _grade_answer(review_skill: SRSReviewSkill, llm: LLMClient):
             "next_due": review.get("next_due"), "interval_days": review.get("interval_days"),
             "recorded": ok,
         }
+        if state.get("review_mode") == "fill_word":
+            last["answer"] = answer
+            last["outcome"] = ("skipped" if answer.lower() in SKIP_ANSWERS else
+                               "correct" if quality == 5 else
+                               "typo" if quality == 3 else "incorrect")
         text = f"{'✅' if quality >= 3 else '🔁'} {feedback}"
         if ok:
             text += f" (score {quality}/5 — next review in {review['interval_days']} day(s))"
@@ -335,12 +345,21 @@ class SRSAgent:
                 "difficult": [{"word": r["word"], "quality": r["quality"]}
                               for r in reviews if r["quality"] < 3],
             }
+            if values.get("review_mode") == "fill_word":
+                turn["summary"]["fill_results"] = [
+                    {"card_id": r["card_id"], "word": r["word"], "answer": r.get("answer"),
+                     "outcome": r.get("outcome") or ("skipped" if r["quality"] == 0 else
+                                                        "correct" if r["quality"] == 5 else
+                                                        "typo" if r["quality"] == 3 else "incorrect"),
+                     "recorded": r.get("recorded", False)}
+                    for r in reviews
+                ]
         return turn
 
     def start_session(self, learner_id: str, *, card_ids: list[str] | None = None, mode: str = "recall") -> dict[str, Any]:
         """Open a session; returns the first question (or ``complete`` if nothing is due)."""
         thread_id = str(uuid.uuid4())
-        if mode not in {"recall", "flashcard", "multiple_choice"}:
+        if mode not in {"recall", "flashcard", "multiple_choice", "fill_word"}:
             raise ValueError("Unknown review mode")
         if mode == "multiple_choice" and len({c.meaning.strip().casefold() for c in self._store.get_all_cards(learner_id) if c.meaning.strip()}) < 2:
             raise ValueError("Cần ít nhất hai thẻ có nghĩa khác nhau để ôn trắc nghiệm.")
@@ -371,6 +390,8 @@ class SRSAgent:
         mode = snapshot.values.get("review_mode", "recall")
         answer = str(answer)
         if answer.strip().lower() not in SKIP_ANSWERS:
+            if mode == "fill_word" and not answer.strip():
+                raise ValueError("Hãy nhập đáp án hoặc bỏ qua thẻ.")
             if mode == "flashcard" and answer not in {"rating:0", "rating:3", "rating:4", "rating:5"}:
                 raise ValueError("Hãy chọn mức độ ghi nhớ.")
             if mode == "multiple_choice":

@@ -12,6 +12,7 @@ import pytest
 
 from app.agents.uc06_srs.agent import SRSAgent
 from app.agents.uc06_srs.models import SRSCard
+from app.agents.uc06_srs.quiz import grade_fill_word
 from app.agents.uc06_srs.store import SRSCardStore
 
 SETTINGS = SimpleNamespace(database_url="x")
@@ -82,6 +83,51 @@ def test_multiple_choice_grade_uses_actual_answer():
     wrong = next(i for i, choice in enumerate(turn["choices"]) if choice != correct)
     turn = agent.submit_answer(turn["thread_id"], "L", f"choice:{wrong}")
     assert turn["feedback"]["quality"] == 1
+
+
+@pytest.mark.parametrize(("answer", "quality"), [
+    ("  CLIMATE   CHANGE ", 5),
+    ("climtae change", 3),
+    ("climate chnage", 3),
+    ("climate", 1),
+    ("climtae chnage", 1),
+    ("climate chance", 3),
+])
+def test_fill_word_compares_the_complete_answer(answer, quality):
+    assert grade_fill_word(answer, {"word": "climate change"})[0] == quality
+
+
+def test_fill_word_review_records_typo_and_final_feedback():
+    store = store_with_two_due_cards()
+    agent = make_agent(store)
+    turn = agent.start_session("L", mode="fill_word")
+    card = store.get_card(turn["card_id"])
+    assert card.meaning in turn["question"] and card.word not in turn["question"]
+    with pytest.raises(ValueError):
+        agent.submit_answer(turn["thread_id"], "L", "  ")
+    typo = card.word[:-1]
+    first_word = card.word
+    turn = agent.submit_answer(turn["thread_id"], "L", typo)
+    assert turn["feedback"]["quality"] == 3
+    assert card.word in turn["feedback"]["feedback"] and due_count(store) == 1
+    card = store.get_card(turn["card_id"])
+    turn = agent.submit_answer(turn["thread_id"], "L", card.word.upper())
+    assert turn["status"] == "complete" and turn["feedback"]["quality"] == 5
+    assert turn["summary"]["reviewed"] == 2 and due_count(store) == 0
+    results = turn["summary"]["fill_results"]
+    assert [(r["word"], r["answer"], r["outcome"]) for r in results] == [
+        (first_word, typo, "typo"), (card.word, card.word.upper(), "correct")]
+    assert all(r["recorded"] for r in results)
+
+
+def test_fill_word_summary_distinguishes_wrong_and_skipped():
+    agent = make_agent(store_with_two_due_cards())
+    turn = agent.start_session("L", mode="fill_word")
+    turn = agent.submit_answer(turn["thread_id"], "L", "banana")
+    turn = agent.submit_answer(turn["thread_id"], "L", "skip")
+    results = turn["summary"]["fill_results"]
+    assert [(r["answer"], r["outcome"]) for r in results] == [
+        ("banana", "incorrect"), ("skip", "skipped")]
 
 
 def test_guards():

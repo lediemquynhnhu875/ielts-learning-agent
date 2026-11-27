@@ -1,5 +1,7 @@
 # Seed UC-05 + UC-06 (v3)
 
+> This is a separate legacy synthetic seed set. The current UC-05/UC-06 PostgreSQL video demo and its imported test data must use `ielts_synth/data`; see `docs/uc05-uc06-postgresql-video-guide.md`.
+
 Dữ liệu 100% giả lập, sinh bằng `make_seed_v2.py` (random seed cố định, chạy lại ra y hệt). Ngày "hôm nay" cố định = **2026-10-24**.
 CSV khớp **`app/db/schema.sql`** (tên cột + thứ tự cột), nạp thẳng bằng `psql`, không cần script chuyển đổi.
 
@@ -9,6 +11,7 @@ CSV khớp **`app/db/schema.sql`** (tên cột + thứ tự cột), nạp thẳn
 python make_seed_v2.py                       # 30 người học, ghi cạnh script
 python make_seed_v2.py --learners 100        # bộ lớn hơn (tối thiểu 25)
 python make_seed_v2.py --with-plans          # thêm study_plan/plan_item/plan_item_target cho learner 1,3,4,6 (test replan)
+python make_seed_v2.py --today 2026-11-20    # đặt ngày mốc để giữ due dates và case thi 14 ngày còn hợp lệ
 python make_seed_v2.py --out D:\tmp\seed --schema ..\app\db\schema.sql
 ```
 
@@ -19,13 +22,15 @@ Chỉ dùng thư viện chuẩn. Nếu tìm thấy `app/agents/*/models.py` và 
 
 ```powershell
 $env:PGCLIENTENCODING = "UTF8"
-psql -d "$env:DATABASE_URL" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"   # chỉ khi muốn làm lại từ đầu
-python -m app.db.init_db                                                              # tạo schema của app
-cd <thư mục chứa csv/>                                                                # import.sql dùng đường dẫn csv/<bảng>.csv
+$seedDir = Join-Path $env:TEMP 'nhom05-uc05-uc06-seed'
+python data_uc06/make_seed_v2.py --today (Get-Date -Format 'yyyy-MM-dd') --with-plans --out $seedDir
+python -m app.db.init_db                                                              # tạo schema trong DATABASE_URL
+Push-Location $seedDir                                                               # import.sql nằm cùng cấp với csv/
 psql -d "$env:DATABASE_URL" -f import.sql
+Pop-Location
 ```
 
-`import.sql` chạy trong 1 transaction, `ON_ERROR_STOP`: có dòng vi phạm ràng buộc thì dừng và rollback toàn bộ.
+`import.sql` nằm ở thư mục output, chạy trong 1 transaction, `ON_ERROR_STOP`: có dòng vi phạm ràng buộc thì dừng và rollback toàn bộ. Đường dẫn `\copy` tính từ working directory của client psql, vì vậy chạy từ `$seedDir`, không chạy từ `$seedDir\csv`. Với PostgreSQL trong Docker, xem [hướng dẫn kết nối và quay video](../docs/uc05-uc06-postgresql-video-guide.md) để copy thư mục seed vào container rồi chạy psql tại đó.
 Thứ tự: learner → taxonomy_error → learner_goal → content_item → study_session → attempt → placement_result → placement_skill_result →
 memory_entry → memory_evidence → srs_card → srs_review → (study_plan → plan_item → plan_item_target nếu có `--with-plans`).
 
@@ -38,7 +43,7 @@ memory_entry → memory_evidence → srs_card → srs_review → (study_plan →
 | `csv/<bảng>.csv`, `import.sql` | nạp DB |
 | `seed.json` | mỗi learner: `request` (đúng `StudyPlanRequest`), mọi goal, thẻ SRS, lịch sử review, evidence |
 | `expected.json` | điều kiện đúng/sai kiểm tra bằng code, do code tính (giờ/tuần, ngày nghỉ, target hợp lệ, thẻ đến hạn...) |
-| `uc06_answer_grading.csv`, `human_eval/*.csv` | tập chấm câu trả lời và mẫu phiếu đánh giá thủ công |
+| `uc06_answer_grading.csv`, `human_eval/*.csv` | tập câu trả lời có nhãn dựng bằng quy tắc (`constructed_by_rule`) và phiếu review thủ công; chưa được xem là nhãn người chấm xác minh cho đến khi điền provenance/review |
 
 ## Edge case → learner_id (`00000000-0000-0000-0000-0000000000NN`)
 

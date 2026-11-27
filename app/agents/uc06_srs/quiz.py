@@ -16,6 +16,7 @@ import re
 from typing import Any, Mapping
 
 from app.core.json_utils import extract_json
+from .validators import _forms
 
 MAX_ANSWER_CHARS = 500
 MAX_QUESTION_CHARS = 300
@@ -172,12 +173,30 @@ def _tokens(text: str) -> set[str]:
 
 
 def heuristic_grade(answer: str, card: Card) -> tuple[int, str]:
-    """Offline fallback grade (max 4: without an LLM we cannot be sure it is perfect)."""
+    """Offline fallback grade, including exact-match cloze recall (quality 5)."""
     answer = (answer or "").strip()
     word, meaning = str(card["word"]), str(card.get("meaning", ""))
     reveal = f"{word}: {meaning}"[:MAX_FEEDBACK_CHARS]
     if not answer:
         return 0, reveal
+
+    # Cloze answers are often just the target word. Compare against the card's
+    # headword before comparing with its definition (which may be Vietnamese).
+    word = str(card["word"])
+    contains_target = any(
+        _forms(answer_token) & _forms(word_token)
+        for answer_token in _tokens(answer)
+        for word_token in _tokens(word)
+    )
+    if contains_target and len(answer.split()) == 1:
+        return 5, f"Correct. {reveal}"
+    answer_tokens = _tokens(answer)
+    word_tokens = _tokens(word)
+    if len(answer_tokens) == len(word_tokens) == 1 and any(
+        _one_edit_apart(next(iter(answer_tokens)), form)
+        for form in _target_spellings(next(iter(word_tokens)))
+    ):
+        return 3, f"Nearly correct; check the spelling. {reveal}"
 
     ans_tokens = _tokens(answer)
     meaning_tokens = _tokens(meaning)
@@ -191,3 +210,54 @@ def heuristic_grade(answer: str, card: Card) -> tuple[int, str]:
     if ans_tokens & meaning_tokens:
         return 2, f"Partly right. {reveal}"
     return 1, f"Not quite. {reveal}"
+
+
+def _one_edit_apart(a: str, b: str) -> bool:
+    """Whether two single tokens differ by one insertion, deletion, or substitution."""
+    if a == b or abs(len(a) - len(b)) > 1 or min(len(a), len(b)) < 4:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = j = edits = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            i += 1
+            j += 1
+        else:
+            edits += 1
+            if edits > 1:
+                return False
+            if len(a) == len(b) and i + 1 < len(a) and a[i] == b[j + 1] and a[i + 1] == b[j]:
+                i += 2
+                j += 2
+            elif len(a) == len(b):
+                i += 1
+                j += 1
+            else:
+                j += 1
+    edits += (j < len(b))
+    return edits == 1
+
+
+def grade_fill_word(answer: str, card: Card) -> tuple[int, str]:
+    """Compare the complete headword, allowing one typo in one long token."""
+    word = str(card["word"]).strip()
+    expected = word.casefold().split()
+    actual = answer.strip().casefold().split()
+    if actual == expected:
+        return 5, f"Chính xác! Đáp án: {word}"
+    if len(actual) == len(expected):
+        differences = [(a, b) for a, b in zip(actual, expected) if a != b]
+        if len(differences) == 1 and _one_edit_apart(*differences[0]):
+            return 3, f"Gần đúng, bạn sai chính tả nhẹ. Đáp án: {word}"
+    return 1, f"Chưa đúng. Đáp án: {word}"
+
+
+def _target_spellings(word: str) -> set[str]:
+    """Common inflections used by short cloze answers in addition to the headword."""
+    forms = {word, word + "s", word + "es", word + "ed", word + "d", word + "ing"}
+    if word.endswith("y") and len(word) > 2:
+        forms.update({word[:-1] + "ies", word[:-1] + "ied"})
+    if word.endswith("e"):
+        forms.update({word[:-1] + "ing"})
+    return forms

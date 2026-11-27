@@ -324,8 +324,35 @@ def check_plan_constraints(
 # Single entry point
 # ---------------------------------------------------------------------------
 
+def fit_weekly_durations(plan: StudyPlan, request: StudyPlanRequest) -> list[int]:
+    """Shorten over-budget weeks proportionally while retaining each activity."""
+    budget = math.floor(request.goal.hours_per_week * 60)
+    weeks: dict[int, list[PlanItem]] = defaultdict(list)
+    for item in plan.items:
+        weeks[item.week].append(item)
+    adjusted = []
+    for week, items in weeks.items():
+        total = sum(item.duration_min for item in items)
+        minimums = [min(5, item.duration_min) for item in items]
+        if total <= budget or sum(minimums) > budget:
+            continue
+        remaining = budget - sum(minimums)
+        weights = [item.duration_min - minimum for item, minimum in zip(items, minimums)]
+        weight_total = sum(weights)
+        shares = [remaining * weight / weight_total for weight in weights]
+        durations = [minimum + math.floor(share) for minimum, share in zip(minimums, shares)]
+        left = budget - sum(durations)
+        order = sorted(range(len(items)), key=lambda i: shares[i] % 1, reverse=True)
+        for index in order[:left]:
+            durations[index] += 1
+        for item, duration in zip(items, durations):
+            item.duration_min = duration
+        adjusted.append(week)
+    return sorted(adjusted)
+
+
 def validate_llm_plan(
-    raw: str | dict[str, Any], request: StudyPlanRequest
+    raw: str | dict[str, Any], request: StudyPlanRequest, *, fit_durations: bool = False
 ) -> tuple[StudyPlan | None, list[str]]:
     """Extract -> shape-check -> build -> constraint-check.
 
@@ -337,6 +364,10 @@ def validate_llm_plan(
         if problems:
             return None, problems
         candidate = build_plan_from_parsed(parsed, request)
+        if fit_durations:
+            adjusted = fit_weekly_durations(candidate, request)
+            if adjusted:
+                candidate.rationale += " Thời lượng các hoạt động ở tuần " + ", ".join(map(str, adjusted)) + " đã được điều chỉnh để phù hợp với thời gian học mỗi tuần."
         problems = check_plan_constraints(candidate, request)
         return (None, problems) if problems else (candidate, [])
     except (ValueError, KeyError, TypeError) as exc:  # pydantic errors are ValueErrors

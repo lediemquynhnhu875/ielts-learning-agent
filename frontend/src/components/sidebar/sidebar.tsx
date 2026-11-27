@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, useState, useSyncExternalStore, useTransition } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { setDemoRole } from "@/app/actions/session";
 import { BookIcon, LoginIcon, UsersIcon } from "@/components/icons";
 import { roleLabel, type Role, type SessionUser } from "@/mock-data/session";
@@ -36,11 +36,22 @@ function useSmallScreen() {
 
 export function Sidebar({ user, reportCount, pending = false }: SidebarProps) {
   const smallScreen = useSmallScreen();
+  const [account, setAccount] = useState<SessionUser | null>(null);
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/study/me", { cache: "no-store" })
+      .then(async (response) => response.ok ? (await response.json()).user : null)
+      .then((sessionUser) => {
+        if (active && sessionUser) setAccount({ name: sessionUser.display_name, role: "learner" });
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   // null: theo kích thước màn hình; true/false: người dùng đã bấm logo.
   const [manual, setManual] = useState<boolean | null>(null);
   const collapsed = manual ?? smallScreen;
   const setCollapsed = (update: (v: boolean) => boolean) => setManual(update(collapsed));
-  const items = visibleNavItems(user);
+  const items = visibleNavItems(account ?? user);
   const toggleLabel = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
 
   return (
@@ -84,10 +95,12 @@ export function Sidebar({ user, reportCount, pending = false }: SidebarProps) {
       <div className="relative mt-auto flex w-full flex-col gap-2">
         {pending ? (
           <div aria-hidden="true" className="h-[104px]" />
+        ) : account ? (
+          <UserCard user={account} collapsed={collapsed} onLogout={() => setAccount(null)} />
         ) : (
           <>
             <RoleSwitch role={user?.role ?? null} collapsed={collapsed} />
-            {user ? <UserCard user={user} collapsed={collapsed} /> : <AuthButtons collapsed={collapsed} />}
+            <AuthButtons collapsed={collapsed} />
           </>
         )}
       </div>
@@ -156,7 +169,14 @@ function initials(name: string) {
   return (beforeLast.charAt(0) + last.charAt(0)).toUpperCase();
 }
 
-function UserCard({ user, collapsed }: { user: SessionUser; collapsed: boolean }) {
+function UserCard({ user, collapsed, onLogout }: { user: SessionUser; collapsed: boolean; onLogout?: () => void }) {
+  const router = useRouter();
+  async function logout() {
+    await fetch("/api/study/auth/logout", { method: "POST" });
+    onLogout?.();
+    router.replace("/login");
+    router.refresh();
+  }
   return (
     <div
       title={collapsed ? `${user.name}, ${roleLabel[user.role]}` : undefined}
@@ -171,6 +191,7 @@ function UserCard({ user, collapsed }: { user: SessionUser; collapsed: boolean }
         <b className="block truncate text-sm">{user.name}</b>
         <span className="text-xs text-cream/70">{roleLabel[user.role]}</span>
       </Fade>
+      {onLogout && !collapsed && <button type="button" onClick={() => void logout()} className="ml-auto rounded-full px-2 py-1 text-xs font-semibold text-cream/80 hover:bg-white/10">Đăng xuất</button>}
     </div>
   );
 }
