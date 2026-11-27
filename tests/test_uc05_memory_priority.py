@@ -97,6 +97,16 @@ def test_deleted_entry_never_comes_back():
     assert list(store.iter_all("L")) == [] and store.list_deleted_keys("L") == ["WRT.GRA.TENSE"]
 
 
+def test_learner_can_edit_owned_memory_description():
+    store = WeaknessMemoryStore()
+    entry = store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="q1")
+    edited = store.edit_entry("L", entry.id, weakness="I often omit articles before singular nouns")
+    assert edited.weakness == "I often omit articles before singular nouns"
+    assert edited.count == 1 and len(store.evidence) == 1
+    assert store.edit_entry("OTHER", entry.id, weakness="private") is None
+    assert store.edit_entry("L", entry.id, weakness="  ") is None
+
+
 def test_purge_inactive():
     store = WeaknessMemoryStore()
     store.record_observation(**key_args(), attempt_id="a1", quote_or_item_id="q1")

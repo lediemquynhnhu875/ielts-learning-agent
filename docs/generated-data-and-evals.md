@@ -1,5 +1,8 @@
 # Dữ liệu sinh và eval case cho IELTS Learning Agent
 
+> Current UC-05/UC-06 source-backed PostgreSQL demos and data imports use `ielts_synth/data`. The historical `data_uc06` fixtures described later in this document are not used for these eval cases.
+
+
 Tài liệu này đối chiếu đề tài `Đề tài 06: IELTS Learning Agent`, schema trong `app/db/schema.sql`, seed `data_uc06/` và các tài liệu triển khai. Eval case bên dưới bao phủ **toàn bộ 11 use case UC-01–UC-11 trong đề tài**. Phần dữ liệu/bảng ở mục 1–2 mô tả cụ thể seed và output persistence UC05/UC06 hiện có; các UC khác có input/output và case eval riêng ở mục 3, nhưng không mặc định rằng chúng đã có persistence hoặc implementation hoàn chỉnh.
 
 ## Phạm vi implementation trong repo

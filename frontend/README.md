@@ -14,6 +14,8 @@ npm run build   # kiểm tra build
 npm run lint
 ```
 
+StudyFlow (UC-05/UC-06) uses the PostgreSQL database selected by `DATABASE_URL`. For the imported Docker database, set `DATABASE_URL=postgresql://ielts:ielts_dev_password@127.0.0.1:55432/ielts_uc05_uc06` in the PowerShell window that runs the API, then apply the idempotent schema with `python -m app.db.init_db`. Create the preloaded evaluation login once with `python scripts/seed_study_eval_account.py`; it attaches to the imported learner with the richest history and prints a generated password once. New `/register` accounts instead create a fresh learner with an empty history and a default goal. The Study Planner makes a balanced four-skill starter plan with short diagnostic activities, then personalizes after real attempts are recorded. Start the PostgreSQL-backed API with `python -m app.study_api --port 8766`; set `STUDY_BACKEND_URL=http://127.0.0.1:8766` in `frontend/.env.local` and start Next.js. API health is available at `/api/study/health`.
+
 Quy tắc giao diện của nhóm: [docs/ui-rules.md](../docs/ui-rules.md).
 
 ## Nối backend

@@ -254,6 +254,16 @@ class WeaknessMemoryStore:
         self.evidence = [e for e in self.evidence if e["entry_id"] != entry_id]
         return True
 
+    def edit_entry(self, learner_id: str, entry_id: str, *, weakness: str) -> MemoryEntry | None:
+        """Edit the learner-facing description of one owned memory entry."""
+        entry = self._store.get(entry_id)
+        text = weakness.strip()
+        if entry is None or entry.learner_id != learner_id or not text:
+            return None
+        updated = entry.model_copy(update={"weakness": text})
+        self._store[entry_id] = updated
+        return updated
+
     def list_deleted_keys(self, learner_id: str) -> list[str]:
         return sorted(k for lid, k in self._deleted if lid == learner_id)
 

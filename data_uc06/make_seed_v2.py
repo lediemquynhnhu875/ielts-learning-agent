@@ -12,11 +12,16 @@ Mọi 'ground truth' trong expected.json do CODE tính, không có nhãn nào do
 import argparse, csv, hashlib, importlib.util, json, math, pathlib, random, re, sys
 from datetime import date, datetime, timedelta, timezone
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 HERE = pathlib.Path(__file__).resolve().parent
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--learners", type=int, default=30, help="số người học (>= 25; 25 người đầu là case cố định)")
 ap.add_argument("--out", default=str(HERE), help="thư mục xuất (mặc định: cạnh script)")
 ap.add_argument("--schema", default=None, help="đường dẫn app/db/schema.sql để đối chiếu cột (mặc định: tự tìm)")
+ap.add_argument("--today", type=date.fromisoformat, default=date(2026, 10, 24),
+                help="ngày mốc sinh seed theo ISO YYYY-MM-DD (mặc định giữ ngày seed v3)")
 ap.add_argument("--with-plans", action="store_true", help="sinh thêm study_plan/plan_item/plan_item_target cho 4 learner (test replan)")
 ap.add_argument("--uc05-models", default=None)
 ap.add_argument("--uc06-models", default=None)
@@ -30,10 +35,10 @@ HE = OUT / "human_eval"
 for p in (OUT, CSV, HE):
     p.mkdir(parents=True, exist_ok=True)
 
-TODAY = date(2026, 10, 24)           # Saturday
-PLAN_START = date(2026, 10, 26)      # Monday = week 1, day 1
+TODAY = A.today
+PLAN_START = TODAY + timedelta(days=(7 - TODAY.weekday()) % 7 or 7)  # next Monday = week 1, day 1
 UTC = timezone.utc
-rng = random.Random(20261024)
+rng = random.Random(int(TODAY.strftime("%Y%m%d")))
 
 SKILLS = ["Writing", "Speaking", "Reading", "Listening"]
 PFX = {"WRT": "Writing", "SPK": "Speaking", "RDG": "Reading", "LST": "Listening"}
@@ -466,6 +471,14 @@ for n in sorted(SPECS):
         for r in pl["skill_results"]:
             PLACE_SK.append(dict(id=uid(6, len(PLACE_SK) + 1), placement_result_id=pid, **r))
     learners.append(dict(id=lid, external_ref=f"SIM-{n:03d}", created_at=ts(ago(cdays), 8), _scenario=sp["tag"]))
+
+# Two later, evidence-free but real submitted attempts per affected skill let
+# the UC-05 resolution eval advance a clean streak using actual attempt IDs.
+learner4 = uid(0, 4)
+for skill in ("Writing", "Speaking"):
+    for days_ago in (2, 1):
+        make_attempt(learner4, skill, TODAY - timedelta(days=days_ago),
+                     "I reviewed my response carefully and gave a complete, relevant explanation.")
 
 # ------------------------------------------------------------------ study_plan (tuỳ chọn) để test replan
 PLANS, PITEMS, PTARGETS, PLAN_OF = [], [], [], {}

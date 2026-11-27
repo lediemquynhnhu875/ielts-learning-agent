@@ -83,7 +83,7 @@ def _make_generate_node(llm: LLMClient):  # noqa: ANN202
 def _validate_node(state: PlannerState) -> PlannerState:
     """Run all validation layers; ``plan`` is set only when every layer passes."""
     request = state["request"]
-    plan, problems = validate_llm_plan(state["raw_llm_output"], request)
+    plan, problems = validate_llm_plan(state["raw_llm_output"], request, fit_durations=True)
     errors = list(state.get("errors", []))
 
     if plan is not None:

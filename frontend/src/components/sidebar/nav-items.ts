@@ -14,6 +14,7 @@ export type NavItem = {
 
 export const navItems: NavItem[] = [
   { href: "/", label: "Trang chủ", icon: HomeIcon },
+  { href: "/study", label: "StudyFlow", icon: NotebookIcon },
   { href: "/exercises", label: "Kho đề", icon: GridIcon },
   { href: "/mock", label: "Thi thử", icon: ClockIcon, roles: ["learner"] },
   { href: "/reviews", label: "Duyệt điểm", icon: CheckIcon, roles: ["teacher"] },

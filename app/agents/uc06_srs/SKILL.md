@@ -9,6 +9,9 @@ Phiên ôn có thể giới hạn bởi `card_ids` tùy chọn: agent chỉ lấ
 
 `start_session` hỗ trợ `flashcard` (người học lật thẻ và tự đánh giá), `multiple_choice` (chọn nghĩa, điểm 5/1 theo đáp án) và `recall` (agent hỏi/chấm như trước); các chế độ ôn đều ghi review qua SM-2. Bài tập đặt câu trên demo được chấm riêng và không tạo review hay cập nhật lịch ôn.
 
+Chế độ `fill_word` yêu cầu nhập từ tiếng Anh theo nghĩa: đúng 5 điểm, sai chính tả nhẹ một ký tự trong một từ dài ít nhất 4 ký tự 3 điểm, sai 1 điểm; phản hồi hiển thị đáp án đúng.
+Khi kết thúc, `summary.fill_results` liệt kê từng đáp án, trạng thái đúng/sai/sai chính tả nhẹ/bỏ qua và trạng thái lưu lượt ôn.
+
 ## Tên
 `vocab-coach` (UC-06: Ôn từ vựng lặp lại ngắt quãng)
 

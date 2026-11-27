@@ -44,7 +44,7 @@ rest_days); `placement` (có thể trống); `memory_entries` (điểm yếu act
    `reject_plan(reason)` (lưu lý do, giữ kế hoạch cũ).
 
 ## Ràng buộc
-- Tổng `duration_min` mỗi tuần không vượt `hours_per_week × 60` (dung sai 5%); mỗi tuần từ 1 đến
+- Tổng `duration_min` mỗi tuần không vượt `hours_per_week × 60` (kh?ng c? dung sai); mỗi tuần từ 1 đến
   hết cửa sổ phải có ít nhất một hoạt động.
 - Không xếp vào ngày nghỉ; không có tuần nằm ngoài cửa sổ lập kế hoạch (tối đa 6 tuần chi tiết,
   không vượt ngày thi).
@@ -66,7 +66,7 @@ rest_days); `placement` (có thể trống); `memory_entries` (điểm yếu act
 thì kế hoạch cũ vẫn `active` và lý do được lưu.
 
 ## Final check
-- [ ] Tổng phút mỗi tuần ≤ giờ khai báo × 60 (+5%), không có hoạt động ngày nghỉ hoặc sau ngày thi.
+- [ ] Tổng phút mỗi tuần ≤ giờ khai báo × 60 , không có hoạt động ngày nghỉ hoặc sau ngày thi.
 - [ ] `priority_activity_ratio` ≥ 0.70 và mọi điểm yếu top-5 được nhắm.
 - [ ] Kế hoạch lưu ở trạng thái `proposed`; kế hoạch cũ chưa bị thay đổi.
 - [ ] Người học đã xác nhận trước khi `accept_plan`; khi từ chối có lý do.

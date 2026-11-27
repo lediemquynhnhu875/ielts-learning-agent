@@ -176,6 +176,19 @@ class PostgresWeaknessMemoryStore:
         except psycopg.errors.DataError:
             return False
 
+    def edit_entry(self, learner_id: str, entry_id: str, *, weakness: str) -> MemoryEntry | None:
+        """Edit the learner-facing weakness text without changing evidence/history."""
+        text = weakness.strip()
+        if not text:
+            return None
+        with self._connect() as connection:
+            row = connection.execute(
+                """UPDATE memory_entry SET weakness = %s
+                   WHERE id = %s AND learner_id = %s RETURNING *""",
+                (text, entry_id, learner_id),
+            ).fetchone()
+        return self._entry(row) if row else None
+
     def list_deleted_keys(self, learner_id: str) -> list[str]:
         with self._connect() as connection:
             rows = connection.execute(

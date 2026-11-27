@@ -707,9 +707,78 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length) or b"{}")
-            if not isinstance(body, dict):
-                raise ValueError("Body phải là một JSON object.")
-        except (ValueError, json.JSONDecodeError) as exc:
+            if self.path == "/api/uc05/start":
+                result = self.runtime.uc05.start(LEARNER_ID)
+            elif self.path == "/api/uc05/decide":
+                result = self.runtime.uc05.decide(body["thread_id"], LEARNER_ID, accept=bool(body.get("accept")), reason=body.get("reason"))
+            elif self.path == "/api/uc05/state":
+                thread_id = str(body.get("thread_id", ""))
+                snapshot = self.runtime.uc05._graph.get_state(self.runtime.uc05._config(thread_id))
+                if not snapshot.values or snapshot.values.get("learner_id") != LEARNER_ID:
+                    raise ValueError("Không tìm thấy phiên kế hoạch")
+                result = {"thread_id": thread_id, "plan_id": snapshot.values.get("plan_id"),
+                          "next_nodes": list(snapshot.next),
+                          "awaiting_decision": "await_decision" in snapshot.next,
+                          "has_decision": snapshot.values.get("decision") is not None}
+            elif self.path == "/api/uc06/start":
+                due = self.runtime.uc06.tools.srs_get_due(LEARNER_ID)["cards"]
+                result = self.runtime.uc06.start_session(LEARNER_ID, card_ids=[c["id"] for c in due[:10]], mode=body.get("mode", "recall"))
+            elif self.path == "/api/uc06/answer":
+                result = self.runtime.uc06.submit_answer(body["thread_id"], LEARNER_ID, body.get("answer", ""))
+            elif self.path == "/api/chat":
+                result = self.runtime.chat(
+                    body.get("message", ""), uc05_thread=body.get("uc05_thread"),
+                    uc06_thread=body.get("uc06_thread"),
+                )
+            elif self.path == "/api/attempts/suggest":
+                result = self.runtime.suggest_attempt_vocabulary(
+                    str(body.get("attempt_id", "")), str(body.get("level", "")), str(body.get("selected", "")))
+            elif self.path == "/api/cards/generate":
+                topic = str(body.get("topic", "")).strip()
+                if not topic or len(topic) > 100:
+                    raise ValueError("Vui lòng nhập chủ đề (tối đa 100 ký tự)")
+                result = self.runtime.uc06.card_generation_skill.execute(CardGenerationRequest(
+                    learner_id=LEARNER_ID, skill="General", context=f"IELTS vocabulary for {topic}",
+                    topic=topic, num_cards=3))
+            elif self.path == "/api/cards/add":
+                result = self.runtime.uc06.tools.srs_add_card(
+                    LEARNER_ID, str(body.get("word", "")), str(body.get("meaning", "")),
+                    str(body.get("collocation", "")), str(body.get("example", "")))
+            elif self.path == "/api/sentence/grade":
+                card = self.runtime.cards.get_card(str(body.get("card_id", "")))
+                sentence = str(body.get("sentence", "")).strip()[:500]
+                if not card or card.learner_id != LEARNER_ID or not sentence:
+                    raise ValueError("Hãy chọn một thẻ và nhập câu của bạn.")
+                result_llm = self.runtime.llm.chat(
+                    operation="uc06_sentence_exercise", user_id=LEARNER_ID, use_cache=False,
+                    messages=build_grade_messages(card.model_dump(),
+                        f"Write a meaningful English sentence using the word '{card.word}'.", sentence),
+                    temperature=0, max_tokens=150)
+                grade = parse_grade(result_llm.content)
+                if not grade:
+                    raise ValueError("Chưa chấm được câu này, bạn hãy thử lại.")
+                result = {"quality": grade[0], "feedback": grade[1]}
+            elif self.path == "/api/restart":
+                # Rebuild all adapters from disk, equivalent to a new local process.
+                self.runtime = type(self).runtime = DemoRuntime(self.runtime.directory, llm=self.runtime._injected_llm)
+                thread_id = body.get("thread_id")
+                if body.get("kind") == "uc05":
+                    result = self.runtime.uc05._turn(thread_id) if thread_id else {"status": "restarted"}
+                else:
+                    result = self.runtime.uc06._turn(thread_id) if thread_id else {"status": "restarted"}
+            elif self.path == "/api/reset":
+                directory = self.runtime.directory
+                for filename in ("domain.json", "cards.json", "reviews.json", "langgraph-checkpoints.pkl"):
+                    target = directory / filename
+                    if target.exists():
+                        target.unlink()
+                self.runtime = type(self).runtime = DemoRuntime(directory, llm=self.runtime._injected_llm)
+                result = {"status": "reset"}
+            else:
+                self._json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+                return
+            self._json(HTTPStatus.OK, result)
+        except (KeyError, ValueError, PermissionError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
         with type(self)._runtime_lock:

@@ -248,6 +248,16 @@ class StudyPlannerTools:
             return {"status": "error", "code": "not_found", "message": "Memory entry not found for this learner"}
         return {"status": "ok", "data": {"deleted": entry_id}}
 
+    def memory_edit(self, learner_id: str, entry_id: str, weakness: str) -> ToolResult:
+        """Edit one owned memory description; leave evidence and occurrence count intact."""
+        edit = getattr(self._repo.memory, "edit_entry", None)
+        if edit is None:
+            return {"status": "error", "code": "unsupported", "message": "Memory store cannot edit entries"}
+        entry = edit(learner_id, entry_id, weakness=weakness)
+        if entry is None:
+            return {"status": "error", "code": "not_found_or_invalid", "message": "Memory entry not found or text is empty"}
+        return {"status": "ok", "data": {"id": entry.id, "weakness": entry.weakness}}
+
     # ------------------------------------------------------------------
     def export_document(self, learner_id: str, kind: str, fmt: str) -> ToolResult:
         """Export a study plan / SRS cards / review schedule as docx or pdf."""

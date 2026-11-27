@@ -9,7 +9,7 @@ export const DEMO_ROLES = ["learner", "teacher", "guest"] as const;
 export type DemoRole = (typeof DEMO_ROLES)[number];
 
 export function parseRole(value: string | undefined): DemoRole {
-  return DEMO_ROLES.includes(value as DemoRole) ? (value as DemoRole) : "learner";
+  return DEMO_ROLES.includes(value as DemoRole) ? (value as DemoRole) : "guest";
 }
 
 export function sessionFor(role: DemoRole): SessionUser | null {

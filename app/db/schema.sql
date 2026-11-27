@@ -7,6 +7,17 @@ CREATE TABLE IF NOT EXISTS learner (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Local demo authentication. One demo account maps to one learner; seed the
+-- evaluation login onto an imported learner and create new learners at signup.
+CREATE TABLE IF NOT EXISTS demo_account (
+    id UUID PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    learner_id UUID NOT NULL UNIQUE REFERENCES learner(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS learner_goal (
     id UUID PRIMARY KEY,
     learner_id UUID NOT NULL REFERENCES learner(id) ON DELETE CASCADE,
