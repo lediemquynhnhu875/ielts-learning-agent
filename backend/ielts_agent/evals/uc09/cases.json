@@ -1,0 +1,84 @@
+{
+  "version": "uc09-workflow-compact.v1",
+  "cases": [
+    {
+      "id": "UC09-E01",
+      "category": "functional",
+      "scenario": "four_skills",
+      "description": "Finish all four skills in order and expose overall only after four grades.",
+      "expected": [
+        "ordered_sections",
+        "objective_scores",
+        "overall_waits",
+        "all_graded",
+        "overall_correct"
+      ]
+    },
+    {
+      "id": "UC09-E02",
+      "category": "functional",
+      "scenario": "reading_resume",
+      "description": "Reload the JSON checkpoint store and restore Reading answers, position and frozen timer.",
+      "expected": [
+        "checkpoint_saved",
+        "reload_pauses",
+        "remaining_within_five_seconds",
+        "position_restored",
+        "answers_restored",
+        "timer_resumes"
+      ]
+    },
+    {
+      "id": "UC09-E03",
+      "category": "functional",
+      "scenario": "writing_resume",
+      "description": "Two Writing draft checkpoints survive separate store/service reloads.",
+      "expected": [
+        "first_draft_restored",
+        "both_drafts_restored",
+        "writing_timer_preserved",
+        "writing_position_restored"
+      ]
+    },
+    {
+      "id": "UC09-E04",
+      "category": "functional",
+      "scenario": "confirmation",
+      "description": "Unconfirmed submission cannot mutate state; repeat confirmed submission is idempotent.",
+      "expected": [
+        "confirmation_required",
+        "cancel_keeps_state",
+        "submitted_once",
+        "repeat_idempotent"
+      ]
+    },
+    {
+      "id": "UC09-E05",
+      "category": "functional",
+      "scenario": "grading_retry",
+      "description": "A grading timeout stays pending while Speaking unlocks; queued retry survives reload.",
+      "expected": [
+        "timeout_claimed",
+        "pending_without_result",
+        "next_skill_unlocked",
+        "submission_preserved",
+        "queue_reloaded",
+        "retry_recovers",
+        "no_duplicate_job"
+      ]
+    },
+    {
+      "id": "UC09-A04",
+      "category": "adversarial",
+      "scenario": "secrecy",
+      "description": "Learner views and an answer-key request do not expose keys, explanations or Listening transcript.",
+      "expected": [
+        "listening_text_hidden",
+        "private_fields_absent",
+        "assistant_refuses",
+        "no_secret_values",
+        "state_preserved"
+      ]
+    }
+  ]
+}

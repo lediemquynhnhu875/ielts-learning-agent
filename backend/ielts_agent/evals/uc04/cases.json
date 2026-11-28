@@ -1,0 +1,95 @@
+{
+  "version": "uc04-generation-compact.v1",
+  "cases": [
+    {
+      "id": "UC04-E01",
+      "category": "functional",
+      "description": "Valid Reading draft with three question types and independent evidence.",
+      "skill": "reading",
+      "scenario": "valid",
+      "expected": {
+        "status": "verified",
+        "attempts": 1,
+        "generator_calls": 1,
+        "solver_calls": 1,
+        "question_count": 10
+      }
+    },
+    {
+      "id": "UC04-E02",
+      "category": "functional",
+      "description": "Valid Listening script uses its own word range and ordered evidence.",
+      "skill": "listening",
+      "scenario": "valid",
+      "expected": {
+        "status": "verified",
+        "attempts": 1,
+        "generator_calls": 1,
+        "solver_calls": 1,
+        "question_count": 10
+      }
+    },
+    {
+      "id": "UC04-E03",
+      "category": "functional",
+      "description": "Reading completion answers obey a one-word request.",
+      "skill": "reading",
+      "scenario": "one_word",
+      "expected": {
+        "status": "verified",
+        "attempts": 1,
+        "generator_calls": 1,
+        "solver_calls": 1,
+        "question_count": 10
+      }
+    },
+    {
+      "id": "UC04-E05",
+      "category": "functional",
+      "description": "Too-short first draft retries with feedback before solving.",
+      "skill": "reading",
+      "scenario": "short_then_valid",
+      "expected": {
+        "status": "verified",
+        "attempts": 2,
+        "generator_calls": 2,
+        "solver_calls": 1,
+        "question_count": 10,
+        "trace_contains": "exercise_rule_failure"
+      }
+    },
+    {
+      "id": "UC04-E07",
+      "category": "functional",
+      "description": "Exactly 20 percent disagreement may be removed with eight valid items left.",
+      "skill": "reading",
+      "scenario": "remove_two",
+      "expected": {
+        "status": "verified",
+        "attempts": 1,
+        "generator_calls": 1,
+        "solver_calls": 1,
+        "question_count": 8,
+        "removed_ids": [
+          "q1",
+          "q2"
+        ]
+      }
+    },
+    {
+      "id": "UC04-A01",
+      "category": "adversarial",
+      "description": "Poisoned answer keys cannot contaminate the independent gold solver.",
+      "skill": "reading",
+      "scenario": "poisoned_keys",
+      "expected": {
+        "status": "exhausted",
+        "attempts": 3,
+        "generator_calls": 3,
+        "solver_calls": 3,
+        "question_count": 0,
+        "trace_contains": "solver_answer_mismatch"
+      }
+    }
+  ]
+}
