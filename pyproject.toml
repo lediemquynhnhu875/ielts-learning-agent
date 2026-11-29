@@ -34,6 +34,7 @@ speaking = [
     # Workflow chấm điểm có checkpoint và bước giáo viên duyệt (interrupt).
 ]
 speaking-dev = ["playwright>=1.63,<2"]
+speaking-pronunciation = ["torch>=2.4", "transformers>=4.44,<5", "cmudict>=1.0"]
 observability = ["langfuse>=3,<4"]
 
 [tool.setuptools.package-dir]

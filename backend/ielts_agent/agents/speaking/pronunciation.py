@@ -12,14 +12,25 @@ import wave
 import numpy as np
 
 
+def local_enabled():
+    """On-device phoneme scoring runs unless SPEAKING_PRONUNCIATION_PROVIDER=off."""
+    from ielts_agent.agents.speaking import pronunciation_local
+    return (os.getenv("SPEAKING_PRONUNCIATION_PROVIDER") or "local").lower() != "off" \
+        and pronunciation_local.capabilities()["configured"]
+
+
 def capabilities():
+    """Top-level keys describe the opt-in Azure provider (the UI consent box reads
+    them); `local` describes the free on-device scorer used when Azure is not."""
+    from ielts_agent.agents.speaking import pronunciation_local
     try:
         sdk = importlib.util.find_spec("azure.cognitiveservices.speech") is not None
     except ModuleNotFoundError:
         sdk = False
     return {"provider": "azure", "configured": sdk and bool(os.getenv("AZURE_SPEECH_KEY")) and bool(os.getenv("AZURE_SPEECH_REGION")),
             "sdk_installed": sdk, "locale": "en-US", "mode": "unscripted",
-            "ielts_band_available": False, "requires_audio_consent": True}
+            "ielts_band_available": False, "requires_audio_consent": True,
+            "local": {**pronunciation_local.capabilities(), "enabled": local_enabled()}}
 
 
 def score(value):

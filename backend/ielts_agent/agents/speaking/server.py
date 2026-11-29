@@ -20,7 +20,8 @@ from starlette.concurrency import run_in_threadpool
 from ielts_agent.agents.speaking.analysis import analyze, tokens
 from ielts_agent.agents.speaking.questions import CUE_CARDS, PART2_SPEAKING_SECONDS, PREPARATION_SECONDS, QUESTIONS, question_bank
 from ielts_agent.agents.speaking.vad import detect_activity
-from ielts_agent.agents.speaking.pronunciation import assess_audio, capabilities as pronunciation_capabilities
+from ielts_agent.agents.speaking.pronunciation import assess_audio, capabilities as pronunciation_capabilities, local_enabled
+from ielts_agent.agents.speaking import pronunciation_local
 from ielts_agent.agents.speaking.grading import load_descriptors
 from ielts_agent.agents.speaking.rag import search as rubric_search
 from ielts_agent.agents.speaking.test_whisper import groq_stt_model, transcribe_groq
@@ -197,7 +198,13 @@ def process_audio(content, suffix, keep_fillers, question_id, preparation_second
             raise HTTPException(502, "Groq trả về dữ liệu chưa hợp lệ. Hãy thử lại hoặc thu một bản mới.") from None
     stt_seconds = round(time.perf_counter() - started, 3)
     activity = safe_activity(samples)
+    # Azure only with explicit consent; otherwise the free on-device scorer,
+    # which needs no consent because the audio never leaves this machine.
     pronunciation = assess_audio(samples, consent=pronunciation_consent)
+    if pronunciation["status"] != "assessed" and local_enabled():
+        local = pronunciation_local.assess_audio(samples, words)
+        if local["status"] != "not_configured":
+            pronunciation = local
     if pronunciation["status"] == "assessed":
         try:
             pronunciation["rubric_context"] = rubric_search(load_descriptors(), "pronunciation stress rhythm intonation intelligibility sounds", criterion="PR", top_k=4)
