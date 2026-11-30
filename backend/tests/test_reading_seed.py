@@ -46,7 +46,7 @@ def test_seed_preserves_existing_items_and_can_be_repeated(bank, tmp_path):
 
 
 def test_shipped_seed_assembles_two_disjoint_reading_sections(bank):
-    path = Path(__file__).resolve().parents[2] / "seeds" / "exercise-bank" / "reading.json"
+    path = Path(exercise_seed.__file__).resolve().parent / "seeds" / "exercise-bank" / "reading.json"
     outcomes = import_exercise_seed(bank, path, "reading")
     assert [status for _, status, _ in outcomes] == ["inserted"] * 6
     with bank._connection() as connection:

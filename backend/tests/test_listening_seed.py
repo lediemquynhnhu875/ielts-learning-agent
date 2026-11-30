@@ -8,7 +8,7 @@ from tests.test_bank import bank
 
 
 def test_listening_seed_loads_eight_numbered_parts_and_restores_verified_audio(bank):
-    path = Path(__file__).resolve().parents[2] / "seeds" / "exercise-bank" / "listening.json"
+    path = Path(__file__).resolve().parents[1] / "ielts_agent" / "infrastructure" / "db" / "seeds" / "exercise-bank" / "listening.json"
     entries = json.loads(path.read_text(encoding="utf-8"))
     assert [entry["request"]["listening_part"] for entry in entries] == [1, 2, 3, 4] * 2
     assert all(len(entry["draft"]["questions"]) == 10 for entry in entries)

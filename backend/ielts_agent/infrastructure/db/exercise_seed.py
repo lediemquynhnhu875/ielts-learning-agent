@@ -19,7 +19,7 @@ from .listening_audio import MAX_AUDIO_BYTES, ListeningAudioStore, config_hash, 
 
 
 logger = logging.getLogger(__name__)
-_BUNDLE_DIR = Path(__file__).resolve().parents[4] / "seeds" / "exercise-bank"
+_BUNDLE_DIR = Path(__file__).resolve().parent / "seeds" / "exercise-bank"
 
 
 def audio_seed_binding(exercise: dict, answers: dict) -> str:
