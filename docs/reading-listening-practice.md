@@ -1,5 +1,7 @@
 # Làm bài và chấm Reading/Listening
 
+Code luyện tập nằm trong [`modules/practice/`](../backend/src/ielts_agent/modules/practice/), gồm router, service, models, grading và repository PostgreSQL. Phần giao diện tương ứng nằm trong `frontend/src/features/practice/`. Các đường dẫn API giữ nguyên sau khi chuyển module; xem [cấu trúc dự án](architecture.md).
+
 Backend hỗ trợ bắt đầu lượt luyện tập, mở lại, lưu nháp và nộp bài cho **một
 `CONTENT_ITEM` đã kiểm chứng**. Chấm bằng code theo đáp án cố định, không gọi LLM.
 Bài hiện có 8–13 câu; Listening dùng script, chưa có audio. Luồng này chưa thêm UI,
@@ -10,7 +12,7 @@ Bài hiện có 8–13 câu; Listening dùng script, chưa có audio. Luồng n�
 Chạy PostgreSQL rồi khởi động API:
 
 ```powershell
-python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
 API tự chạy migration còn thiếu trước khi nhận request, kể cả với Docker volume

@@ -14,8 +14,8 @@ from app.demo_uc05_uc06 import DemoLLM, DemoRuntime, DemoService, LEARNER_ID
 from app.db import repositories
 from ielts_agent.api.main import create_app
 from ielts_agent.core.config import Settings
-from tests.test_api import ApiBank, AUTH, TOKEN
-from tests.test_pipeline import FakeAgents, practice_draft
+from tests.api.test_api import ApiBank, AUTH, TOKEN
+from tests.unit.exercise_bank.test_pipeline import FakeAgents, practice_draft
 
 
 def application(service=None):

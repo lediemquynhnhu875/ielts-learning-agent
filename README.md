@@ -141,12 +141,14 @@ python -m venv .venv
 python -m pip install -e '.[dev]'
 $env:DATABASE_URL = 'postgresql://ielts:ielts_dev_password@localhost:55432/ielts'
 $env:OPENAI_API_KEY = 'your-api-key'
-python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
-Một tiến trình `ielts_agent.api.main:app` phục vụ Reading/Listening, Speaking, Writing và kế hoạch học UC-05/ôn tập UC-06 trên cổng **8000**. Trang `/` là luyện Speaking từng câu, `/exam` là thi thử Speaking, `/writing` là giao diện Writing, `/learning` là kế hoạch học và ôn thẻ, `/docs` chứa API dùng chung. Frontend Next.js chạy riêng tại cổng 3000 và gọi backend chung; không cần server Writing tại cổng 8765.
+Một tiến trình `ielts_agent.main:app` phục vụ Reading/Listening, Speaking, Writing và kế hoạch học UC-05/ôn tập UC-06 trên cổng **8000**. Trang `/` là luyện Speaking từng câu, `/exam` là thi thử Speaking, `/writing` là giao diện Writing, `/learning` là kế hoạch học và ôn thẻ, `/docs` chứa API dùng chung. Frontend Next.js chạy riêng tại cổng 3000 và gọi backend chung; không cần server Writing tại cổng 8765.
 
-Mở Swagger tại `http://127.0.0.1:8000/docs`. Xem [hướng dẫn cấu hình và API](docs/uc04.md), [cấu trúc agent theo UC](docs/architecture.md), [skill sinh bài](backend/ielts_agent/agents/uc04/skills/reading-item-generation/SKILL.md).
+Mở Swagger tại `http://127.0.0.1:8000/docs`. Xem [hướng dẫn cấu hình và API](docs/uc04.md), [cấu trúc agent theo UC](docs/architecture.md), [skill sinh bài](backend/src/ielts_agent/modules/exercise_bank/skills/reading-item-generation/SKILL.md).
+
+Repository PostgreSQL nằm trong module sở hữu nghiệp vụ: `modules/exercise_bank`, `modules/practice`, `modules/mock_exams`, `modules/speaking` và `modules/writing`. `modules/learners/synthetic_repository.py` chỉ quản lý corpus demo đã import. Phần dùng chung `infrastructure/db/` giữ migration, SQL, CLI, import dữ liệu cũ và `seeds/loader.py`; nội dung seed và API giữ nguyên. Test persistence/migration/import được gom tại `backend/tests/integration/`.
 
 Backend đã có [luồng làm bài và chấm Reading/Listening](docs/reading-listening-practice.md): bắt đầu lượt, lưu nháp, mở lại và nộp để chấm theo key bằng code. Khi khởi động, API tự chạy các migration còn thiếu, bao gồm `002_practice.sql` trên CSDL đã tồn tại. Mỗi lượt dùng token riêng; bài ngắn trả số câu đúng/tỷ lệ đúng, chưa quy đổi band.
 
@@ -168,7 +170,7 @@ Kiểm thử model dùng agent giả lập, không tốn phí API; kiểm thử 
 
 ## Agent Speaking (thi thử Speaking ba phần)
 
-`backend/ielts_agent/agents/speaking` chạy trọn một phiên IELTS Speaking bằng
+`backend/src/ielts_agent/agents/speaking` chạy trọn một phiên IELTS Speaking bằng
 giọng nói: Part 1, cue card Part 2 và Part 3 đào sâu từ chính câu trả lời của
 người học. Sau phiên, hai giám khảo chạy trên hai model khác nhau chấm độc lập
 bốn tiêu chí trên nền band descriptor chính thức; mọi band đều kèm dẫn chứng
@@ -177,7 +179,7 @@ trích nguyên văn transcript, và lệch từ 1.0 band thì chuyển giáo vi�
 ```powershell
 python -m pip install -e '.[speaking,dev]'
 python -m ielts_agent.agents.speaking.ingest_rubric   # nạp band descriptors, chạy một lần
-python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 python -m pytest backend/tests/speaking
 ```
 

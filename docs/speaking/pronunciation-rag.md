@@ -28,7 +28,7 @@ Chưa đủ số đo thì PR giữ `not_assessed`, overall voice = null như tr�
 
 ### Kiểm tra bằng lỗi cài sẵn
 
-[`evals/planted_errors.py`](../../backend/ielts_agent/agents/speaking/evals/planted_errors.py) đo bộ chấm có bắt được lỗi âm hay không, không cần giáo viên chấm. [`planted_errors.json`](../../backend/ielts_agent/agents/speaking/evals/planted_errors.json) có 8 câu, 24 lỗi người Việt hay mắc: /θ/→/t/, /ð/→/d/, /ʃ/→/s/, /v/→/b/, /r/→/z/, /ɪ/→/iː/, /æ/→/e/, /l/→/n/ và bỏ âm cuối. Mỗi người đọc thu mỗi câu hai bản, `<người>/<mã>-clean` và `<người>/<mã>-error`.
+[`evals/planted_errors.py`](../../backend/src/ielts_agent/agents/speaking/evals/planted_errors.py) đo bộ chấm có bắt được lỗi âm hay không, không cần giáo viên chấm. [`planted_errors.json`](../../backend/src/ielts_agent/agents/speaking/evals/planted_errors.json) có 8 câu, 24 lỗi người Việt hay mắc: /θ/→/t/, /ð/→/d/, /ʃ/→/s/, /v/→/b/, /r/→/z/, /ɪ/→/iː/, /æ/→/e/, /l/→/n/ và bỏ âm cuối. Mỗi người đọc thu mỗi câu hai bản, `<người>/<mã>-clean` và `<người>/<mã>-error`.
 
 ```bash
 cd backend
@@ -62,7 +62,7 @@ Khởi động PostgreSQL bằng `docker compose up -d --wait`. Entrypoint chung
 ```bash
 python -m pip install -e '.[speaking,dev]'
 .venv/bin/python -m ielts_agent.agents.speaking.ingest_rubric
-.venv/bin/python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
 Điền `.env` bằng trình soạn thảo, không đặt key trong frontend hoặc file JSON xuất:

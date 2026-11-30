@@ -1,5 +1,5 @@
 import { BookIcon, HeadphonesIcon, MicIcon, PenIcon } from "@/components/icons";
-import type { ExamSession, ExamSkill } from "@/lib/api/mock-exams";
+import type { ExamSession, ExamSkill } from "@/features/mock-exams/api";
 
 export const skills = {
   listening: { label: "Nghe", name: "Listening", description: "4 Part · 40 câu · khoảng 30 phút", Icon: HeadphonesIcon },

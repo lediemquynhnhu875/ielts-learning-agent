@@ -14,7 +14,7 @@ Tài liệu này đối chiếu đề tài `Đề tài 06: IELTS Learning Agent`
 | UC-01 Placement 4 kỹ năng | Chưa thấy agent placement tương ứng | Case là acceptance target; cần bộ hồ sơ giả lập có band tham chiếu. |
 | UC-02 Writing grading | Prototype trong `prototypes/writing/`; chưa thấy tích hợp end-to-end vào schema `app/db` | Chạy contract/validator của prototype riêng; cần benchmark human-scored trước khi đo band accuracy. |
 | UC-03 Speaking mock test | Speaking agent có phiên 3 phần, STT/RAG/assessment, nhưng docs ghi còn thiếu một số yêu cầu end-to-end | Có thể chạy một phần bằng test/fixtures; phân loại rõ text/voice và giới hạn pronunciation. |
-| UC-04 Reading/Listening generation | `backend/ielts_agent/agents/uc04` có generator, validator, solver và verified-generation pipeline | Case cấu trúc/kiểm chứng có thể chạy; phát hành/bank metadata và nguồn license cần xác nhận theo pipeline thực tế. |
+| UC-04 Reading/Listening generation | `backend/src/ielts_agent/modules/exercise_bank` có generator, validator, solver và verified-generation pipeline | Case cấu trúc/kiểm chứng có thể chạy; phát hành/bank metadata và nguồn license cần xác nhận theo pipeline thực tế. |
 | UC-05 Study Planner | Agent, memory, context fitting, workflow approval và demo checkpoint | Có unit/integration case; fake LLM không đo chất lượng sinh thực tế. |
 | UC-06 SRS | Agent, tools, SM-2, duplicate checks, resume | Có unit/integration case; human rating cho card chưa có dữ liệu. |
 | UC-07 Hai giám khảo + moderator | Có adapter A/B trong Speaking, nhưng chưa thấy hội đồng Writing tổng quát/moderator đầy đủ | Một số case áp dụng được cho Speaking adapter; phần moderator là acceptance target nếu chưa nối. |

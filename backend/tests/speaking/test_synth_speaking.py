@@ -15,7 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[3]
-SYNTH = ROOT / "backend" / "ielts_agent" / "agents" / "speaking" / "synth"
+SYNTH = ROOT / "backend" / "src" / "ielts_agent" / "agents" / "speaking" / "synth"
 sys.path.insert(0, str(SYNTH))
 
 import assemble          # noqa: E402

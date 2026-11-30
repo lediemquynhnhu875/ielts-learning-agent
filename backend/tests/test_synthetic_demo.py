@@ -7,11 +7,11 @@ import pytest
 
 from ielts_agent.api.main import create_app
 from ielts_agent.core.config import Settings
-from ielts_agent.infrastructure.db.synthetic import (
+from ielts_agent.modules.learners.synthetic_repository import (
     SyntheticDataUnavailable, answer_detail, criterion_of, learner_view, summarize_answer, summarize_errors,
 )
-from tests.test_api import AUTH, TOKEN, ApiBank
-from tests.test_pipeline import FakeAgents
+from tests.api.test_api import AUTH, TOKEN, ApiBank
+from tests.unit.exercise_bank.test_pipeline import FakeAgents
 
 
 def writing_row(answer_id=1, task_type="task2", status="drift_exceeded_review", learner_id="L-0001"):
@@ -161,7 +161,7 @@ def test_missing_synthetic_schema_returns_503():
 
 
 def test_rest_weekdays_default_to_weekend_then_follow_saved_choice():
-    from ielts_agent.infrastructure.db.synthetic import rest_weekdays
+    from ielts_agent.modules.learners.synthetic_repository import rest_weekdays
     assert rest_weekdays({"rest_days": 2, "raw": {}}) == [0, 6]
     assert rest_weekdays({"rest_days": 1, "raw": {}}) == [0]
     assert rest_weekdays({"rest_days": None, "raw": {}}) == []
@@ -195,7 +195,7 @@ def test_profile_update_rejects_invalid_values(patch):
 
 
 def test_rejection_messages_group_into_categories():
-    from ielts_agent.infrastructure.db.synthetic import rejection_reason
+    from ielts_agent.modules.learners.synthetic_repository import rejection_reason
     assert rejection_reason("text has 313 words, above the limit of 228 (target 183); shorten") == "too_long"
     assert rejection_reason("text has 120 words, minimum is 150; write longer (target 183)") == "too_short"
     assert rejection_reason("planned errors missing: WRI.GRA.SV_AGREEMENT x1 (found 0)") == "missing_planned_errors"
@@ -205,7 +205,7 @@ def test_rejection_messages_group_into_categories():
 
 
 def test_generation_stats_counts_first_pass_and_cost():
-    from ielts_agent.infrastructure.db.synthetic import generation_stats
+    from ielts_agent.modules.learners.synthetic_repository import generation_stats
     jobs = [{"job_id": "a", "attempt": 1, "status": "ok"}, {"job_id": "b", "attempt": 3, "status": "ok"},
             {"job_id": "c", "attempt": 5, "status": "invalid"}]
     attempts = [{"status": "ok", "latency_s": 10, "tokens_in": 100, "tokens_out": 20, "model": "m"},
@@ -219,7 +219,7 @@ def test_generation_stats_counts_first_pass_and_cost():
 
 
 def test_disagreement_counts_criteria_differing_by_one_band():
-    from ielts_agent.infrastructure.db.synthetic import disagreement_stats
+    from ielts_agent.modules.learners.synthetic_repository import disagreement_stats
     rows = [writing_row(1), writing_row(2, task_type="task1")]
     by_code = {s["criterion"]: s for s in disagreement_stats(rows)}
     assert by_code["LR"] == {"skill": "writing", "criterion": "LR", "cases": 2, "disputed": 2, "rate": 1.0}

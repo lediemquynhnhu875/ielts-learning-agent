@@ -1,4 +1,4 @@
-import type { ExerciseSummary } from "@/lib/api/types";
+import type { ExerciseSummary } from "@/features/exercise-bank/types";
 import type { ExerciseCard } from "@/mock-data/exercises";
 import { questionKindLabel } from "@/mock-data/reading-listening";
 

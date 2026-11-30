@@ -28,8 +28,8 @@ và ưu tiên các biến đã đặt trong shell. Chọn `PROVIDER=openai` vớ
 Chạy ví dụ sau trong Python từ thư mục gốc repo sau khi cài đặt:
 
 ```python
-from ielts_agent.agents.uc04.generator import ItemGenerationAgent
-from ielts_agent.agents.uc04.models import GenerateRequest
+from ielts_agent.modules.exercise_bank.generator import ItemGenerationAgent
+from ielts_agent.modules.exercise_bank.models import GenerateRequest
 from ielts_agent.core.config import Settings
 from ielts_agent.infrastructure.llm.client import JsonLLMClient
 
@@ -55,7 +55,7 @@ finally:
 và `explanation`. Các dạng câu: True/False/Not Given, Multiple Choice,
 Sentence Completion và Matching Headings. Not Given dùng evidence null;
 các câu khác phải trích nguyên văn nội dung làm bằng chứng theo
-[skill](../backend/ielts_agent/agents/uc04/skills/reading-item-generation/SKILL.md).
+[skill](../backend/src/ielts_agent/modules/exercise_bank/skills/reading-item-generation/SKILL.md).
 
 `agent.metadata` chứa provider, model cấu hình, phiên bản prompt và SHA-256
 của nội dung skill. Lưu metadata này cùng kết quả để truy vết lần sinh bài.
@@ -75,7 +75,7 @@ API và lưu trữ PostgreSQL thuộc các phần sau.
 ## Kiểm thử offline
 
 ```powershell
-python -m pytest backend/tests/test_generation.py
+python -m pytest backend/tests/unit/exercise_bank/test_generation.py
 ```
 
 Tests dùng HTTP transport giả lập, không gọi provider thật và không cần API key.

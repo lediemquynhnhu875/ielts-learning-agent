@@ -1,63 +1,118 @@
 # Cấu trúc dự án
 
-Mỗi use case được tổ chức thành một module agent, có agent điều phối và các vai trò cần thiết cho nghiệp vụ đó. UC-04 đã có phần triển khai; các UC tiếp theo dùng cùng cách tổ chức. Frontend Next.js có khu vực riêng và gọi backend chung qua HTTP.
+UC-04 Reading/Listening, UC-09 và các repository nghiệp vụ được tổ chức theo module trong package Python `backend/src/ielts_agent/`. Backend FastAPI giữ nguyên các URL và payload HTTP; frontend Next.js gọi backend chung qua lớp proxy hiện có. Việc đổi cấu trúc không thay đổi chính sách chấm điểm, migration hay dữ liệu seed.
 
 ```text
 nhom-05/
 ├── backend/
-│   ├── ielts_agent/
+│   ├── src/ielts_agent/
+│   │   ├── main.py                         # Entrypoint FastAPI chính thức
+│   │   ├── bootstrap.py                    # Kết nối provider và agent
+│   │   ├── core/                           # Config và lỗi dùng chung
 │   │   ├── api/
-│   │   │   ├── main.py             # FastAPI chung Reading/Listening/Speaking/cá nhân hóa
-│   │   │   └── routes/uc04.py      # Route mỏng gọi UC04Agent
-│   │   ├── core/
-│   │   │   ├── config.py           # Cấu hình dùng chung
-│   │   │   └── errors.py           # Lỗi ứng dụng dùng chung
-│   │   ├── agents/
-│   │   │   └── uc04/
-│   │   │       ├── agent.py        # UC04Agent.run: điều phối toàn bộ UC
-│   │   │       ├── generator.py    # ItemGenerationAgent.run
-│   │   │       ├── solver.py       # BlindSolverAgent.run
-│   │   │       ├── safety.py       # ContentSafetyAgent.run
-│   │   │       ├── team.py         # UC04Agents: kết nối các vai trò
-│   │   │       ├── models.py       # Schema request, draft, solver
-│   │   │       ├── ports.py        # Contract dependency cho UC-04
-│   │   │       ├── rules.py        # Validator quy tắc bằng code
-│   │   │       ├── validation.py   # Đối chiếu kết quả solver
-│   │   │       └── skills/
-│   │   │           └── reading-item-generation/SKILL.md
+│   │   │   ├── main.py                     # Composition/lifespan, tương thích entrypoint cũ
+│   │   │   └── routes/                     # Adapter Writing/demo/cá nhân hóa còn lại
+│   │   ├── modules/
+│   │   │   ├── exercise_bank/              # UC-04: sinh và quản lý đề Reading/Listening
+│   │   │   │   ├── router.py
+│   │   │   │   ├── repository.py           # Kho đề PostgreSQL
+│   │   │   │   ├── agent.py
+│   │   │   │   ├── pipeline.py
+│   │   │   │   ├── generator.py
+│   │   │   │   ├── solver.py
+│   │   │   │   ├── safety.py
+│   │   │   │   ├── models.py
+│   │   │   │   ├── ports.py
+│   │   │   │   ├── rules.py                # Kiểm tra dùng chung Reading/Listening
+│   │   │   │   ├── validation.py
+│   │   │   │   ├── skills/reading-item-generation/SKILL.md
+│   │   │   │   └── listening/
+│   │   │   │       ├── router.py
+│   │   │   │       ├── rules.py
+│   │   │   │       ├── turns.py
+│   │   │   │       ├── verification.py
+│   │   │   │       ├── publication.py
+│   │   │   │       ├── repository.py       # Audio và báo cáo kiểm chứng
+│   │   │   │       ├── jobs.py             # Hàng đợi audio bền vững
+│   │   │   │       └── cli.py
+│   │   │   ├── practice/                   # Luyện Reading/Listening
+│   │   │   │   ├── router.py
+│   │   │   │   ├── service.py
+│   │   │   │   ├── models.py
+│   │   │   │   ├── ports.py
+│   │   │   │   ├── grading.py
+│   │   │   │   └── repository.py
+│   │   │   ├── mock_exams/                 # UC-09: thi thử và chấm bài
+│   │   │   │   ├── router.py
+│   │   │   │   ├── service.py
+│   │   │   │   ├── grading.py
+│   │   │   │   ├── catalog_repository.py
+│   │   │   │   └── session_repository.py
+│   │   │   ├── speaking/
+│   │   │   │   └── repository.py           # Persistence PostgreSQL Speaking
+│   │   │   ├── writing/
+│   │   │   │   └── repository.py           # Persistence PostgreSQL Writing
+│   │   │   └── learners/
+│   │   │       └── synthetic_repository.py # Corpus demo đã import
 │   │   ├── infrastructure/
 │   │   │   ├── db/
-│   │   │   │   ├── bank.py         # PostgreSQL repository và transaction
-│   │   │   │   ├── cli.py          # Chạy migration thủ công khi cần
-│   │   │   │   ├── migrations.py   # Ledger, checksum và migration theo thứ tự
-│   │   │   │   └── sql/
+│   │   │   │   ├── cli.py
+│   │   │   │   ├── migrations.py
+│   │   │   │   ├── local_import.py         # Nhập store cũ, kiểm tra xung đột
+│   │   │   │   ├── sql/                    # Giữ lịch sử và checksum migration
+│   │   │   │   └── seeds/
+│   │   │   │       ├── loader.py           # Nạp seed qua package resources
+│   │   │   │       ├── personalization.json
+│   │   │   │       └── exercise-bank/      # Reading/Listening JSON và audio
 │   │   │   └── llm/
-│   │   │       └── client.py       # JsonLLMClient: OpenAI / DeepSeek
-│   │   └── bootstrap.py           # Composition factory kết nối dependency
+│   │   ├── agents/speaking/                # Chưa refactor nội bộ trong đợt này
+│   │   └── evals/                          # Bộ đánh giá UC-04 và UC-09
 │   └── tests/
+│       ├── api/                            # Contract HTTP UC-04, luyện tập, UC-09
+│       ├── integration/                    # Repository, migration, seed PostgreSQL
+│       ├── unit/                           # Agent, validator, service và audio
+│       ├── evals/                          # Kiểm tra bộ đánh giá offline
+│       ├── speaking/                       # Giữ bộ kiểm thử Speaking hiện có
+│       ├── writing/
+│       └── personalization/
 ├── frontend/
-│   └── README.md                  # Giao diện Next.js và cấu hình backend
+│   └── src/
+│       ├── app/(platform)/
+│       │   ├── exercises/                  # URL /exercises giữ nguyên
+│       │   └── mock/                       # URL /mock giữ nguyên
+│       ├── features/
+│       │   ├── exercise-bank/
+│       │   ├── practice/
+│       │   └── mock-exams/
+│       └── lib/                            # HTTP client, proxy, session chung
+├── app/                                    # UC-05/UC-06, chưa chuyển module
+├── prototypes/writing/                     # Logic Writing, chưa chuyển module
 ├── docs/
-├── compose.yaml                   # PostgreSQL 17, host 55432 → container 5432
-├── pyproject.toml                 # Cài package và chạy test từ root
+├── compose.yaml
+├── pyproject.toml                          # Cấu hình cài đặt chuyển tiếp tại root
 └── .env.example
 ```
 
-`api/routes/uc04.py` chuyển request HTTP sang `UC04Agent.run` và trả kết quả; prompt, quy tắc nghiệp vụ và SQL được giữ trong các module chuyên trách. `agents/uc04` sở hữu prompt/skill, schema, điều phối và validator của UC-04. Ba agent chuyên trách chạy bằng lời gọi model stateless riêng: generator sinh bài, solver tự giải mà không nhận key, safety đánh giá chủ đề và toàn bộ ứng viên.
+`modules/exercise_bank/router.py` chuyển request HTTP sang `UC04Agent.run`. Module sở hữu schema, prompt/skill, pipeline, validator và repository kho đề. Generator tạo passage/script, solver tự giải không nhận đáp án, safety kiểm tra nội dung. Các quy tắc dùng cho cả Reading và Listening ở module gốc; quy tắc thoại, kiểm chứng audio và publication nằm trong `listening/`.
 
-`infrastructure/llm/client.py` chỉ xử lý gọi provider, JSON, timeout và lỗi kết nối; client dùng chung không chứa prompt nghiệp vụ. `infrastructure/db` triển khai lưu trữ PostgreSQL và transaction. `bootstrap.py` kết nối các implementation với contract trong `ports.py`, cho phép thay bằng fake khi kiểm thử. `core` chứa cấu hình và lỗi dùng chung. Cách tách này dùng dependency injection và contract trực tiếp, không thêm một framework base-agent khi chưa có nhu cầu.
+Luồng [luyện Reading/Listening](reading-listening-practice.md) nằm trong `modules/practice/`. `grading.py` chấm theo đáp án bằng code. Repository lưu snapshot đề/key, nháp và kết quả với transaction và row lock như trước. Đáp án và dữ liệu kiểm chứng nội bộ không được đưa vào payload dành cho người học.
 
-FastAPI lifespan mặc định gọi `Bank.initialize()` trong worker thread trước khi phục vụ request. `infrastructure/db/migrations.py` áp dụng các SQL còn thiếu dưới advisory lock, ghi phiên bản/checksum trong `uc04_schema_migration` cùng transaction. Migration lỗi sẽ dừng startup; tài nguyên agent được đóng cả khi startup thất bại. Có thể tắt bằng `DATABASE_AUTO_MIGRATE=false` và dùng CLI riêng; xem [migration CSDL](database-migrations.md).
+UC-09 nằm trong `modules/mock_exams/`: `service.py` điều phối thời gian, tiếp tục phiên, nộp bài và kết quả; `grading.py` kết nối bộ chấm Writing/Speaking; hai repository quản lý catalog và phiên thi. Các lời gọi lắp ghép catalog khi lưu đề hoặc audio vẫn nằm trong transaction hiện có.
 
-Luồng [làm bài Reading/Listening](reading-listening-practice.md) có adapter `api/routes/practice.py`, schema/contract và dịch vụ trong `practice/`, cùng repository `infrastructure/db/practice.py`. `practice/grading.py` chấm theo đáp án bằng code; không gọi agent/LLM. Repository lưu bản chụp nội dung/key, nháp và kết quả qua `002_practice.sql`, dùng transaction và row lock để bảo vệ nộp đồng thời. `api/main.py` kết nối dependency mới, giữ nguyên các route UC-04.
+`infrastructure/llm/client.py` xử lý provider, JSON, timeout và lỗi kết nối. Prompt nghiệp vụ vẫn thuộc module. `bootstrap.py` kết nối implementation với contract để test có thể dùng fake. SQL migration và seed được giữ ở `infrastructure/db/`; việc chuyển repository không đổi nội dung SQL hay reset dữ liệu.
 
-Kế hoạch học UC-05 và ôn tập UC-06 hiện nằm trong package `app/`; adapter `api/routes/personalization.py` đưa demo hiện có vào API chung. Khi thêm UC khác, tạo module điều phối, vai trò, schema và công cụ riêng cho UC đó rồi đăng ký route và dependency tương ứng. Các phần kết nối LLM/CSDL thực sự dùng chung được tái sử dụng từ `infrastructure`, còn prompt và quyết định nghiệp vụ thuộc agent của UC. Các nghiệp vụ Writing/Speaking và cá nhân hoá không bị thay đổi để phục vụ UC-04. Schema nội dung theo [DATABASE_CONTEXT.md](../DATABASE_CONTEXT.md); phần chưa đủ đặc tả không được bổ sung ngầm.
+Persistence Speaking và Writing nằm lần lượt trong `modules/speaking/repository.py` và `modules/writing/repository.py`. `modules/learners/synthetic_repository.py` phục vụ corpus demo đã import; đây chưa phải backend tài khoản hoặc hồ sơ người học thực. `infrastructure/db/` chỉ giữ cơ chế dùng chung: migration, SQL, CLI, import dữ liệu cũ và seed. Loader seed nằm tại `infrastructure/db/seeds/loader.py`; dữ liệu được đọc bằng package resources để dùng được sau khi cài đặt wheel.
 
-Frontend sẽ gọi contract HTTP và không truy cập PostgreSQL hay API key của model trực tiếp. Quy ước phát triển tiếp nằm trong [frontend/README.md](../frontend/README.md). Lệnh cài đặt vẫn chạy từ root bằng `python -m pip install -e '.[dev]'`; setuptools đóng gói `ielts_agent` trong `backend/`, `app/` và `prototypes.writing` cùng template HTML; kiểm thử các phần tương ứng nằm trong `backend/tests` và `tests`.
+FastAPI lifespan gọi `Bank.initialize()` trong worker thread trước khi phục vụ request. Migration được áp dụng dưới advisory lock và lưu phiên bản/checksum trong `uc04_schema_migration`. Migration lỗi dừng startup; có thể tắt tự migrate bằng `DATABASE_AUTO_MIGRATE=false` và chạy CLI. Xem [migration CSDL](database-migrations.md) và [seed kho đề](exercise-bank-seed.md).
+
+Đợt refactor tổ chức lại UC-04 Reading/Listening, luyện tập liên quan, UC-09 và vị trí các repository còn lại. Logic Speaking vẫn ở `agents/speaking/`; UC-05/UC-06 vẫn ở `app/`; Writing vẫn dùng `prototypes.writing`. Việc chuyển persistence không thay đổi các agent, chính sách chấm hay API của những phần này. Root `pyproject.toml` tiếp tục đóng gói cả ba package để không làm gián đoạn các phần chưa chuyển.
+
+Cài đặt từ root bằng `python -m pip install -e '.[dev]'`. Entrypoint chính là `ielts_agent.main:app`; `ielts_agent.api.main:app` vẫn hoạt động. Sau khi cập nhật source, cài lại editable package nếu môi trường cũ còn trỏ vào `backend/ielts_agent`. Frontend chạy riêng và không truy cập PostgreSQL hoặc key provider trực tiếp.
+
 
 ## Server chung bốn kỹ năng và kế hoạch học
 
-`python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000`
+`python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000`
 khởi động một tiến trình FastAPI cho Reading/Listening, Speaking, Writing và cá nhân hóa. `agents/speaking/server.py`
 khai báo `APIRouter`; `install_speaking(app)` đăng ký router, thư mục `/static`
 và middleware giới hạn audio. `/` giữ giao diện luyện Speaking, `/exam` giữ

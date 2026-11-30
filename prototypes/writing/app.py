@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from ielts_agent.infrastructure.db.writing import PostgresWritingStore, WritingStorageError
+from ielts_agent.modules.writing.repository import PostgresWritingStore, WritingStorageError
 if __package__:
     from .settings import load_env, model_config
 else:

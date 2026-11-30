@@ -33,7 +33,7 @@ Sau khi lấy `draft` từ `ItemGenerationAgent`, gọi:
 
 ```python
 from dataclasses import asdict
-from ielts_agent.agents.uc04.rules import validate_rules
+from ielts_agent.modules.exercise_bank.rules import validate_rules
 
 report = validate_rules(draft, request, enforce_requested_count=True)
 print(report.passed)
@@ -85,7 +85,7 @@ với solver và luồng thử lại.
 Cài đặt theo [hướng dẫn sinh bài](item-generation.md), sau đó chạy:
 
 ```powershell
-python -m pytest backend/tests/test_rules.py
+python -m pytest backend/tests/unit/exercise_bank/test_rules.py
 ```
 
 Tests bao gồm giá trị biên số từ và số câu, xác định từng ID trùng, dạng câu

@@ -12,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 ROOT = Path(__file__).resolve().parents[3]
-OUTPUT = ROOT / "backend" / "ielts_agent" / "agents" / "speaking" / "qa"
+OUTPUT = ROOT / "backend" / "src" / "ielts_agent" / "agents" / "speaking" / "qa"
 BASE = os.environ.get("SPEAKING_TEST_BASE", "http://127.0.0.1:8000")
 
 

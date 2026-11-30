@@ -1,6 +1,8 @@
 # Nạp dữ liệu mẫu cho Kho đề
 
-Seed Reading và Listening nằm trong `seeds/exercise-bank/`. Nội dung được lưu vào Kho đề chung của backend. Giao diện Kho đề, lượt luyện tập và phiên thi thử UC-09 đều lấy dữ liệu từ Kho đề này.
+Seed Reading và Listening nằm trong `backend/src/ielts_agent/infrastructure/db/seeds/exercise-bank/`, cùng thư mục seed backend với `personalization.json`. Nội dung được lưu vào Kho đề chung của backend. Giao diện Kho đề, lượt luyện tập và phiên thi thử UC-09 đều lấy dữ liệu từ Kho đề này.
+
+Loader dùng chung là `ielts_agent.infrastructure.db.seeds.loader`. Loader đọc JSON và audio bằng package resources, nên tự nạp seed không phụ thuộc thư mục làm việc hoặc đường dẫn checkout. CLI nạp file tùy chọn bên dưới vẫn nhận đường dẫn file như trước.
 
 | File | Nội dung |
 | --- | --- |
@@ -18,8 +20,8 @@ Chạy từ gốc repo sau khi cấu hình `DATABASE_URL`:
 
 ```powershell
 python -m ielts_agent.infrastructure.db.cli init
-python -m ielts_agent.infrastructure.db.cli seed-reading seeds/exercise-bank/reading.json
-python -m ielts_agent.infrastructure.db.cli seed-listening seeds/exercise-bank/listening.json
+python -m ielts_agent.infrastructure.db.cli seed-reading backend/src/ielts_agent/infrastructure/db/seeds/exercise-bank/reading.json
+python -m ielts_agent.infrastructure.db.cli seed-listening backend/src/ielts_agent/infrastructure/db/seeds/exercise-bank/listening.json
 ```
 
 Bộ seed đã có đáp án kiểm chứng và bản thu sẵn, nên bước nạp dùng được với PostgreSQL local mà không cần key DeepSeek hay Azure Speech.
