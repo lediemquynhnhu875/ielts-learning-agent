@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 GOLD = HERE / "gold"
 RATERS = ("R1", "R2")
 COLUMNS = ["code", "task", "TR", "CC", "LR", "GRA", "overall", "off_topic",
-           "memorised_or_copied", "under_length", "notes", "rater_name", "rated_on", "round"]
+           "memorised_or_copied", "under_length", "notes", "rater_name", "round"]
 MIN_WORDS = {"task1": 150, "task2": 250}
 
 HEADER = """# Phiếu chấm Writing — lượt {round}

@@ -30,8 +30,7 @@ chấm và ngày chấm**. `intended_band` trong dữ liệu synth là tham số
 4. **Chỉ dùng band descriptors công khai chính thức** của IELTS (Writing Task 1, Task 2
    và Speaking). Không dùng thang riêng của trung tâm.
 5. **Không sửa phiếu đã nộp.** Phát hiện sai thì báo điều phối và ghi vào cột `notes`.
-6. Mỗi dòng phiếu phải có `rater_name` và `rated_on` (YYYY-MM-DD). Thiếu một trong hai
-   trường thì dòng đó không được dùng làm gold.
+6. Mỗi dòng phiếu phải có `rater_name`. Thiếu tên người chấm thì dòng đó không được dùng làm gold.
 
 ## Chấm trong file nào
 
@@ -69,8 +68,7 @@ R3 chưa có file khi bắt đầu. Sau khi R1, R2 nộp, điều phối chạy 
   `could_a_learner_have_said_this` là Có hoặc Không.
 - **Writing:** `TR`, `CC`, `LR`, `GRA` là số nguyên 0–9; `off_topic`,
   `memorised_or_copied`, `under_length` là Có hoặc Không.
-- **Cả hai:** để trống `overall`; `notes` khi cần; bắt buộc `rater_name` và `rated_on`
-  (YYYY-MM-DD) ở mọi dòng.
+- **Cả hai:** để trống `overall`; `notes` khi cần; bắt buộc `rater_name` ở mọi dòng.
 - Mở `.csv` bằng Excel hoặc Google Sheets. Khi lưu, chọn **CSV UTF-8** để không lỗi
   tiếng Việt.
 - **Không nhận và không mở** `blind_map-*.json`: đó là bảng giải mã chỉ điều phối giữ.
@@ -177,16 +175,16 @@ lệch đúng 1,0 và cả bài chuyển R3. Ví dụ R1 = 6, 6, 5 (tổng 5,5) 
 
 | File | Ai điền | Cột |
 | --- | --- | --- |
-| `gold_label-<bộ>-round<N>-R1.csv`, `-R2.csv` | R1, R2 | Speaking: `code, FC, LR, GRA, overall, realism_1_5, could_a_learner_have_said_this, notes, rater_name, rated_on, round` |
-| như trên | R1, R2 | Writing: `code, task, TR, CC, LR, GRA, overall, off_topic, memorised_or_copied, under_length, notes, rater_name, rated_on, round` |
-| `adjudication-<bộ>-round<N>.csv` | Script tạo, R3 điền | `code, criterion, R3, reason, rater_name, rated_on`. **Không** có điểm R1, R2 để R3 chấm mù |
+| `gold_label-<bộ>-round<N>-R1.csv`, `-R2.csv` | R1, R2 | Speaking: `code, FC, LR, GRA, overall, realism_1_5, could_a_learner_have_said_this, notes, rater_name, round` |
+| như trên | R1, R2 | Writing: `code, task, TR, CC, LR, GRA, overall, off_topic, memorised_or_copied, under_length, notes, rater_name, round` |
+| `adjudication-<bộ>-round<N>.csv` | Script tạo, R3 điền | `code, criterion, R3, reason, rater_name`. **Không** có điểm R1, R2 để R3 chấm mù |
 | `gold-<bộ>-round<N>.csv` | Script | `code`, điểm gold từng tiêu chí, `overall`, nguồn (`agreed` / `mean` / `median`) |
 
 Ví dụ một dòng Writing của R1:
 
 ```csv
-code,task,TR,CC,LR,GRA,overall,off_topic,memorised_or_copied,under_length,notes,rater_name,rated_on,round
-W1-017,task2,6,6,7,6,,Không,Không,Không,"Đoạn 3 lặp ý đoạn 2",Nguyễn Văn A,2026-11-25,1
+code,task,TR,CC,LR,GRA,overall,off_topic,memorised_or_copied,under_length,notes,rater_name,round
+W1-017,task2,6,6,7,6,,Không,Không,Không,"Đoạn 3 lặp ý đoạn 2",Nguyễn Văn A,1
 ```
 
 `blind_map-*.json` (bảng giải mã mã bài sang bài thật) **chỉ điều phối giữ**, không gửi
@@ -226,7 +224,7 @@ R3 thường phải chấm khoảng 20–40% số bài, tùy mức đồng thu�
 - [ ] Sinh phiếu mù; kiểm tra phiếu không còn `intended_band`, điểm AI hay tên model
 - [ ] Gửi phiếu, band descriptors chính thức và tài liệu này
 - [ ] Tổ chức buổi hiệu chỉnh; loại bài hiệu chỉnh khỏi gold
-- [ ] Thu phiếu R1, R2; kiểm tra đủ `rater_name`, `rated_on`, điểm là số nguyên 0–9
+- [ ] Thu phiếu R1, R2; kiểm tra đủ `rater_name`, điểm là số nguyên 0–9
 - [ ] Chạy `adjudicate` để lập danh sách bài cần phân xử và gửi R3 (không kèm điểm R1, R2)
 - [ ] Thu phiếu R3, chạy `finalize` để chốt gold
 - [ ] Báo cáo độ đồng thuận

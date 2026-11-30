@@ -34,7 +34,7 @@ GOLD_DIR = HERE.parent / "synth" / "out" / "gold"
 SPEAKING_CRITERIA = ("FC", "LR", "GRA")
 WRITING_CRITERIA = ("TR", "CC", "LR", "GRA")
 WRITING_FLAGS = ("off_topic", "memorised_or_copied")
-ADJ_COLUMNS = ["code", "criterion", "R3", "reason", "rater_name", "rated_on"]
+ADJ_COLUMNS = ["code", "criterion", "R3", "reason", "rater_name"]
 YES = {"có", "co", "yes", "y", "1", "true"}
 NO = {"không", "khong", "no", "n", "0", "false"}
 
@@ -85,8 +85,6 @@ def read_sheet(path, criteria, flags=()):
             problems += [f"{f} phải là Có/Không" for f, v in marks.items() if v is None]
             if not (row.get("rater_name") or "").strip():
                 problems.append("thiếu rater_name")
-            if not (row.get("rated_on") or "").strip():
-                problems.append("thiếu rated_on")
             if problems:
                 errors.append(f"{Path(path).name} {code}: " + "; ".join(problems))
             else:
@@ -151,7 +149,7 @@ def adjudicate(folder, which, rnd, criteria, flags=()):
     missing = sorted(set(r1) ^ set(r2))
     plan = compare(r1, r2, criteria, flags)
     path = Path(folder) / f"adjudication-{which}-round{rnd}.csv"
-    rows = [[code, c, "", "", "", ""] for code, p in plan.items() for c in (*criteria, *flags)
+    rows = [[code, c, "", "", ""] for code, p in plan.items() for c in (*criteria, *flags)
             if p["criteria"][c] == "adjudicate"]
     with path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
@@ -185,8 +183,8 @@ def read_adjudication(path, flags=()):
                 continue
             else:
                 parsed = int(value)
-            if not (row.get("rater_name") or "").strip() or not (row.get("rated_on") or "").strip():
-                errors.append(f"{row['code']} {row['criterion']}: thiếu rater_name hoặc rated_on")
+            if not (row.get("rater_name") or "").strip():
+                errors.append(f"{row['code']} {row['criterion']}: thiếu rater_name")
                 continue
             rulings[(row["code"], row["criterion"])] = parsed
     return rulings, errors

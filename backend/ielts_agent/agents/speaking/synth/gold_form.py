@@ -30,7 +30,7 @@ GOLD = OUT / "gold"
 
 COLUMNS = ["code", "FC", "LR", "GRA", "overall", "realism_1_5",
            "could_a_learner_have_said_this", "notes",
-           "rater_name", "rated_on", "round"]
+           "rater_name", "round"]
 
 HEADER = """# Phiếu chấm Speaking — lượt {round}
 

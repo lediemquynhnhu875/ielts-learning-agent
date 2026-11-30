@@ -7,11 +7,11 @@ from pathlib import Path
 
 from ielts_agent.agents.speaking.evals import gold
 
-HEADER = "code,FC,LR,GRA,overall,realism_1_5,could_a_learner_have_said_this,notes,rater_name,rated_on,round\n"
+HEADER = "code,FC,LR,GRA,overall,realism_1_5,could_a_learner_have_said_this,notes,rater_name,round\n"
 
 
 def sheet(folder, rater, rows):
-    lines = [f"{code},{fc},{lr},{gra},,,,,{rater}-name,2026-11-25,1" for code, fc, lr, gra in rows]
+    lines = [f"{code},{fc},{lr},{gra},,,,,{rater}-name,1" for code, fc, lr, gra in rows]
     Path(folder, f"gold_label-benchmark-round1-{rater}.csv").write_text(HEADER + "\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -32,10 +32,10 @@ class SheetTests(unittest.TestCase):
     def test_half_bands_missing_rater_and_unrated_rows_are_handled(self):
         with tempfile.TemporaryDirectory() as d:
             Path(d, "s.csv").write_text(HEADER +
-                "A,6,6.5,6,,,,,R,2026-11-25,1\n"
-                "B,6,6,6,,,,,,2026-11-25,1\n"
-                "C,,,,,,,,,,1\n"
-                "D,6,7,6,,,,,R,2026-11-25,1\n", encoding="utf-8")
+                "A,6,6.5,6,,,,,R,1\n"
+                "B,6,6,6,,,,,,1\n"
+                "C,,,,,,,,,1\n"
+                "D,6,7,6,,,,,R,1\n", encoding="utf-8")
             scores, errors = gold.read_sheet(Path(d, "s.csv"), gold.SPEAKING_CRITERIA)
         self.assertEqual(set(scores), {"D"}, "C chưa chấm thì bỏ qua; A, B sai thì không dùng")
         self.assertTrue(any("A" in e and "số nguyên" in e for e in errors))
@@ -70,7 +70,7 @@ class AdjudicationTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             gold.finalize(self.dir.name, "benchmark", 1, gold.SPEAKING_CRITERIA)
         filled = [{**r, "R3": {"FC": "6", "LR": "4", "GRA": "5"}[r["criterion"]] if r["code"] == "P4" else "7",
-                   "rater_name": "R3-name", "rated_on": "2026-11-27"} for r in rows(path)]
+                   "rater_name": "R3-name"} for r in rows(path)]
         with Path(path).open("w", newline="", encoding="utf-8") as fh:
             writer = csv.DictWriter(fh, fieldnames=gold.ADJ_COLUMNS)
             writer.writeheader()
@@ -91,10 +91,10 @@ if __name__ == "__main__":
 
 class WritingFlagTests(unittest.TestCase):
     HEADER = ("code,task,TR,CC,LR,GRA,overall,off_topic,memorised_or_copied,under_length,"
-              "notes,rater_name,rated_on,round\n")
+              "notes,rater_name,round\n")
 
     def write(self, d, rater, rows):
-        lines = [f"{code},task2,{b[0]},{b[1]},{b[2]},{b[3]},,{off},{copy},No,,{rater}-name,2026-11-25,1"
+        lines = [f"{code},task2,{b[0]},{b[1]},{b[2]},{b[3]},,{off},{copy},No,,{rater}-name,1"
                  for code, b, off, copy in rows]
         Path(d, f"gold_label-writing-round1-{rater}.csv").write_text(self.HEADER + "\n".join(lines) + "\n", encoding="utf-8")
 
@@ -108,7 +108,7 @@ class WritingFlagTests(unittest.TestCase):
             self.assertEqual(len(rows(path)), 6, "4 tiêu chí + 2 cờ")
             self.assertEqual(stats["off_topic"]["exact"], 0.5)
             filled = [{**r, "R3": "Có" if r["criterion"] == "off_topic" else "No" if r["criterion"] in gold.WRITING_FLAGS else "4",
-                       "rater_name": "R3-name", "rated_on": "2026-11-27"} for r in rows(path)]
+                       "rater_name": "R3-name"} for r in rows(path)]
             with Path(path).open("w", newline="", encoding="utf-8") as fh:
                 writer = csv.DictWriter(fh, fieldnames=gold.ADJ_COLUMNS)
                 writer.writeheader()

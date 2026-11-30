@@ -1,0 +1,41 @@
+{
+ "papers": 69,
+ "papers_to_r3": 29,
+ "whole_paper_to_r3": 25,
+ "TR": {
+  "qwk": 0.048,
+  "exact": 0.435,
+  "within_1": 0.797
+ },
+ "CC": {
+  "qwk": 0.136,
+  "exact": 0.478,
+  "within_1": 0.957
+ },
+ "LR": {
+  "qwk": 0.235,
+  "exact": 0.246,
+  "within_1": 0.768
+ },
+ "GRA": {
+  "qwk": 0.539,
+  "exact": 0.536,
+  "within_1": 0.884
+ },
+ "overall": {
+  "qwk": 0.382,
+  "within_0_5": 0.638
+ },
+ "off_topic": {
+  "exact": 1.0,
+  "yes_R1": 0,
+  "yes_R2": 0
+ },
+ "memorised_or_copied": {
+  "exact": 1.0,
+  "yes_R1": 0,
+  "yes_R2": 0
+ },
+ "papers_to_r3_rate": 0.42,
+ "gold_reliability_limited": true
+}

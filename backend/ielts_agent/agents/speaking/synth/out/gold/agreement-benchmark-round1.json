@@ -1,0 +1,26 @@
+{
+ "papers": 18,
+ "papers_to_r3": 14,
+ "whole_paper_to_r3": 14,
+ "FC": {
+  "qwk": 0.64,
+  "exact": 0.167,
+  "within_1": 0.667
+ },
+ "LR": {
+  "qwk": 0.712,
+  "exact": 0.056,
+  "within_1": 0.889
+ },
+ "GRA": {
+  "qwk": 0.631,
+  "exact": 0.278,
+  "within_1": 0.556
+ },
+ "overall": {
+  "qwk": 0.677,
+  "within_0_5": 0.222
+ },
+ "papers_to_r3_rate": 0.778,
+ "gold_reliability_limited": false
+}
