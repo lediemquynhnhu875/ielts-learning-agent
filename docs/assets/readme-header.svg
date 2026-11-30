@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="IELTS Learning Agent — SE373 Nhóm 5">
+  <defs>
+    <!-- Glass Navy background matching frontend/src/app/globals.css -->
+    <linearGradient id="navyBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#213d68"/>
+      <stop offset="52%" stop-color="#1c3054"/>
+      <stop offset="100%" stop-color="#17233c"/>
+    </linearGradient>
+
+    <!-- Warm cream-to-orange accent gradient -->
+    <linearGradient id="orangePill" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#eba45e"/>
+      <stop offset="100%" stop-color="#f7b873"/>
+    </linearGradient>
+
+    <!-- Subtle top glass rim -->
+    <linearGradient id="glassRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="50%" stop-color="#fff8ec" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#7fa3e0" stop-opacity="0.18"/>
+    </linearGradient>
+
+    <!-- Ambient glassmorphism glows -->
+    <radialGradient id="orbOrange" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#eba45e" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#f3dbb6" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#eba45e" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="orbSky" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7fa3e0" stop-opacity="0.32"/>
+      <stop offset="65%" stop-color="#4f7bc4" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#7fa3e0" stop-opacity="0"/>
+    </radialGradient>
+
+    <clipPath id="cardClip">
+      <rect x="4" y="4" width="1192" height="292" rx="28" ry="28"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Main Navy Surface -->
+    <rect x="4" y="4" width="1192" height="292" rx="28" fill="url(#navyBg)"/>
+
+    <!-- Ambient Orbs (cream/orange left, sky right) -->
+    <circle cx="150" cy="40" r="230" fill="url(#orbOrange)"/>
+    <circle cx="1070" cy="260" r="260" fill="url(#orbSky)"/>
+    <circle cx="960" cy="45" r="150" fill="url(#orbOrange)" opacity="0.55"/>
+
+    <!-- Subtle decorative geometric rings -->
+    <circle cx="1060" cy="70" r="115" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.2"/>
+    <circle cx="1060" cy="70" r="165" fill="none" stroke="#7fa3e0" stroke-opacity="0.07" stroke-width="1"/>
+    <circle cx="135" cy="255" r="120" fill="none" stroke="#eba45e" stroke-opacity="0.08" stroke-width="1.2"/>
+
+    <!-- Frosted glass top accent line -->
+    <rect x="4" y="4" width="1192" height="292" rx="28" fill="none" stroke="url(#glassRim)" stroke-width="1.5"/>
+
+    <!-- Top Orange Pill Tag -->
+    <g transform="translate(465, 38)">
+      <rect x="0" y="0" width="270" height="30" rx="15" fill="url(#orangePill)"/>
+      <text x="135" y="20" text-anchor="middle"
+            font-family="'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+            font-size="12" font-weight="700" letter-spacing="1.4" fill="#17233c">
+        SE373 · ĐỒ ÁN CUỐI KỲ · NHÓM 5
+      </text>
+    </g>
+
+    <!-- Main Title -->
+    <text x="600" y="134" text-anchor="middle"
+          font-family="'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+          font-size="52" font-weight="800" letter-spacing="-0.5" fill="#fff8ec">
+      IELTS Learning Agent
+    </text>
+
+    <!-- Subtitle -->
+    <text x="600" y="176" text-anchor="middle"
+          font-family="'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+          font-size="19" font-weight="500" fill="#cfddf2">
+      Hệ thống Đa Tác tử Luyện thi 4 Kỹ năng &amp; Cá nhân hóa Lộ trình Học tập
+    </text>
+
+    <!-- 4 Skill Glass Pills matching exact frontend skill tokens -->
+    <g transform="translate(216, 214)">
+      <!-- Reading -->
+      <rect x="0" y="0" width="174" height="40" rx="20" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+      <circle cx="26" cy="20" r="6" fill="#7fa3e0"/>
+      <text x="42" y="25" font-family="'Be Vietnam Pro', -apple-system, sans-serif" font-size="14" font-weight="600" fill="#fff8ec">Reading · UC-04</text>
+
+      <!-- Listening -->
+      <rect x="194" y="0" width="184" height="40" rx="20" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+      <circle cx="220" cy="20" r="6" fill="#eba45e"/>
+      <text x="236" y="25" font-family="'Be Vietnam Pro', -apple-system, sans-serif" font-size="14" font-weight="600" fill="#fff8ec">Listening · UC-04</text>
+
+      <!-- Writing -->
+      <rect x="398" y="0" width="174" height="40" rx="20" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+      <circle cx="424" cy="20" r="6" fill="#4f7bc4"/>
+      <text x="440" y="25" font-family="'Be Vietnam Pro', -apple-system, sans-serif" font-size="14" font-weight="600" fill="#fff8ec">Writing · UC-02</text>
+
+      <!-- Speaking -->
+      <rect x="592" y="0" width="176" height="40" rx="20" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+      <circle cx="618" cy="20" r="6" fill="#f7b873"/>
+      <text x="634" y="25" font-family="'Be Vietnam Pro', -apple-system, sans-serif" font-size="14" font-weight="600" fill="#fff8ec">Speaking · UC-03</text>
+    </g>
+  </g>
+</svg>

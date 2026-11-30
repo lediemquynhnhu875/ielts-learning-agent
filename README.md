@@ -1,19 +1,18 @@
 <div align="center">
 
-# IELTS Learning Agent
+<img src="docs/assets/readme-header.svg" alt="IELTS Learning Agent — SE373 Nhóm 5" width="100%" />
 
-**Hệ thống Đa Tác tử Luyện thi IELTS 4 Kỹ năng — Đồ án Cuối kỳ SE373 (Nhóm 5)**
+<br/><br/>
 
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Next.js](https://img.shields.io/badge/Next.js-Frontend-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-Workflow-1C3C3C?style=for-the-badge)](https://www.langchain.com/langgraph)
-[![LiteLLM](https://img.shields.io/badge/LiteLLM-Multi--LLM-FF6F00?style=for-the-badge)](https://docs.litellm.ai/)
+[![Python](https://img.shields.io/badge/Python-3.11+-213d68?style=for-the-badge&logo=python&logoColor=fff8ec)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-4f7bc4?style=for-the-badge&logo=fastapi&logoColor=fff8ec)](https://fastapi.tiangolo.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-Frontend-17233c?style=for-the-badge&logo=nextdotjs&logoColor=fff8ec)](https://nextjs.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-213d68?style=for-the-badge&logo=postgresql&logoColor=fff8ec)](https://www.postgresql.org/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-Workflow-eba45e?style=for-the-badge&labelColor=17233c)](https://www.langchain.com/langgraph)
+[![LiteLLM](https://img.shields.io/badge/LiteLLM-Multi--LLM-a8571a?style=for-the-badge&labelColor=17233c)](https://docs.litellm.ai/)
 
-![Skills](https://img.shields.io/badge/Skills-Reading%20%C2%B7%20Listening%20%C2%B7%20Writing%20%C2%B7%20Speaking-0D9488?style=for-the-badge)
-![Verification](https://img.shields.io/badge/Verification-Blind%20Solver%20%2B%20Dual%20Grader-2563EB?style=for-the-badge)
-![Observability](https://img.shields.io/badge/Observability-Langfuse-16A34A?style=for-the-badge)
+![Verification](https://img.shields.io/badge/Verification-Blind%20Solver%20%2B%20Dual%20Grader-4f7bc4?style=for-the-badge&labelColor=17233c)
+![Observability](https://img.shields.io/badge/Observability-Langfuse-2f7d4f?style=for-the-badge&labelColor=17233c)
 
 </div>
 
@@ -204,3 +203,11 @@ answer = llm.chat(
 | [docs/database-migrations.md](docs/database-migrations.md) | Migration PostgreSQL (`001`–`011`) và CLI `import-local` |
 | [DATABASE_CONTEXT.md](DATABASE_CONTEXT.md) | Đặc tả cấu trúc nội dung và schema dữ liệu |
 | [frontend/README.md](frontend/README.md) | Hướng dẫn phát triển giao diện Next.js |
+
+---
+
+<div align="center">
+
+<img src="docs/assets/readme-footer.svg" alt="IELTS Learning Agent Footer" width="100%" />
+
+</div>
