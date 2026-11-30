@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExerciseSummary } from "@/lib/api/types";
+import type { ExerciseSummary } from "@/features/exercise-bank/types";
 import { hasMore, initialList, listReducer, PAGE_SIZE, summaryToCard, type ListState } from "./exercise-list";
 
 const summary = (id: string, extra: Partial<ExerciseSummary> = {}): ExerciseSummary => ({

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRightIcon } from "@/components/icons";
 import { PageHeader, Panel, PillLink } from "@/components/ui";
-import { StatusMark } from "@/features/exercise-bank/status-chip";
+import { StatusMark } from "@/features/exercise-bank/components/status-chip";
 import { statusCounts } from "@/mock-data/exercises";
 import { mockReports } from "@/mock-data/reports";
 import { ReviewQueue } from "@/features/reviews/review-queue";

@@ -1,6 +1,6 @@
 /**
  * Kiểu dữ liệu dùng chung cho Kho đề, bám theo `CONTENT_ITEM` trong
- * DATABASE_CONTEXT.md và các hợp đồng UC-04 (`backend/ielts_agent/agents/uc04/models.py`).
+ * DATABASE_CONTEXT.md và các hợp đồng UC-04 (`backend/src/ielts_agent/agents/uc04/models.py`).
  */
 
 export type Skill = "reading" | "listening" | "writing" | "speaking";

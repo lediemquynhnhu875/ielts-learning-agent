@@ -134,17 +134,17 @@ nguyên văn; validator vẫn đối chiếu với câu trả lời đầy đủ
 
 ### Bộ sinh dữ liệu giả lập
 
-`backend/ielts_agent/agents/speaking/synth/` hiện thực phần Speaking của
+`backend/src/ielts_agent/agents/speaking/synth/` hiện thực phần Speaking của
 `generate-format.docx`: ngân hàng đề do LLM sinh (10 bộ đề), 18 phiên benchmark,
 54 bộ placement, judge lọc mẫu và phiếu chấm mù cho giáo viên. Output đã sinh nằm
 trong `synth/out/`; nhật ký gốc `gen_jobs.sqlite3` và các lần chạy cũ
 `archive-v*` không đẩy lên repo, audit trail là `out/gen_jobs.jsonl`. Cách chạy,
 quy tắc chọn đề và các chỗ lệch so với đặc tả xem
-[README của synth](../../backend/ielts_agent/agents/speaking/synth/README.md).
+[README của synth](../../backend/src/ielts_agent/agents/speaking/synth/README.md).
 
 ### Eval chấm điểm
 
-`backend/ielts_agent/agents/speaking/evals/grading_eval.py` chạy 18 phiên benchmark
+`backend/src/ielts_agent/agents/speaking/evals/grading_eval.py` chạy 18 phiên benchmark
 synth qua đúng `grade_session` của production (vòng lặp tool, validator, A/B). Dữ
 liệu synth là văn bản nên chấm ở chế độ text: PR không chấm, overall là trung bình
 FC/LR/GRA.
@@ -203,7 +203,7 @@ API phiên thi đổi khóa chính thành `session.id`, bổ sung `attempt_id`, 
 
 ## Khởi động
 
-Speaking dùng chung FastAPI với Reading/Listening qua `ielts_agent.api.main:app` trên cổng 8000; `/docs` liệt kê API của cả hai phần. Entrypoint `ielts_agent.agents.speaking.server:app` vẫn giữ để chạy Speaking riêng khi cần.
+Speaking dùng chung FastAPI với Reading/Listening qua `ielts_agent.main:app` trên cổng 8000; `/docs` liệt kê API của cả hai phần. Entrypoint `ielts_agent.agents.speaking.server:app` vẫn giữ để chạy Speaking riêng khi cần.
 
 Từ thư mục project, khởi động PostgreSQL bằng `docker compose up -d --wait`, rồi cài package:
 
@@ -221,7 +221,7 @@ Backend đọc `GROQ_API_KEY` từ biến môi trường hoặc `.env` ở thư 
 read -s "GROQ_API_KEY?Nhập Groq API key: "
 export GROQ_API_KEY
 echo
-.venv/bin/python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
 Mở `http://127.0.0.1:8000`. Nếu cổng đang được dùng, chọn cổng khác. Nếu muốn giữ key qua các lần khởi động, điền `GROQ_API_KEY=...` vào `.env` bằng trình soạn thảo; `.env.example` là mẫu và `.gitignore` đã loại `.env`. Nếu server chưa có key, thêm `.env` rồi tải lại trang để backend nhận key mới. Nếu thay key đã nạp hoặc thay biến môi trường, khởi động lại server; biến môi trường đã tồn tại không bị `.env` ghi đè.
@@ -354,7 +354,7 @@ Kiểm tra giao diện với server đang chạy ở cổng 8000:
 .venv/bin/python backend/tests/speaking/browser_smoke.py
 ```
 
-Browser test dùng microphone giả và stub response thành công ở frontend; kiểm tra thêm lỗi thiếu key trên backend thật khi chưa cấu hình key. Part 2 dùng đồng hồ tăng tốc để kiểm tra chuẩn bị 60 giây, tự bắt đầu ghi âm, tự dừng sau 120 giây, hủy chuẩn bị, bắt đầu nói sớm và xuất JSON phiên hỗn hợp. Test không gửi audio tới Groq. Screenshot desktop/mobile được lưu trong `backend/ielts_agent/agents/speaking/qa`.
+Browser test dùng microphone giả và stub response thành công ở frontend; kiểm tra thêm lỗi thiếu key trên backend thật khi chưa cấu hình key. Part 2 dùng đồng hồ tăng tốc để kiểm tra chuẩn bị 60 giây, tự bắt đầu ghi âm, tự dừng sau 120 giây, hủy chuẩn bị, bắt đầu nói sớm và xuất JSON phiên hỗn hợp. Test không gửi audio tới Groq. Screenshot desktop/mobile được lưu trong `backend/src/ielts_agent/agents/speaking/qa`.
 
 ## Chấm lượt Nói của UC-09
 

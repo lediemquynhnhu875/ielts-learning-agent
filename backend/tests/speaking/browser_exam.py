@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 BASE = os.environ.get("SPEAKING_TEST_BASE", "http://127.0.0.1:8010")
-OUTPUT = Path(__file__).resolve().parents[3] / "backend/ielts_agent/agents/speaking/qa"
+OUTPUT = Path(__file__).resolve().parents[3] / "backend/src/ielts_agent/agents/speaking/qa"
 ANSWER = "I learned programming at university because it helps me solve difficult problems with my friends."
 
 

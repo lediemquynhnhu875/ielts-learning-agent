@@ -137,7 +137,7 @@ $preview.verification.comparison | ConvertTo-Json -Depth 8
 Để đối chiếu WAV cũ mà không tạo TTS lại:
 
 ```powershell
-python -m ielts_agent.listening.cli `
+python -m ielts_agent.modules.exercise_bank.listening.cli `
     --audio data/listening/existing.wav `
     --script data/listening/reference.txt `
     --output data/listening/verification.json

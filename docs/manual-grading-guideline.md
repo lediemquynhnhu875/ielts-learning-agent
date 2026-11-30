@@ -40,7 +40,7 @@ bài có một mã (ví dụ `R1-001`, `W1-004`) xuất hiện ở cả hai file
 
 ### Speaking
 
-Thư mục: `backend/ielts_agent/agents/speaking/synth/out/gold/`
+Thư mục: `backend/src/ielts_agent/agents/speaking/synth/out/gold/`
 
 | Đọc bài ở | Số bài | R1 ghi điểm vào | R2 ghi điểm vào |
 | --- | --- | --- | --- |

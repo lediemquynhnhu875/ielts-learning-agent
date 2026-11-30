@@ -5,7 +5,7 @@
 Từ thư mục project, dùng cùng môi trường và requirements trong README. Khởi động PostgreSQL bằng `docker compose up -d --wait`; một server dưới đây phục vụ cả Reading/Listening và Speaking:
 
 ```sh
-.venv/bin/python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
 Mở `http://127.0.0.1:8000/exam`. Trang `/` vẫn luyện từng câu Part 1/2. **Phiên thi thử chỉ nhận câu trả lời ghi âm**: `kind=mock` buộc `mode=voice`, API trả 422 cho cặp mock+text và endpoint `/text` từ chối mọi phiên mock, kể cả checkpoint cũ. Mỗi lượt ghi âm được Groq STT chép lại; chỉ gửi audio khi bấm Gửi câu trả lời. Lựa chọn **Luyện gõ chữ** tạo `kind=practice` để chạy thử toàn bộ luồng khi chưa có API key — đây không phải một lần thi thử và không có chỉ số Pronunciation, tốc độ hay khoảng ngừng. Trang và script phục vụ kèm `Cache-Control: no-cache`, URL asset gắn mtime, nên tải lại trang là thấy bản mới, không cần hard refresh. Chọn lưu audio trước khi tạo phiên nếu muốn nghe lại sau khi tải lại trang. Audio không chọn lưu sẽ không được ghi vào SQLite; bản thu chưa gửi mất khi đóng trang.
@@ -44,7 +44,7 @@ API dưới `/api/exam`:
 - `GET /sessions/{id}/weakness-profile`: hồ sơ điểm yếu cho Planning Agent, suy ra từ bản chấm đã hợp lệ.
 - `GET /sessions/{id}/export`: dữ liệu phiên, analysis và grading để tích hợp.
 
-Request ID dùng lại cho cùng câu hỏi không tạo thêm lượt trả lời. Version cũ hoặc question_id không đúng trả 409; tải lại phiên trước khi gửi tiếp. SQLite mặc định ở `backend/ielts_agent/agents/speaking/data/sessions.sqlite3`, được gitignore, có thể đổi bằng `SPEAKING_DB_PATH`. Phiên cũ vẫn lưu khi tạo phiên khác; chưa có chính sách hết hạn tự động. Đây là kho demo local, chưa phải kho/trace/hồ sơ UC06 của nhóm. Session UUID là reference riêng của demo, chưa có phân quyền tài khoản; chạy ở loopback theo lệnh trên.
+Request ID dùng lại cho cùng câu hỏi không tạo thêm lượt trả lời. Version cũ hoặc question_id không đúng trả 409; tải lại phiên trước khi gửi tiếp. SQLite mặc định ở `backend/src/ielts_agent/agents/speaking/data/sessions.sqlite3`, được gitignore, có thể đổi bằng `SPEAKING_DB_PATH`. Phiên cũ vẫn lưu khi tạo phiên khác; chưa có chính sách hết hạn tự động. Đây là kho demo local, chưa phải kho/trace/hồ sơ UC06 của nhóm. Session UUID là reference riêng của demo, chưa có phân quyền tài khoản; chạy ở loopback theo lệnh trên.
 
 ## Cấu hình chấm điểm thật
 
@@ -103,4 +103,4 @@ Trên đường escalate, dẫn chứng đã qua validator, flags và hai gợi 
 
 Unit test không gọi Groq: các module chạy phiên thi đặt `SPEAKING_QUESTION_MODEL=""` trong `setUpModule`, vì `ielts_agent.agents.speaking.server` nạp `.env` lúc import. Bộ test chạy bằng `pytest` theo cấu hình `testpaths` trong `pyproject.toml`.
 
-Với server chung cổng 8000, đặt `SPEAKING_TEST_BASE=http://127.0.0.1:8000` khi chạy browser exam (script cũ mặc định 8010). Test đi qua endpoint text thật, pause/reload/resume, Part 2, Part 3, export, viewport mobile và ghi âm bằng microphone giả. Không gửi audio thật hoặc gọi grader Groq; pipeline voice/grade được kiểm tra bằng stub trong unit tests. Bộ browser luyện cũ chạy bằng `SPEAKING_TEST_BASE=http://127.0.0.1:8000 .venv/bin/python backend/tests/speaking/browser_smoke.py`. Screenshots ở `backend/ielts_agent/agents/speaking/qa/exam-*.png`.
+Với server chung cổng 8000, đặt `SPEAKING_TEST_BASE=http://127.0.0.1:8000` khi chạy browser exam (script cũ mặc định 8010). Test đi qua endpoint text thật, pause/reload/resume, Part 2, Part 3, export, viewport mobile và ghi âm bằng microphone giả. Không gửi audio thật hoặc gọi grader Groq; pipeline voice/grade được kiểm tra bằng stub trong unit tests. Bộ browser luyện cũ chạy bằng `SPEAKING_TEST_BASE=http://127.0.0.1:8000 .venv/bin/python backend/tests/speaking/browser_smoke.py`. Screenshots ở `backend/src/ielts_agent/agents/speaking/qa/exam-*.png`.

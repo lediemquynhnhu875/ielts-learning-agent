@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/errors";
-import type { Exercise, GenerateRequest } from "@/lib/api/types";
+import type { Exercise, GenerateRequest } from "@/features/exercise-bank/types";
 import { exerciseToCard, runCreateJob, toGenerateRequest, type CreateRequest } from "./create-job";
 
 const ID = "5b0c2a7e-1f4d-4c8a-9d3e-2a6b7c8d9e0f";

@@ -10,8 +10,8 @@ from ielts_agent.agents.speaking.server import MAX_BYTES
 from ielts_agent.agents.speaking.sessions import SessionStore
 from ielts_agent.api.main import create_app
 from ielts_agent.core.config import Settings
-from tests.test_api import ApiBank, AUTH, TOKEN
-from tests.test_pipeline import FakeAgents, practice_draft
+from tests.api.test_api import ApiBank, AUTH, TOKEN
+from tests.unit.exercise_bank.test_pipeline import FakeAgents, practice_draft
 
 
 @pytest.fixture

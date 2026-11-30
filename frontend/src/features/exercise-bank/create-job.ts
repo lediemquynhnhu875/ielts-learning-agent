@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api/errors";
-import type { Exercise, GenerateRequest } from "@/lib/api/types";
+import type { Exercise, GenerateRequest } from "@/features/exercise-bank/types";
 import type { ExerciseCard } from "@/mock-data/exercises";
 import { questionKindLabel } from "@/mock-data/reading-listening";
 

@@ -56,7 +56,7 @@ Trên máy hiện tại, thay `python` bằng `../.venv/bin/python`; các lệnh
 ```bash
 docker compose up -d --wait
 python -m pip install -e '.[dev,speaking]'
-python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
 Terminal khác, vẫn ở `nhom-05`:

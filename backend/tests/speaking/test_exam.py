@@ -264,7 +264,7 @@ class ExamTests(unittest.TestCase):
         self.assertEqual(page.headers["cache-control"], "no-cache")
         script = re.search(r"/static/exam\.js\?v=(\d+)", page.text)
         self.assertIsNotNone(script, "exam.js must carry its mtime so an edit invalidates the cached copy")
-        mtime = int((Path(__file__).resolve().parents[3] / "backend/ielts_agent/agents/speaking/web/exam.js").stat().st_mtime)
+        mtime = int((Path(__file__).resolve().parents[3] / "backend/src/ielts_agent/agents/speaking/web/exam.js").stat().st_mtime)
         self.assertEqual(int(script.group(1)), mtime)
         asset = self.client.get(script.group(0))
         self.assertEqual(asset.status_code, 200)

@@ -3,7 +3,7 @@
  * Bộ "part2-skill" lấy từ docs/speaking/examples/database-export-text.json
  * (target_band = null, status = spare, source = self_written).
  * Các bộ sp-002 … sp-006 viết tạm cho giao diện, mỗi bộ ứng với một cue card có sẵn
- * trong agent Speaking (`backend/ielts_agent/agents/speaking/questions.py`, `CUE_CARDS`),
+ * trong agent Speaking (`backend/src/ielts_agent/agents/speaking/questions.py`, `CUE_CARDS`),
  * nên nút "Vào phòng thi" mở đúng chủ đề đó ở agent (`/exam?topic=<cueCardId>`).
  */
 import type { ContentItemBase } from "./types";

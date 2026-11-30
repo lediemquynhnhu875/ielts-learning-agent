@@ -13,12 +13,12 @@ thể dùng `SOLVER_PROVIDER` và `SOLVER_MODEL` riêng. Nếu không đặt
 `GENERATOR_MODEL`. Khi dùng hai provider, cần cấu hình API key cho cả hai.
 
 ```python
-from ielts_agent.agents.uc04.generator import ItemGenerationAgent
-from ielts_agent.agents.uc04.models import GenerateRequest
-from ielts_agent.agents.uc04.pipeline import (
+from ielts_agent.modules.exercise_bank.generator import ItemGenerationAgent
+from ielts_agent.modules.exercise_bank.models import GenerateRequest
+from ielts_agent.modules.exercise_bank.pipeline import (
     VerificationError, VerifiedGenerationPipeline,
 )
-from ielts_agent.agents.uc04.solver import BlindSolverAgent
+from ielts_agent.modules.exercise_bank.solver import BlindSolverAgent
 from ielts_agent.core.config import Settings
 from ielts_agent.infrastructure.llm.client import JsonLLMClient
 
@@ -86,7 +86,7 @@ thuộc phần tích hợp sau; tổng hợp audio nằm ngoài pipeline này.
 ## Kiểm thử offline
 
 ```powershell
-python -m pytest backend/tests/test_solver.py backend/tests/test_verified_generation.py
+python -m pytest backend/tests/unit/exercise_bank/test_solver.py backend/tests/unit/exercise_bank/test_verified_generation.py
 ```
 
 Tests dùng provider giả lập, kiểm tra payload không lộ đáp án, giao thức ID,

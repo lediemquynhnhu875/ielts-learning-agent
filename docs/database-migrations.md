@@ -9,7 +9,7 @@ và giữ volume; schema do API quản lý.
 
 ```powershell
 docker compose up -d --wait
-python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
 `DATABASE_AUTO_MIGRATE` mặc định `true`. Giá trị bật: `true`, `1`, `yes`, `on`;
@@ -21,17 +21,19 @@ Khi muốn chạy migration bằng bước riêng:
 ```powershell
 $env:DATABASE_AUTO_MIGRATE = 'false'
 python -m ielts_agent.infrastructure.db.cli init
-python -m uvicorn ielts_agent.api.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn ielts_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
 Tắt tự động không tự tạo bảng; phải chạy CLI trước khi sử dụng API cần database.
 
 ## Cách áp dụng
 
-File SQL nằm trong `backend/ielts_agent/infrastructure/db/sql/`, chạy theo tên:
+File SQL nằm trong `backend/src/ielts_agent/infrastructure/db/sql/`, chạy theo tên:
 `001_uc04.sql`, `002_practice.sql`, các migration Listening/UC-09 hiện có, rồi
 `008_speaking_postgres.sql` đến `011_langgraph_checkpoints.sql`. Số 005 không được
 thêm lại: phần adaptive placement local trước đó đã được loại khỏi nhánh này.
+
+Các repository nghiệp vụ nằm trong `modules/`: kho đề, luyện tập, thi thử, Speaking, Writing và corpus demo trong `learners/synthetic_repository.py`. `infrastructure/db/` giữ runner migration, `sql/`, CLI, `local_import.py` và `seeds/loader.py`; việc chuyển repository không thay đổi lịch sử migration hoặc nội dung SQL. Bộ kiểm thử PostgreSQL, migration và import nằm trong `backend/tests/integration/`.
 
 Bảng `uc04_schema_migration` lưu tên file, SHA-256 nội dung và `applied_at`.
 Runner kiểm tra lịch sử, chạy file chưa áp dụng và ghi nhận trong cùng transaction.

@@ -12,7 +12,7 @@ from app.db.demo_postgres import (
     PostgresDemoState, import_personalization_state, seed_personalization,
 )
 from app.demo_uc05_uc06 import DemoLLM, DemoRuntime, DemoService, LEARNER_ID
-from ielts_agent.infrastructure.db.bank import Bank
+from ielts_agent.modules.exercise_bank.repository import Bank
 
 
 def payload(url):
