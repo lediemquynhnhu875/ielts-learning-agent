@@ -18,13 +18,13 @@ JSON_BODY = {"requestBody": {"required": True, "content": {
 def _status():
     # Import on a worker, only when Writing is used. The prototype intentionally
     # preserves its existing local .env model selection and persistence rules.
-    from prototypes.writing.app import writing_status
+    from ielts_agent.modules.writing.app import writing_status
 
     return writing_status()
 
 
 def _dispatch(operation: str, data: dict):
-    from prototypes.writing import app
+    from ielts_agent.modules.writing import app
 
     if operation == "suggested-answer":
         result = app.generate_suggested_answer(data)
@@ -56,16 +56,16 @@ def create_writing_router(*, database_url: str | None = None) -> APIRouter:
         if database_url is None:
             # Explicit offline factory injection, never used by the real Bank.
             return function(*args)
-        from prototypes.writing.app import database_context
+        from ielts_agent.modules.writing.app import database_context
         with database_context(database_url):
             return function(*args)
 
     @router.get("/writing", response_class=FileResponse, include_in_schema=False)
     @router.get("/writing/", response_class=FileResponse, include_in_schema=False)
     def writing_page():
-        import prototypes.writing
+        import ielts_agent.modules.writing
 
-        return FileResponse(Path(prototypes.writing.__file__).parent / "index.html",
+        return FileResponse(Path(ielts_agent.modules.writing.__file__).parent / "index.html",
                             media_type="text/html", headers={"Cache-Control": "no-cache"})
 
     @router.get("/api/status")

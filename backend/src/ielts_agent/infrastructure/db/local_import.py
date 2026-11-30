@@ -129,6 +129,6 @@ def import_local(database_url, *, speaking_db=None, speaking_checkpoints=None,
                     source.backup(snapshot)
                     counts["speaking.checkpoints"] = copy_checkpoints(SqliteSaver(snapshot), PostgresSaver(connection))
     if personalization_dir:
-        from app.db.demo_postgres import import_personalization_state
+        from ielts_agent.modules.study_planner.db.demo_postgres import import_personalization_state
         counts["personalization"] = import_personalization_state(database_url, personalization_dir)
     return counts

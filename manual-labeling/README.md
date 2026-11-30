@@ -38,20 +38,20 @@ Chạy từ `nhom-05/`:
 
 ```bash
 # Đối chiếu R1–R2 & sinh file phân xử R3
-PYTHONPATH=backend:. ../.venv/bin/python -m ielts_agent.agents.speaking.evals.gold adjudicate \
+PYTHONPATH=backend:. ../.venv/bin/python -m ielts_agent.modules.speaking.evals.gold adjudicate \
   --dir manual-labeling/speaking --set benchmark --round 1
 
-PYTHONPATH=backend:. ../.venv/bin/python -m ielts_agent.agents.speaking.evals.gold adjudicate \
+PYTHONPATH=backend:. ../.venv/bin/python -m ielts_agent.modules.speaking.evals.gold adjudicate \
   --dir manual-labeling/writing --set writing --round 1 \
   --criteria TR CC LR GRA --flags off_topic memorised_or_copied
 
 # Chốt gold sau khi R3 điền xong adjudication-*.csv
-PYTHONPATH=backend:. ../.venv/bin/python -m ielts_agent.agents.speaking.evals.gold finalize \
+PYTHONPATH=backend:. ../.venv/bin/python -m ielts_agent.modules.speaking.evals.gold finalize \
   --dir manual-labeling/speaking --set benchmark --round 1
 
-PYTHONPATH=backend:. ../.venv/bin/python -m ielts_agent.agents.speaking.evals.gold finalize \
+PYTHONPATH=backend:. ../.venv/bin/python -m ielts_agent.modules.speaking.evals.gold finalize \
   --dir manual-labeling/writing --set writing --round 1 \
   --criteria TR CC LR GRA --flags off_topic memorised_or_copied
 ```
 
-> Lưu ý: khi chốt xong `gold-benchmark-round1.csv` cho Speaking, copy sang `backend/ielts_agent/agents/speaking/synth/out/gold/` nếu cần chạy `grading_eval.py report`.
+> Lưu ý: khi chốt xong `gold-benchmark-round1.csv` cho Speaking, copy sang `backend/ielts_agent/modules/speaking/synth/out/gold/` nếu cần chạy `grading_eval.py report`.

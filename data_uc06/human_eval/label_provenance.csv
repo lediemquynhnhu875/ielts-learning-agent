@@ -1,2 +1,0 @@
-file,field,label_method(rule|constructed|llm_proposed|human_verified),verified_by,verified_at,n_checked,n_changed,notes
-uc06_answer_grading.csv,label,constructed_by_rule,,,,,typo = xoá/đổi chỗ 1 ký tự; wrong_word = từ khác trong ngân hàng; blank = rỗng

@@ -39,17 +39,26 @@ observability = ["langfuse>=3,<4"]
 
 [tool.setuptools.package-dir]
 ielts_agent = "backend/src/ielts_agent"
-app = "app"
-prototypes = "prototypes"
 
 [tool.setuptools.packages.find]
-where = ["backend/src", "."]
-include = ["ielts_agent", "ielts_agent.*", "app", "app.*", "prototypes", "prototypes.writing"]
+where = ["backend/src"]
+include = ["ielts_agent", "ielts_agent.*"]
 
 [tool.setuptools.package-data]
-ielts_agent = ["agents/*/skills/*/SKILL.md", "modules/*/skills/*/SKILL.md", "evals/*/*.json", "infrastructure/db/sql/*.sql", "infrastructure/db/seeds/*.json", "infrastructure/db/seeds/exercise-bank/*.json", "infrastructure/db/seeds/exercise-bank/listening-audio/*.wav.gz", "agents/*/web/*"]
-app = ["demo_dashboard.html", "db/schema.sql", "agents/*/SKILL.md"]
-"prototypes.writing" = ["index.html", "ASSESSMENT_SKILL.md"]
+ielts_agent = [
+    "modules/*/skills/*/SKILL.md",
+    "modules/*/SKILL.md",
+    "modules/speaking/web/*",
+    "modules/writing/index.html",
+    "modules/writing/ASSESSMENT_SKILL.md",
+    "modules/study_planner/demo_dashboard.html",
+    "modules/study_planner/db/schema.sql",
+    "evals/*/*.json",
+    "infrastructure/db/sql/*.sql",
+    "infrastructure/db/seeds/*.json",
+    "infrastructure/db/seeds/exercise-bank/*.json",
+    "infrastructure/db/seeds/exercise-bank/listening-audio/*.wav.gz",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]

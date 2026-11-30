@@ -40,7 +40,7 @@ def test_postgres_run_payload_survives_reconnection(postgres_writing):
 
 
 def test_postgres_errors_preserve_quote_hash_and_idempotency(postgres_writing):
-    from prototypes.writing import app
+    from ielts_agent.modules.writing import app
 
     store, prefix = postgres_writing
     quote = "Learner's original text"
@@ -69,7 +69,7 @@ def test_postgres_rubric_vectors_are_reused_and_refreshed(postgres_writing):
 
 
 def test_postgres_demo_assessment_never_creates_sqlite(postgres_writing, monkeypatch, tmp_path):
-    from prototypes.writing import app
+    from ielts_agent.modules.writing import app
 
     store, prefix = postgres_writing
     monkeypatch.setattr(app, "ROOT", tmp_path)
@@ -90,7 +90,7 @@ def test_postgres_demo_assessment_never_creates_sqlite(postgres_writing, monkeyp
 
 
 def test_database_context_is_scoped_and_does_not_fallback(monkeypatch, tmp_path):
-    from prototypes.writing import app
+    from ielts_agent.modules.writing import app
 
     monkeypatch.setattr(app, "ROOT", tmp_path)
     def fail(*_args, **_kwargs):

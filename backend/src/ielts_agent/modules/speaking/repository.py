@@ -7,7 +7,7 @@ from uuid import uuid4
 import psycopg
 from psycopg import sql
 
-from ielts_agent.agents.speaking.sessions import SessionStore
+from ielts_agent.modules.speaking.sessions import SessionStore
 
 
 # These are the only SQLite-specific inserts used by the Speaking domain. Keep
@@ -93,6 +93,6 @@ class PostgresSessionStore(SessionStore):
             yield SpeakingConnection(connection)
 
     def close(self):
-        from ielts_agent.agents.speaking.workflow import close_workflow
+        from ielts_agent.modules.speaking.workflow import close_workflow
 
         close_workflow(self.workflow_target)

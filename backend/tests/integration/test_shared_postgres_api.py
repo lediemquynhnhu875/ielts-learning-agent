@@ -18,8 +18,8 @@ def test_active_api_routes_share_postgres_without_local_files(tmp_path, monkeypa
     url = os.getenv("TEST_DATABASE_URL")
     if not url:
         pytest.skip("Set TEST_DATABASE_URL to verify the shared PostgreSQL API")
-    from prototypes.writing import app as writing
-    from ielts_agent.agents.speaking import exam_api
+    from ielts_agent.modules.writing import app as writing
+    from ielts_agent.modules.speaking import exam_api
 
     monkeypatch.setattr(writing, "ROOT", tmp_path)
     monkeypatch.setenv("SPEAKING_QUESTION_MODEL", "")

@@ -27,7 +27,7 @@ from ielts_agent.modules.mock_exams.session_repository import PostgresMockSessio
 from ..core.config import Settings
 from ..bootstrap import build_uc04_agents
 from ielts_agent.modules.exercise_bank.agent import GenerationError, UC04Agent
-from ..agents.speaking.server import install_speaking
+from ..modules.speaking.server import install_speaking
 from ielts_agent.modules.exercise_bank.router import create_router
 from ielts_agent.modules.practice.router import create_practice_router
 from ielts_agent.modules.exercise_bank.listening.router import create_listening_router

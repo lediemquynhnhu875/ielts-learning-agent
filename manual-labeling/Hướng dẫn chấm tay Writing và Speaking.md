@@ -29,7 +29,7 @@ Người chấm **đọc bài trong file `.md`** và **ghi điểm vào file `.c
 
 ### Speaking
 
-Thư mục: `backend/ielts_agent/agents/speaking/synth/out/gold/`
+Thư mục: `backend/ielts_agent/modules/speaking/synth/out/gold/`
 
 | Đọc bài ở | Số bài | R1 ghi điểm vào | R2 ghi điểm vào |
 | :---- | :---- | :---- | :---- |
@@ -186,11 +186,11 @@ Lệnh, chạy từ `nhom-05/`:
 
 ```sh
 # Speaking
-PYTHONPATH=backend python -m ielts_agent.agents.speaking.evals.gold adjudicate --set benchmark --round 1
+PYTHONPATH=backend python -m ielts_agent.modules.speaking.evals.gold adjudicate --set benchmark --round 1
 
 # Writing: sinh phiếu (--round 2 cho lượt chấm lại), rồi đối chiếu
 python ielts_synth/gold_form.py
-PYTHONPATH=backend python -m ielts_agent.agents.speaking.evals.gold adjudicate --dir ielts_synth/gold \
+PYTHONPATH=backend python -m ielts_agent.modules.speaking.evals.gold adjudicate --dir ielts_synth/gold \
     --set writing --round 1 --criteria TR CC LR GRA --flags off_topic memorised_or_copied
 
 # sau khi R3 nộp: cùng lệnh, thay adjudicate bằng finalize

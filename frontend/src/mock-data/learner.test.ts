@@ -26,7 +26,7 @@ describe("mock kế hoạch và tiến độ", () => {
 });
 
 describe("mock Speaking", () => {
-  const agentCards = readFileSync("../backend/src/ielts_agent/agents/speaking/questions.py", "utf8");
+  const agentCards = readFileSync("../backend/src/ielts_agent/modules/speaking/questions.py", "utf8");
 
   it("mỗi bộ đề trỏ tới một cue card có thật ở agent Speaking", () => {
     for (const set of speakingExercises) expect(agentCards).toContain(`"id": "${set.cueCardId}"`);

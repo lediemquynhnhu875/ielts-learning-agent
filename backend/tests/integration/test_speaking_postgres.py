@@ -13,10 +13,10 @@ import psycopg
 from psycopg import sql
 import pytest
 
-from ielts_agent.agents.speaking import exam_api
-from ielts_agent.agents.speaking.server import install_speaking
-from ielts_agent.agents.speaking.sessions import make_session
-from ielts_agent.agents.speaking.workflow import workflow_for
+from ielts_agent.modules.speaking import exam_api
+from ielts_agent.modules.speaking.server import install_speaking
+from ielts_agent.modules.speaking.sessions import make_session
+from ielts_agent.modules.speaking.workflow import workflow_for
 from ielts_agent.modules.speaking.repository import PostgresSessionStore
 from tests.speaking.test_workflow import REVIEW, graded
 

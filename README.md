@@ -59,20 +59,24 @@ nhom-05/
 ├── backend/
 │   ├── src/ielts_agent/
 │   │   ├── main.py                      # FastAPI hợp nhất 4 kỹ năng + UC-05/UC-06 (port 8000)
-│   │   ├── agents/speaking/             # Speaking Agent (STT, RAG, Dual Grader, LangGraph, Local PR)
-│   │   ├── modules/                     # exercise_bank, practice, mock_exams, speaking, writing, learners
-│   │   ├── infrastructure/db/           # PostgreSQL migrations (001–011), CLI, seed loader
+│   │   ├── core/                        # Cấu hình và lỗi dùng chung
+│   │   ├── api/                         # Router & middleware HTTP chung
+│   │   ├── modules/                     # Nghiệp vụ: exercise_bank, practice, mock_exams, speaking,
+│   │   │                                # writing, learners, learning_memory, study_planner, srs
+│   │   ├── infrastructure/              # PostgreSQL (db/sql, seeds), llm (LiteLLM, cache, Langfuse),
+│   │   │                                # checkpoints, azure_speech / azure_stt
+│   │   ├── cli/                         # Các lệnh chạy nghiệp vụ thủ công (UC-05, UC-06, seed)
 │   │   └── evals/                       # Bộ đánh giá UC-04, UC-09
-│   └── tests/                           # Unit & integration tests (backend, speaking, evals)
-├── app/
-│   ├── core/                            # LLMClient (LiteLLM), TTLCache, LangfuseTracer
-│   ├── agents/                          # uc05_study_planner, uc06_srs
-│   └── db/                              # Schema & repositories cá nhân hóa
-├── prototypes/writing/                  # Logic chấm Writing Task 1/2 & RAG rubric
-├── frontend/                            # Giao diện Next.js (port 3000)
-├── ielts_synth/                         # Sinh dữ liệu thử nghiệm & phiếu chấm Writing
-├── manual-labeling/                     # Phiếu chấm tay mù, file phân xử R3 & đồng thuận (Speaking/Writing)
-├── docs/                                # Kiến trúc, API, hướng dẫn demo & chấm tay
+│   ├── tests/                           # unit/, integration/, api/, evals/
+│   ├── tools/                           # synthetic/, imports/, evaluation/, writing/
+│   └── data/                            # samples/ (Git), raw/ & generated/ (gitignore)
+├── frontend/
+│   └── src/
+│       ├── app/                         # (auth)/, (platform)/, api/
+│       ├── features/                    # UI và logic theo tính năng
+│       └── components/ & lib/           # Thành phần & HTTP client dùng chung
+├── manual-labeling/                     # Phiếu chấm tay mù, file phân xử R3 & đồng thuận
+├── docs/                                # Kiến trúc, API, database/, use-cases/, hướng dẫn demo
 └── compose.yaml                         # PostgreSQL 17 (host 55432 -> container 5432)
 ```
 
@@ -109,7 +113,7 @@ cp .env.example .env                   # Điền OPENAI_API_KEY / GROQ_API_KEY /
 Nạp rubric Speaking (chạy một lần trên máy mới):
 
 ```bash
-python -m ielts_agent.agents.speaking.ingest_rubric
+python -m ielts_agent.modules.speaking.ingest_rubric
 ```
 
 ### 2. Chạy Backend hợp nhất (cổng `8000`)
@@ -147,13 +151,13 @@ docker compose exec db psql -U ielts -d postgres -c "CREATE DATABASE ielts_test;
 
 # Chạy bộ test Backend (Reading/Listening/DB)
 TEST_DATABASE_URL="postgresql://ielts:ielts_dev_password@localhost:55432/ielts_test" \
-  python -m pytest backend/tests --ignore=backend/tests/speaking
+  python -m pytest backend/tests/unit/exercise_bank backend/tests/unit/practice backend/tests/unit/mock_exams backend/tests/api backend/tests/evals
 
 # Chạy bộ test Speaking (không gọi API ngoài)
-python -m pytest backend/tests/speaking
+python -m pytest backend/tests/unit/speaking
 
 # Chạy bộ test hạ tầng dùng chung & UC-05/UC-06
-python -m pytest tests
+python -m pytest backend/tests/unit/infrastructure backend/tests/unit/srs backend/tests/unit/study_planner
 ```
 
 > Kiểm thử model dùng agent giả lập nên không tốn phí API; kiểm thử lưu trữ cần PostgreSQL. Với Speaking, trỏ `SPEAKING_TEST_FIXTURES` tới thư mục chứa bản thu thật (`sample-01.m4a`, `part2-skill-test-01.webm`) nếu muốn chạy đầy đủ test audio.
@@ -162,18 +166,18 @@ python -m pytest tests
 
 ## ✦ Hạ tầng LLM & Observability
 
-Package `app/core/` cung cấp lớp gọi LLM thống nhất cho các agent:
+Package `ielts_agent.infrastructure.llm` cung cấp lớp gọi LLM thống nhất cho các agent:
 
-- **`app.core.llm.LLMClient`**: điểm gọi model duy nhất qua LiteLLM (`provider/model`).
-- **`app.core.cache.TTLCache`**: cache TTL + LRU trong bộ nhớ theo `(operation, model, messages, params)`.
-- **`app.core.observability.LangfuseTracer`**: trace request, cache hit/miss và generation lên Langfuse (best-effort; bật bằng `LANGFUSE_ENABLED=true`, gọi `client.flush()` khi shutdown).
+- **`ielts_agent.infrastructure.llm.llm.LLMClient`**: điểm gọi model duy nhất qua LiteLLM (`provider/model`).
+- **`ielts_agent.infrastructure.llm.cache.TTLCache`**: cache TTL + LRU trong bộ nhớ theo `(operation, model, messages, params)`.
+- **`ielts_agent.infrastructure.llm.observability.LangfuseTracer`**: trace request, cache hit/miss và generation lên Langfuse (best-effort; bật bằng `LANGFUSE_ENABLED=true`, gọi `client.flush()` khi shutdown).
 
 <details>
 <summary><b>Xem ví dụ tích hợp <code>LLMClient</code></b></summary>
 
 ```python
-from app.core.config import Settings
-from app.core.llm import LLMClient
+from ielts_agent.infrastructure.llm.config import Settings
+from ielts_agent.infrastructure.llm.llm import LLMClient
 
 llm = LLMClient(Settings.from_env())
 answer = llm.chat(
@@ -198,10 +202,10 @@ answer = llm.chat(
 | [docs/uc04.md](docs/uc04.md) | Cấu hình và API sinh bài Reading/Listening (UC-04) |
 | [docs/reading-listening-practice.md](docs/reading-listening-practice.md) | Luồng làm bài, lưu nháp và chấm Reading/Listening |
 | [docs/speaking/README.md](docs/speaking/README.md) | Tài liệu kỹ thuật Speaking Agent (STT, RAG, Dual Grader, Local PR) |
-| [prototypes/writing/README.md](prototypes/writing/README.md) | Hướng dẫn cấu hình rubric và chấm Writing |
+| [docs/use-cases/writing/README.md](docs/use-cases/writing/README.md) | Hướng dẫn cấu hình rubric và chấm Writing |
 | [docs/manual-grading-guideline.md](docs/manual-grading-guideline.md) | Quy trình chấm tay mù 2 người + phân xử R3 tạo tập gold |
 | [docs/database-migrations.md](docs/database-migrations.md) | Migration PostgreSQL (`001`–`011`) và CLI `import-local` |
-| [DATABASE_CONTEXT.md](DATABASE_CONTEXT.md) | Đặc tả cấu trúc nội dung và schema dữ liệu |
+| [docs/database/DATABASE_CONTEXT.md](docs/database/DATABASE_CONTEXT.md) | Đặc tả cấu trúc nội dung và schema dữ liệu |
 | [frontend/README.md](frontend/README.md) | Hướng dẫn phát triển giao diện Next.js |
 
 ---

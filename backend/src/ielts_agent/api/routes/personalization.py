@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 if TYPE_CHECKING:
-    from app.demo_uc05_uc06 import DemoService
+    from ielts_agent.modules.study_planner.demo_uc05_uc06 import DemoService
 
 
 POST_PATHS = (
@@ -37,7 +37,7 @@ def create_personalization_router(service: "DemoService | None" = None, *, datab
             if current is None:
                 # Import after startup: agents and their optional clients should
                 # not run initialization while unrelated modules are starting.
-                from app.demo_uc05_uc06 import DemoService
+                from ielts_agent.modules.study_planner.demo_uc05_uc06 import DemoService
 
                 current = DemoService(database_url=database_url) if database_url else DemoService()
             return current
@@ -57,9 +57,9 @@ def create_personalization_router(service: "DemoService | None" = None, *, datab
     def learning_page():
         # The app package includes this HTML beside its demo module. Resolving
         # the package directory does not import agents or create any state.
-        import app
+        import ielts_agent.modules.study_planner as study_planner
 
-        return FileResponse(Path(app.__file__).parent / "demo_dashboard.html",
+        return FileResponse(Path(study_planner.__file__).parent / "demo_dashboard.html",
                             media_type="text/html", headers={"Cache-Control": "no-cache"})
 
     def response(method: str, path: str, body: dict[str, Any] | None = None):

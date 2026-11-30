@@ -8,7 +8,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from psycopg.types.json import Jsonb
 
-from ielts_agent.agents.speaking.questions import CUE_CARDS
+from ielts_agent.modules.speaking.questions import CUE_CARDS
 from ielts_agent.modules.exercise_bank.listening.turns import part_speaker_count, split_script
 from ielts_agent.modules.practice.grading import validate_exercise
 from ielts_agent.modules.practice.service import _public_exercise

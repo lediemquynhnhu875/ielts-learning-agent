@@ -123,8 +123,8 @@ def test_sqlite_checkpoint_import_resumes_pending_teacher_in_postgres(pg_store, 
     from contextlib import closing
     from langgraph.checkpoint.sqlite import SqliteSaver
     from langgraph.checkpoint.postgres import PostgresSaver
-    from ielts_agent.agents.speaking.workflow import GradingWorkflow, workflow_for
-    from ielts_agent.agents.speaking.exam_api import resolve_assessment
+    from ielts_agent.modules.speaking.workflow import GradingWorkflow, workflow_for
+    from ielts_agent.modules.speaking.exam_api import resolve_assessment
     from tests.speaking.test_workflow import REVIEW, graded
 
     path = tmp_path / "grading.sqlite3"

@@ -111,7 +111,7 @@ def import_exercise_seed(bank: Bank, path: Path, skill: str) -> list[tuple[str, 
 
 def load_exercise_bank_seeds(bank: Bank) -> None:
     """Load the shared exercise bundles before the server begins handling requests."""
-    from app.db.demo_postgres import seed_personalization
+    from ielts_agent.modules.study_planner.db.demo_postgres import seed_personalization
 
     seed_personalization(bank.database_url)
     for skill in ("reading", "listening"):
